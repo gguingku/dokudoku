@@ -1,4 +1,4 @@
-// 도쿠도쿠(DokuDoku) 메인 컨트롤러 — 실물 원목 버튼 눌림, 구슬, 음각 X, 첫판·신규 가이드
+// 도쿠도쿠(DokuDoku) v0.3 — 색상별 도토리 현황바 · 논리 설명 힌트 · 첫판 실시간 코치 · 다채로운 원목 효과음
 
 import { WOOD_TRAYS, WOOD_PALETTE, PUZZLES, I18N } from './puzzles.js';
 import { WoodAudio } from './audio.js';
@@ -16,7 +16,6 @@ function getCarvedPattern(regIdx) {
   return `<svg class="carved-pat" viewBox="0 0 24 24" aria-hidden="true">${shapes[regIdx % shapes.length]}</svg>`;
 }
 
-// 나무 표면에 깊이 음각으로 파인 감성적 × 마크 SVG (자연스러운 홈 그림자 + 아래쪽 햇살 림)
 function buildCarvedXSvg(carveColor) {
   return `
   <svg class="carved-x" viewBox="0 0 40 40" aria-hidden="true">
@@ -32,6 +31,15 @@ function buildCarvedXSvg(carveColor) {
   </svg>`;
 }
 
+// 미해결 색상 구역을 보여주는 파스텔 도토리 실루엣 SVG
+function buildAcornSilhouette(fillColor, edgeColor) {
+  return `
+  <svg class="acorn-sil" viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M16 4c1 0 1.8.8 1.8 1.8V7c4.5.4 8 3 8 6.5 0 1-.8 1.5-1.8 1.5H8c-1 0-1.8-.5-1.8-1.5 0-3.5 3.5-6.1 8-6.5V5.8C14.2 4.8 15 4 16 4z" fill="${edgeColor}"/>
+    <path d="M8.5 15.5h15c0 6.5-3.2 11.5-7.5 12.5-4.3-1-7.5-6-7.5-12.5z" fill="${fillColor}" stroke="${edgeColor}" stroke-width="1.2"/>
+  </svg>`;
+}
+
 class DokuApp {
   constructor() {
     const navLang = (navigator.language || 'ko').toLowerCase();
@@ -41,14 +49,14 @@ class DokuApp {
     this.placeMode = false;
     this.patternAid = false;
 
-    this.seenTutorial = false;
-    this.seenStage3Intro = false;
+    this.seenStage4Intro = false;
 
     this.audio = new WoodAudio();
     this.engine = new DokuEngine(PUZZLES[this.stageIdx]);
 
     this.isDragging = false;
     this.dragTarget = 1;
+    this.dragStreak = 0;
     this.lastTap = { key: '', time: 0 };
     this.hintCell = null;
     this.toastTimer = null;
@@ -71,6 +79,7 @@ class DokuApp {
       trayImg: document.getElementById('trayImg'),
       woodSwatches: document.getElementById('woodSwatches'),
       stageBar: document.getElementById('stageBar'),
+      regionBar: document.getElementById('regionBar'),
       boardGrid: document.getElementById('boardGrid'),
       beads: [
         document.getElementById('woodBead0'),
@@ -83,6 +92,7 @@ class DokuApp {
       btnUndo: document.getElementById('btnUndo'),
       btnHint: document.getElementById('btnHint'),
       toast: document.getElementById('toast'),
+      coachBar: document.getElementById('coachBar'),
       tipBar: document.getElementById('tipBar'),
       adSlot: document.getElementById('adSlot'),
 
@@ -101,6 +111,7 @@ class DokuApp {
       settingsModal: document.getElementById('settingsModal'),
       settingsTitle: document.getElementById('settingsTitle'),
       btnToggleSound: document.getElementById('btnToggleSound'),
+      btnToggleBgm: document.getElementById('btnToggleBgm'),
       btnTogglePattern: document.getElementById('btnTogglePattern'),
       btnToggleLang: document.getElementById('btnToggleLang'),
       btnGuideAgain: document.getElementById('btnGuideAgain'),
@@ -115,17 +126,17 @@ class DokuApp {
 
   bindEvents() {
     this.el.btnBack.addEventListener('click', () => {
-      this.audio.playWoodTick();
+      this.audio.playButtonClick();
       this.resetStage();
     });
     this.el.btnPause.addEventListener('click', () => {
-      this.audio.playWoodTick();
+      this.audio.playButtonClick();
       this.openSettings();
     });
 
     this.el.btnPencil.addEventListener('click', () => {
       this.placeMode = !this.placeMode;
-      this.audio.playWoodTick();
+      this.audio.playButtonClick();
       this.renderModeState();
       this.showToast(this.placeMode ? this.t('modeOn') : this.t('modeOff'));
     });
@@ -133,35 +144,59 @@ class DokuApp {
     this.el.btnUndo.addEventListener('click', () => {
       if (this.engine.undo()) {
         this.hintCell = null;
-        this.audio.playWoodTick();
+        this.audio.playUnmark();
+        this.renderRegionBar();
         this.renderBoard();
+        this.renderCoach();
+      } else {
+        this.audio.playButtonClick();
       }
     });
 
     this.el.btnHint.addEventListener('click', () => {
       if (this.engine.cleared || this.engine.gameOver) return;
-      const cell = this.engine.getHintCell();
-      if (cell) {
-        this.hintCell = cell;
-        this.audio.playWoodTick();
+      const hint = this.engine.getLogicalHint();
+      if (hint) {
+        this.hintCell = [hint.r, hint.c];
+        this.audio.playHint();
         this.renderBoard();
-        this.showToast(this.t('hintMsg'));
+        const colorName = WOOD_PALETTE[hint.region % WOOD_PALETTE.length].name[this.lang];
+        const msg =
+          hint.reason === 'single_row'
+            ? this.t('hintRow')
+            : hint.reason === 'single_col'
+              ? this.t('hintCol')
+              : this.t('hintRegion').replace('{color}', colorName);
+        this.showToast(msg);
       }
     });
 
     this.el.btnNext.addEventListener('click', () => {
+      this.audio.playButtonClick();
       this.switchStage((this.stageIdx + 1) % PUZZLES.length);
     });
-    this.el.btnReplay.addEventListener('click', () => this.resetStage());
+    this.el.btnReplay.addEventListener('click', () => {
+      this.audio.playButtonClick();
+      this.resetStage();
+    });
     this.el.btnRefill.addEventListener('click', () => {
       this.engine.refillLives();
       this.audio.playAcornPlace(3);
       this.renderAll();
     });
-    this.el.btnRetry.addEventListener('click', () => this.resetStage());
+    this.el.btnRetry.addEventListener('click', () => {
+      this.audio.playButtonClick();
+      this.resetStage();
+    });
 
     this.el.btnToggleSound.addEventListener('click', () => {
       this.audio.enabled = !this.audio.enabled;
+      this.renderSettings();
+    });
+    this.el.btnToggleBgm.addEventListener('click', () => {
+      this.audio.bgmEnabled = !this.audio.bgmEnabled;
+      if (this.audio.bgmEnabled) this.audio.startBgmIfNeeded();
+      else this.audio.stopBgm();
       this.renderSettings();
     });
     this.el.btnTogglePattern.addEventListener('click', () => {
@@ -179,6 +214,7 @@ class DokuApp {
       this.openTutorial();
     });
     this.el.btnCloseSettings.addEventListener('click', () => {
+      this.audio.playButtonClick();
       this.el.settingsModal.classList.remove('open');
     });
     this.el.settingsModal.addEventListener('click', (e) => {
@@ -186,22 +222,22 @@ class DokuApp {
     });
 
     this.el.btnGuideOk.addEventListener('click', () => {
-      this.audio.playWoodTick();
+      this.audio.playButtonClick();
       this.el.guideModal.classList.remove('open');
     });
 
     window.addEventListener('pointerup', () => {
       this.isDragging = false;
+      this.dragStreak = 0;
     });
   }
 
   switchStage(idx) {
     this.stageIdx = idx;
     this.resetStage();
-    // 3단계(6x6 확장판) 최초 진입 시 신규 요소 설명 표시
-    if (idx === 2 && !this.seenStage3Intro) {
-      this.seenStage3Intro = true;
-      this.openStage3Guide();
+    if (PUZZLES[idx].isNew6x6 && !this.seenStage4Intro) {
+      this.seenStage4Intro = true;
+      this.openStage4Guide();
     }
   }
 
@@ -212,7 +248,6 @@ class DokuApp {
   }
 
   openTutorial() {
-    this.seenTutorial = true;
     this.el.guideTitle.textContent = this.t('tutTitle');
     const items = this.t('tutItems');
     this.el.guideBody.innerHTML = `<ol class="guide-list">${items.map((txt) => `<li>${txt}</li>`).join('')}</ol>`;
@@ -220,10 +255,10 @@ class DokuApp {
     this.el.guideModal.classList.add('open');
   }
 
-  openStage3Guide() {
-    this.el.guideTitle.textContent = this.t('stage3Title');
-    this.el.guideBody.innerHTML = `<p class="guide-single">${this.t('stage3Desc')}</p>`;
-    this.el.btnGuideOk.textContent = this.t('stage3Start');
+  openStage4Guide() {
+    this.el.guideTitle.textContent = this.t('stage4Title');
+    this.el.guideBody.innerHTML = `<p class="guide-single">${this.t('stage4Desc')}</p>`;
+    this.el.btnGuideOk.textContent = this.t('stage4Start');
     this.el.guideModal.classList.add('open');
   }
 
@@ -234,7 +269,7 @@ class DokuApp {
     this.el.toast.classList.add('show');
     this.toastTimer = setTimeout(() => {
       this.el.toast.classList.remove('show');
-    }, 2300);
+    }, 2600);
   }
 
   renderAll() {
@@ -245,6 +280,8 @@ class DokuApp {
     this.renderTopSwitchers();
     this.renderModeState();
     this.renderBeads();
+    this.renderRegionBar();
+    this.renderCoach();
     this.renderBoard();
     this.renderModals();
   }
@@ -262,7 +299,7 @@ class DokuApp {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.idx);
         const tr = WOOD_TRAYS[idx];
-        this.audio.playWoodTick();
+        this.audio.playButtonClick();
         if (!tr.ready) {
           this.showToast(this.t('traySoon'));
           return;
@@ -281,10 +318,57 @@ class DokuApp {
 
     this.el.stageBar.querySelectorAll('.stage-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
-        this.audio.playWoodTick();
+        this.audio.playButtonClick();
         this.switchStage(Number(btn.dataset.idx));
       });
     });
+  }
+
+  // 색상별 도토리 배치 여부 현황바 (Meowdoku 상단 고양이 아이콘 줄과 동일한 직관적 안내)
+  renderRegionBar() {
+    const solved = this.engine.getSolvedRegionSet();
+    let html = '';
+    for (let reg = 0; reg < this.engine.size; reg++) {
+      const pal = WOOD_PALETTE[reg % WOOD_PALETTE.length];
+      const isDone = solved.has(reg);
+      html += `
+        <div class="reg-badge ${isDone ? 'solved' : ''}" title="${pal.name[this.lang]}">
+          ${
+            isDone
+              ? `<img class="reg-acorn" src="assets/acorn_token.png" alt="" /><span class="reg-check" style="background:${pal.edge}">✓</span>`
+              : buildAcornSilhouette(pal.fill, pal.edge)
+          }
+        </div>`;
+    }
+    this.el.regionBar.innerHTML = html;
+  }
+
+  // 1단계(4x4 입문) 실시간 단계별 코치 안내
+  renderCoach() {
+    const pz = PUZZLES[this.stageIdx];
+    if (!pz.isTutorialStage || this.engine.cleared || this.engine.gameOver) {
+      this.el.coachBar.classList.remove('visible');
+      return;
+    }
+    const placed = this.engine.countPlaced();
+    let xCount = 0;
+    for (let r = 0; r < this.engine.size; r++) {
+      for (let c = 0; c < this.engine.size; c++) {
+        if (this.engine.grid[r][c] === 1) xCount++;
+      }
+    }
+    if (placed === 0) {
+      this.el.coachBar.textContent = this.t('coachStep1');
+      this.el.coachBar.classList.add('visible');
+    } else if (placed === 1 && xCount < 3) {
+      this.el.coachBar.textContent = this.t('coachStep2');
+      this.el.coachBar.classList.add('visible');
+    } else if (placed === 1) {
+      this.el.coachBar.textContent = this.t('coachStep3');
+      this.el.coachBar.classList.add('visible');
+    } else {
+      this.el.coachBar.classList.remove('visible');
+    }
   }
 
   renderModeState() {
@@ -293,7 +377,6 @@ class DokuApp {
   }
 
   renderBeads() {
-    // 구슬이 빠지면 구슬 본체와 그림자가 함께 사라지고 빈 원목 홈만 깔끔하게 남음
     this.el.beads.forEach((beadEl, idx) => {
       beadEl.classList.toggle('gone', idx >= this.engine.lives);
     });
@@ -302,6 +385,8 @@ class DokuApp {
   renderBoard() {
     const n = this.engine.size;
     const regions = this.engine.regions;
+    const isTutFirst = PUZZLES[this.stageIdx].isTutorialStage && this.engine.countPlaced() === 0;
+
     this.el.boardGrid.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
     this.el.boardGrid.style.gridTemplateRows = `repeat(${n}, 1fr)`;
     this.el.boardGrid.innerHTML = '';
@@ -311,7 +396,7 @@ class DokuApp {
         const reg = regions[r][c];
         const pal = WOOD_PALETTE[reg % WOOD_PALETTE.length];
         const state = this.engine.grid[r][c];
-        const isHint = this.hintCell && this.hintCell[0] === r && this.hintCell[1] === c;
+        const isHint = (this.hintCell && this.hintCell[0] === r && this.hintCell[1] === c) || (isTutFirst && r === 0 && c === 1);
 
         const sameT = r > 0 && regions[r - 1][c] === reg;
         const sameB = r < n - 1 && regions[r + 1][c] === reg;
@@ -363,9 +448,16 @@ class DokuApp {
         });
         tile.addEventListener('pointerenter', () => {
           if (this.isDragging && !this.placeMode) {
-            if (this.engine.setMark(r, c, this.dragTarget)) {
-              this.audio.playWoodTick();
+            const changed = this.engine.setMark(r, c, this.dragTarget);
+            if (changed !== null) {
+              if (changed === 1) {
+                this.dragStreak++;
+                this.audio.playWoodTick(this.dragStreak);
+              } else {
+                this.audio.playUnmark();
+              }
               this.renderBoard();
+              this.renderCoach();
             }
           }
         });
@@ -389,6 +481,10 @@ class DokuApp {
       if (res.ok) {
         this.hintCell = null;
         this.audio.playAcornPlace(res.combo);
+        const words = this.t('comboWords');
+        this.showToast(words[Math.min(res.combo - 1, words.length - 1)]);
+        this.renderRegionBar();
+        this.renderCoach();
         this.renderBoard();
         if (res.cleared) {
           setTimeout(() => {
@@ -409,10 +505,14 @@ class DokuApp {
       const cur = this.engine.grid[r][c];
       if (cur === 2 || cur === 3) return;
       this.isDragging = true;
+      this.dragStreak = 0;
       this.dragTarget = cur === 1 ? 0 : 1;
-      if (this.engine.setMark(r, c, this.dragTarget)) {
-        this.audio.playWoodTick();
+      const changed = this.engine.setMark(r, c, this.dragTarget);
+      if (changed !== null) {
+        if (changed === 1) this.audio.playWoodTick(0);
+        else this.audio.playUnmark();
         this.renderBoard();
+        this.renderCoach();
       }
     }
   }
@@ -443,6 +543,7 @@ class DokuApp {
   renderSettings() {
     this.el.settingsTitle.textContent = this.t('settingsTitle');
     this.el.btnToggleSound.textContent = `${this.t('soundLabel')} : ${this.audio.enabled ? 'ON' : 'OFF'}`;
+    this.el.btnToggleBgm.textContent = `${this.t('bgmLabel')} : ${this.audio.bgmEnabled ? 'ON' : 'OFF'}`;
     this.el.btnTogglePattern.textContent = `${this.t('patternLabel')} : ${this.patternAid ? 'ON' : 'OFF'}`;
     this.el.btnToggleLang.textContent = `${this.t('langLabel')} : ${this.lang === 'ko' ? '한국어' : 'English'}`;
     this.el.btnGuideAgain.textContent = this.t('guideAgain');

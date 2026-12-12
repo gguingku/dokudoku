@@ -1,4 +1,4 @@
-// 도쿠도쿠 핵심 논리 엔진 (배치, 음각 X 마킹, 유일해 검증, 되돌리기, 힌트)
+// 도쿠도쿠 핵심 논리 엔진 — 논리 증명 순서 기반 힌트 + 구역 완료 현황 추적
 
 export class DokuEngine {
   constructor(puzzle) {
@@ -10,7 +10,6 @@ export class DokuEngine {
     this.size = puzzle.size;
     this.regions = puzzle.regions;
     this.solutionSet = new Set(puzzle.solution.map(([r, c]) => `${r},${c}`));
-    // 0: 빈 칸, 1: 음각 X, 2: 도토리 배치 완료, 3: 오답 잠금 X
     this.grid = Array.from({ length: this.size }, () => Array(this.size).fill(0));
     this.history = [];
     this.lives = 3;
@@ -24,14 +23,14 @@ export class DokuEngine {
   }
 
   setMark(r, c, targetState = null) {
-    if (this.cleared || this.gameOver) return false;
+    if (this.cleared || this.gameOver) return null;
     const cur = this.grid[r][c];
-    if (cur === 2 || cur === 3) return false;
+    if (cur === 2 || cur === 3) return null;
     const next = targetState !== null ? targetState : cur === 1 ? 0 : 1;
-    if (cur === next) return false;
+    if (cur === next) return null;
     this.history.push(this.snapshot());
     this.grid[r][c] = next;
-    return true;
+    return next; // 1이면 마킹, 0이면 해제
   }
 
   placeAcorn(r, c) {
@@ -54,7 +53,7 @@ export class DokuEngine {
     if (placed === this.size) {
       this.cleared = true;
     }
-    return { ok: true, combo: this.combo, cleared: this.cleared };
+    return { ok: true, combo: this.combo, placed, cleared: this.cleared };
   }
 
   applyMistake(r, c, reason) {
@@ -89,6 +88,17 @@ export class DokuEngine {
     return cnt;
   }
 
+  // 어떤 색깔 구역에 도토리가 놓여 있는지 집합 반환
+  getSolvedRegionSet() {
+    const set = new Set();
+    for (let r = 0; r < this.size; r++) {
+      for (let c = 0; c < this.size; c++) {
+        if (this.grid[r][c] === 2) set.add(this.regions[r][c]);
+      }
+    }
+    return set;
+  }
+
   undo() {
     if (this.history.length === 0 || this.cleared || this.gameOver) return false;
     this.grid = this.history.pop();
@@ -100,17 +110,14 @@ export class DokuEngine {
     this.gameOver = false;
   }
 
-  getHintCell() {
-    const remaining = this.puzzle.solution.filter(([r, c]) => this.grid[r][c] !== 2);
-    if (remaining.length === 0) return null;
-    const counts = {};
-    for (let r = 0; r < this.size; r++) {
-      for (let c = 0; c < this.size; c++) {
-        const reg = this.regions[r][c];
-        counts[reg] = (counts[reg] || 0) + 1;
+  // 인간 논리 추리 순서(proofSteps)에 따라 '지금 당장 논리로 찾을 수 있는 다음 칸 + 이유' 반환
+  getLogicalHint() {
+    const steps = this.puzzle.proofSteps || this.puzzle.solution.map(([r, c]) => [r, c, 'single_region']);
+    for (const [r, c, reason] of steps) {
+      if (this.grid[r][c] !== 2) {
+        return { r, c, reason, region: this.regions[r][c] };
       }
     }
-    remaining.sort((a, b) => counts[this.regions[a[0]][a[1]]] - counts[this.regions[b[0]][b[1]]]);
-    return remaining[0];
+    return null;
   }
 }

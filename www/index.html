@@ -18,8 +18,9 @@
         <div class="stage-bar" id="stageBar"></div>
       </header>
 
-      <!-- 플로팅 알림 -->
+      <!-- 플로팅 알림 & 1단계 실시간 코치 -->
       <div class="toast" id="toast"></div>
+      <div class="coach-bar" id="coachBar"></div>
 
       <!-- 상단 실물 조각 버튼 2종 (누르면 물리적으로 들어감) -->
       <button type="button" class="wood-key wk-back" id="btnBack" aria-label="다시 시작">
@@ -33,6 +34,9 @@
       <img class="wood-bead wb-0" id="woodBead0" src="assets/wood_bead.png" alt="" />
       <img class="wood-bead wb-1" id="woodBead1" src="assets/wood_bead.png" alt="" />
       <img class="wood-bead wb-2" id="woodBead2" src="assets/wood_bead.png" alt="" />
+
+      <!-- 색상별 도토리 배치 현황바 -->
+      <div class="region-bar" id="regionBar" aria-label="색상 구역별 도토리 현황"></div>
 
       <!-- 원목 트레이 중앙 퍼즐 보드 -->
       <section class="board-bed" id="boardGrid" aria-label="도쿠도쿠 퍼즐판"></section>
@@ -97,6 +101,7 @@
           <h2 id="settingsTitle">도쿠도쿠 설정</h2>
           <div class="modal-actions">
             <button type="button" class="btn-wood-secondary" id="btnToggleSound"></button>
+            <button type="button" class="btn-wood-secondary" id="btnToggleBgm"></button>
             <button type="button" class="btn-wood-secondary" id="btnTogglePattern"></button>
             <button type="button" class="btn-wood-secondary" id="btnToggleLang"></button>
             <button type="button" class="btn-wood-secondary" id="btnGuideAgain"></button>
