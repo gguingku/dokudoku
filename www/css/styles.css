@@ -36,6 +36,14 @@ html, body {
   background: #E8DAC4;
 }
 
+.tray-zoom {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transform: scale(1.14);
+  transform-origin: 50% 50%;
+}
+
 .tray-img {
   position: absolute;
   inset: 0;
@@ -418,9 +426,8 @@ html, body {
 
 .wk-back   { left: 17.2%; top: 24.0%; width: 8.9%; height: 5.0%; }
 .wk-pause  { left: 73.9%; top: 24.0%; width: 8.9%; height: 5.0%; }
-.wk-pencil { left: 32.2%; top: 71.0%; width: 8.9%; height: 5.0%; }
-.wk-undo   { left: 45.6%; top: 71.0%; width: 8.9%; height: 5.0%; }
-.wk-hint   { left: 59.0%; top: 71.0%; width: 8.9%; height: 5.0%; }
+.wk-undo-2 { left: 37.5%; top: 71.0%; width: 8.9%; height: 5.0%; }
+.wk-hint-2 { left: 53.6%; top: 71.0%; width: 8.9%; height: 5.0%; }
 
 .hint-badge {
   position: absolute;

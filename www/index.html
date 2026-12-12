@@ -4,13 +4,44 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>도쿠도쿠 (DokuDoku) — 북유럽 원목 논리 퍼즐</title>
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=101" />
 </head>
 <body>
   <div class="viewport">
     <main class="game-stage" id="gameStage">
-      <!-- 깨끗하게 정제된 실물 원목 트레이 & 빈 구슬 홈 배경 -->
-      <img class="tray-img" id="trayImg" src="assets/tray_birch.jpg" alt="도쿠도쿠 원목 트레이" />
+      <!-- 원목 트레이 전체 확대 레이어 (화면 폭에 맞게 14% 크게 · 좌표 100% 정밀 유지) -->
+      <div class="tray-zoom">
+        <img class="tray-img" id="trayImg" src="assets/tray_birch.jpg" alt="도쿠도쿠 원목 트레이" />
+
+        <!-- 상단 실물 조각 버튼 2종 -->
+        <button type="button" class="wood-key wk-back" id="btnBack" aria-label="다시 시작">
+          <img src="assets/btn_back.png" alt="" />
+        </button>
+        <button type="button" class="wood-key wk-pause" id="btnPause" aria-label="설정">
+          <img src="assets/btn_pause.png" alt="" />
+        </button>
+
+        <!-- 상단 실물 원목 구슬 3개 -->
+        <img class="wood-bead wb-0" id="woodBead0" src="assets/wood_bead.png" alt="" />
+        <img class="wood-bead wb-1" id="woodBead1" src="assets/wood_bead.png" alt="" />
+        <img class="wood-bead wb-2" id="woodBead2" src="assets/wood_bead.png" alt="" />
+
+        <!-- 색상별 도토리 배치 현황바 -->
+        <div class="region-bar" id="regionBar" aria-label="색상 구역별 도토리 현황"></div>
+
+        <!-- 원목 트레이 중앙 퍼즐 보드 & 이펙트 레이어 -->
+        <section class="board-bed" id="boardGrid" aria-label="도쿠도쿠 퍼즐판"></section>
+        <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+
+        <!-- 하단 실물 조각 버튼 2종 (되돌리기 · 힌트 — 연필 배치모드 제거) -->
+        <button type="button" class="wood-key wk-undo-2" id="btnUndo" aria-label="되돌리기">
+          <img src="assets/btn_undo.png" alt="" />
+        </button>
+        <button type="button" class="wood-key wk-hint-2" id="btnHint" aria-label="힌트">
+          <img src="assets/btn_hint.png" alt="" />
+          <span class="hint-badge" id="hintBadge">5</span>
+        </button>
+      </div>
 
       <!-- 상단 테이블 여백: 데일리 달력 · 공방 진열장 · 주간 리그 & 200단계 선택 -->
       <header class="top-table-bar">
@@ -22,42 +53,10 @@
         <button type="button" class="level-picker-btn" id="btnLevelPicker">Lv.1 / 200 · 4×4 ▾</button>
       </header>
 
-      <!-- 플로팅 알림 & 1단계 실시간 코치 -->
+      <!-- 플로팅 알림 · 1단계 코치 · 콤보 배너 -->
       <div class="toast" id="toast"></div>
       <div class="coach-bar" id="coachBar"></div>
-
-      <!-- 상단 실물 조각 버튼 2종 (누르면 물리적으로 들어감) -->
-      <button type="button" class="wood-key wk-back" id="btnBack" aria-label="다시 시작">
-        <img src="assets/btn_back.png" alt="" />
-      </button>
-      <button type="button" class="wood-key wk-pause" id="btnPause" aria-label="설정">
-        <img src="assets/btn_pause.png" alt="" />
-      </button>
-
-      <!-- 상단 실물 원목 구슬 3개 (빠지면 그림자까지 함께 사라짐) -->
-      <img class="wood-bead wb-0" id="woodBead0" src="assets/wood_bead.png" alt="" />
-      <img class="wood-bead wb-1" id="woodBead1" src="assets/wood_bead.png" alt="" />
-      <img class="wood-bead wb-2" id="woodBead2" src="assets/wood_bead.png" alt="" />
-
-      <!-- 색상별 도토리 배치 현황바 -->
-      <div class="region-bar" id="regionBar" aria-label="색상 구역별 도토리 현황"></div>
-
-      <!-- 원목 트레이 중앙 퍼즐 보드 & 이펙트 레이어 -->
-      <section class="board-bed" id="boardGrid" aria-label="도쿠도쿠 퍼즐판"></section>
-      <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
       <div class="combo-banner" id="comboBanner" aria-hidden="true"></div>
-
-      <!-- 하단 실물 조각 버튼 3종 (누르면 물리적으로 들어감) -->
-      <button type="button" class="wood-key wk-pencil" id="btnPencil" aria-label="배치 모드 전환">
-        <img src="assets/btn_pencil.png" alt="" />
-      </button>
-      <button type="button" class="wood-key wk-undo" id="btnUndo" aria-label="되돌리기">
-        <img src="assets/btn_undo.png" alt="" />
-      </button>
-      <button type="button" class="wood-key wk-hint" id="btnHint" aria-label="힌트">
-        <img src="assets/btn_hint.png" alt="" />
-        <span class="hint-badge" id="hintBadge">5</span>
-      </button>
 
       <!-- 하단 테이블 여백: 도우미 아이템(빗자루·황금도토리) + 조작 팁 + 배너 광고 안전 영역 -->
       <footer class="bottom-table-area">
@@ -150,6 +149,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=101"></script>
 </body>
 </html>

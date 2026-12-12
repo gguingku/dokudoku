@@ -126,7 +126,7 @@ export const I18N = {
     tutItems: [
       '각 색깔 구역 · 가로줄 · 세로줄마다 나무 도토리를 딱 1개씩 놓아요.',
       '도토리 주변 한 칸 이내에는 붙여 놓을 수 없어요.',
-      '칸을 한 번 누르거나 밀어 음각 ×로 지우고, 두 번 누르거나 아래 연필 버튼으로 도토리를 올려보세요.',
+      '칸을 한 번 누르거나 밀어 음각 ×로 지우고, 두 번 눌러 나무 도토리를 올려보세요.',
     ],
     tutStart: '이해했어요! 시작하기',
     knotGuideTitle: '🪵 새 장애물 · 나무 옹이 칸!',
@@ -207,7 +207,7 @@ export const I18N = {
     tutItems: [
       'Place exactly 1 wooden acorn in every color region, row, and column.',
       'You cannot place an acorn within 1 square around another acorn.',
-      'Tap or drag to carve × marks, and double-tap (or tap the pencil button below) to place an acorn.',
+      'Tap or drag to carve × marks, and double-tap to place a wooden acorn.',
     ],
     tutStart: 'Got it, Let’s Play!',
     knotGuideTitle: '🪵 New Obstacle · Wood Knots!',

@@ -200,7 +200,6 @@ class DokuApp {
       ],
       btnBack: document.getElementById('btnBack'),
       btnPause: document.getElementById('btnPause'),
-      btnPencil: document.getElementById('btnPencil'),
       btnUndo: document.getElementById('btnUndo'),
       btnHint: document.getElementById('btnHint'),
       hintBadge: document.getElementById('hintBadge'),
@@ -295,13 +294,6 @@ class DokuApp {
     this.el.btnPause.addEventListener('click', () => {
       this.audio.playButtonClick();
       this.openSettings();
-    });
-
-    this.el.btnPencil.addEventListener('click', () => {
-      this.placeMode = !this.placeMode;
-      this.audio.playButtonClick();
-      this.renderModeState();
-      this.showToast(this.placeMode ? this.t('modeOn') : this.t('modeOff'));
     });
 
     this.el.btnUndo.addEventListener('click', () => {
@@ -824,8 +816,7 @@ class DokuApp {
   }
 
   renderModeState() {
-    this.el.btnPencil.classList.toggle('mode-active', this.placeMode);
-    this.el.tipBar.textContent = this.placeMode ? this.t('tipPlace') : this.t('tipMark');
+    this.el.tipBar.textContent = this.t('tipMark');
   }
 
   renderBeads() {
