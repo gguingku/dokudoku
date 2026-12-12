@@ -25,6 +25,7 @@ function getCarvedPattern(regIdx) {
     '<circle cx="9.5" cy="12" r="1.5" /><circle cx="14.5" cy="12" r="1.5" />',
     '<path d="M8 15L12 8L16 15Z" />',
     '<path d="M8 9.5Q12 13 16 9.5M8 14.5Q12 18 16 14.5" />',
+    '<path d="M12 7L13.5 10.5L17 12L13.5 13.5L12 17L10.5 13.5L7 12L10.5 10.5Z" />',
   ];
   return `<svg class="carved-pat" viewBox="0 0 24 24" aria-hidden="true">${shapes[regIdx % shapes.length]}</svg>`;
 }
@@ -122,9 +123,21 @@ class DokuApp {
     }
   }
 
+  getMaxUnlockedId() {
+    let maxCleared = 0;
+    for (const id of this.clearedIds) {
+      if (id > maxCleared) maxCleared = id;
+    }
+    return Math.min(PUZZLES.length, maxCleared + 1);
+  }
+
   getCurrentPuzzle() {
     if (this.dailyModeKey) {
       return PUZZLES[hashDateToStageIdx(this.dailyModeKey)];
+    }
+    const maxId = this.getMaxUnlockedId();
+    if (this.stageIdx + 1 > maxId) {
+      this.stageIdx = maxId - 1;
     }
     return PUZZLES[this.stageIdx];
   }
@@ -566,22 +579,30 @@ class DokuApp {
 
     const [startId, endId] = CHAPTERS[this.activeChapter].range;
     const slice = PUZZLES.slice(startId - 1, endId);
+    const maxUnlocked = this.getMaxUnlockedId();
+
     this.el.levelGrid.innerHTML = slice
       .map((pz) => {
         const idx = pz.id - 1;
         const done = this.clearedIds.has(pz.id);
+        const unlocked = pz.id <= maxUnlocked;
         const cur = !this.dailyModeKey && idx === this.stageIdx;
-        const tag = pz.id % 5 === 0 ? '🎁' : pz.blocked && pz.blocked.length > 0 ? '🪵' : !pz.starter ? '✨' : '';
+        const diffMark = pz.diff === 'boss' ? '👑' : pz.diff === 'hard' ? '🔥' : pz.id % 5 === 0 ? '🎁' : '';
         return `
-          <button type="button" class="lv-cell ${done ? 'done' : ''} ${cur ? 'current' : ''}" data-idx="${idx}">
-            <span class="lv-num">${pz.id}</span>
-            <span class="lv-sz">${pz.size}×${pz.size} ${tag}</span>
+          <button type="button" class="lv-cell ${done ? 'done' : ''} ${cur ? 'current' : ''} ${!unlocked ? 'locked' : ''} ${pz.diff === 'boss' ? 'is-boss' : ''}" data-idx="${idx}" data-unlocked="${unlocked ? '1' : '0'}">
+            <span class="lv-num">${unlocked ? pz.id : '🔒'}</span>
+            <span class="lv-sz">${unlocked ? `${pz.size}×${pz.size} ${diffMark}` : `Lv.${pz.id}`}</span>
           </button>`;
       })
       .join('');
 
     this.el.levelGrid.querySelectorAll('.lv-cell').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (btn.dataset.unlocked !== '1') {
+          this.audio.playWoodError();
+          this.showToast(this.t('lockedStageTip'), true);
+          return;
+        }
         this.audio.playButtonClick();
         this.el.levelModal.classList.remove('open');
         this.switchStage(Number(btn.dataset.idx));
@@ -752,9 +773,17 @@ class DokuApp {
     this.el.btnNavLeague.textContent = this.t('navLeague');
 
     const pz = this.getCurrentPuzzle();
+    const diffPrefix =
+      !this.dailyModeKey && pz.diff === 'boss'
+        ? `${this.t('diffBoss')} · `
+        : !this.dailyModeKey && pz.diff === 'hard'
+          ? `${this.t('diffHard')} · `
+          : '';
+    this.el.btnLevelPicker.classList.toggle('pill-hard', !this.dailyModeKey && pz.diff === 'hard');
+    this.el.btnLevelPicker.classList.toggle('pill-boss', !this.dailyModeKey && pz.diff === 'boss');
     this.el.btnLevelPicker.textContent = this.dailyModeKey
       ? this.t('dailyTag').replace('{date}', this.dailyModeKey.slice(5)).replaceAll('{sz}', pz.size)
-      : `${this.t('levelLabel').replace('{n}', pz.id).replaceAll('{sz}', pz.size)} ▾`;
+      : `${diffPrefix}${this.t('levelLabel').replace('{n}', pz.id).replaceAll('{sz}', pz.size)} ▾`;
 
     this.renderModeState();
     this.renderItemBadges();
@@ -829,16 +858,17 @@ class DokuApp {
     const n = this.engine.size;
     const regions = this.engine.regions;
     const isDense = n >= 7;
+    const isNine = n >= 9;
 
     this.el.boardGrid.classList.toggle('dense-grid', isDense);
     this.el.boardGrid.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
     this.el.boardGrid.style.gridTemplateRows = `repeat(${n}, 1fr)`;
     this.el.boardGrid.innerHTML = '';
 
-    const outerPad = isDense ? '2.2px' : '3.2px';
-    const innerPad = isDense ? '0.6px' : '0.8px';
-    const outerRad = isDense ? '7px' : '10px';
-    const innerRad = isDense ? '2px' : '3px';
+    const outerPad = isNine ? '1.6px' : isDense ? '2.2px' : '3.2px';
+    const innerPad = isNine ? '0.5px' : isDense ? '0.6px' : '0.8px';
+    const outerRad = isNine ? '5px' : isDense ? '7px' : '10px';
+    const innerRad = isNine ? '1.5px' : isDense ? '2px' : '3px';
 
     for (let r = 0; r < n; r++) {
       for (let c = 0; c < n; c++) {

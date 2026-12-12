@@ -12,6 +12,7 @@ export const WOOD_PALETTE = [
   { fill: '#CEC1D6', edge: '#A897B4', deep: '#8F7D9C', carve: '#736280', name: { ko: '라벤더', en: 'Soft Lavender' } },
   { fill: '#A9CFC5', edge: '#80AC9F', deep: '#679487', carve: '#4E7A6E', name: { ko: '민트 청자', en: 'Celadon Mint' } },
   { fill: '#D7C3AE', edge: '#B49C84', deep: '#9B836B', carve: '#7F6851', name: { ko: '샌드 모카', en: 'Sand Mocha' } },
+  { fill: '#A7B8CF', edge: '#7E93B0', deep: '#647996', carve: '#4B5F7A', name: { ko: '슬레이트 블루', en: 'Slate Blue' } },
 ];
 
 // 계절별 원목 공방 진열장 — 원목판 & 나무 소품 말 컬렉션
@@ -71,7 +72,10 @@ export const I18N = {
     levelLabel: 'Lv.{n} / 200 · {sz}×{sz}',
     dailyTag: '📅 데일리 {date} · {sz}×{sz}',
     levelPickerTitle: '200단계 챕터 선택',
-    levelClearedCount: '완료: {done} / 200단계',
+    levelClearedCount: '완료: {done} / 200단계 (잠긴 단계는 이전 판 클리어 시 열림)',
+    lockedStageTip: '이전 단계를 먼저 클리어하면 열려요!',
+    diffHard: '🔥 어려움',
+    diffBoss: '👑 보스',
     broomBtn: '🧹 빗자루',
     goldBtn: '✨ 황금도토리',
     broomUsed: '🧹 원목 빗자루로 {n}칸을 깔끔하게 정리했어요!',
@@ -152,7 +156,10 @@ export const I18N = {
     levelLabel: 'Lv.{n} / 200 · {sz}×{sz}',
     dailyTag: '📅 Daily {date} · {sz}×{sz}',
     levelPickerTitle: '200 Stages by Chapter',
-    levelClearedCount: 'Cleared: {done} / 200',
+    levelClearedCount: 'Cleared: {done} / 200 (Unlock by clearing stages)',
+    lockedStageTip: 'Clear the previous stage first to unlock!',
+    diffHard: '🔥 Hard',
+    diffBoss: '👑 Boss',
     broomBtn: '🧹 Broom',
     goldBtn: '✨ Golden',
     broomUsed: '🧹 Wooden Broom cleared {n} squares!',

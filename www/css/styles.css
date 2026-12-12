@@ -487,6 +487,28 @@ html, body {
   transform: translateY(1.5px);
 }
 
+.level-picker-btn.pill-hard {
+  background: linear-gradient(135deg, #B8593B 0%, #994127 100%);
+  border-color: #E6A17E;
+}
+
+.level-picker-btn.pill-boss {
+  background: linear-gradient(135deg, #5C3D22 0%, #3A2512 100%);
+  border: 1.5px solid #E8C078;
+  color: #FCE9BD;
+}
+
+.lv-cell.locked {
+  opacity: 0.45;
+  background: #E8DFD0;
+  cursor: not-allowed;
+}
+
+.lv-cell.is-boss:not(.locked):not(.current) {
+  border-color: #C99446;
+  background: #F6E9CE;
+}
+
 .gift-badge {
   display: inline-block;
   margin-bottom: 12px;
