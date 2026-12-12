@@ -55,6 +55,48 @@ export class WoodAudio {
     }
   }
 
+  // 보드 시작 시 파도처럼 펼쳐지는 경쾌한 '포로로록!' 실로폰 스윕
+  playBoardReveal() {
+    if (!this.enabled) return;
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [392, 440, 523.25, 587.33, 659.25].forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now + i * 0.045);
+      g.gain.setValueAtTime(0.001, now + i * 0.045);
+      g.gain.linearRampToValueAtTime(0.055, now + i * 0.045 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.045 + 0.16);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + i * 0.045);
+      osc.stop(now + i * 0.045 + 0.18);
+    });
+  }
+
+  // 한 줄/열/구역 X 정리가 깔끔히 끝났을 때 경쾌한 '딩동!' Clear 효과음
+  playLineClear() {
+    if (!this.enabled) return;
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [783.99, 1046.5].forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now + i * 0.06);
+      g.gain.setValueAtTime(0.001, now + i * 0.06);
+      g.gain.linearRampToValueAtTime(0.075, now + i * 0.06 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.06 + 0.24);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + i * 0.06);
+      osc.stop(now + i * 0.06 + 0.26);
+    });
+  }
+
   // 원목 버튼 누르는 경쾌한 '딸깍' 소리
   playButtonClick() {
     if (!this.enabled) return;

@@ -1,4 +1,4 @@
-// 도쿠도쿠 핵심 논리 엔진 — 논리 증명 순서 기반 힌트 + 구역 완료 현황 추적
+// 도쿠도쿠 핵심 논리 엔진 — 초기 1개 기본 배치 + 줄/구역 Clear 감지 + 논리 증명 힌트
 
 export class DokuEngine {
   constructor(puzzle) {
@@ -13,13 +13,58 @@ export class DokuEngine {
     this.grid = Array.from({ length: this.size }, () => Array(this.size).fill(0));
     this.history = [];
     this.lives = 3;
+    this.score = 0;
     this.combo = 0;
+    this.halfAnnounced = false;
     this.cleared = false;
     this.gameOver = false;
+
+    // 이미 Clear! 축하를 띄운 줄/열/구역 기록
+    this.clearedLines = new Set();
+
+    // Meowdoku 방식: 시작 시 정답 도토리 1개를 기본 배치해 확실한 추리 시작점 제공
+    if (puzzle.starter) {
+      const [sr, sc] = puzzle.starter;
+      this.grid[sr][sc] = 2;
+    }
   }
 
   snapshot() {
     return this.grid.map((row) => [...row]);
+  }
+
+  // 한 줄·열·구역이 '도토리 1개 + 나머지 모두 ×'로 완벽 정리되었는지 확인
+  checkNewlyCleared(r, c) {
+    const n = this.size;
+    let newlyCleared = false;
+
+    // 가로줄 체크
+    const rowKey = `r${r}`;
+    if (!this.clearedLines.has(rowKey)) {
+      const hasAcorn = this.grid[r].some((v) => v === 2);
+      const allFilled = this.grid[r].every((v) => v !== 0);
+      if (hasAcorn && allFilled) {
+        this.clearedLines.add(rowKey);
+        newlyCleared = true;
+      }
+    }
+
+    // 세로줄 체크
+    const colKey = `c${c}`;
+    if (!this.clearedLines.has(colKey)) {
+      let hasAcorn = false;
+      let allFilled = true;
+      for (let rr = 0; rr < n; rr++) {
+        if (this.grid[rr][c] === 2) hasAcorn = true;
+        if (this.grid[rr][c] === 0) allFilled = false;
+      }
+      if (hasAcorn && allFilled) {
+        this.clearedLines.add(colKey);
+        newlyCleared = true;
+      }
+    }
+
+    return newlyCleared;
   }
 
   setMark(r, c, targetState = null) {
@@ -30,7 +75,8 @@ export class DokuEngine {
     if (cur === next) return null;
     this.history.push(this.snapshot());
     this.grid[r][c] = next;
-    return next; // 1이면 마킹, 0이면 해제
+    const lineClear = next === 1 ? this.checkNewlyCleared(r, c) : false;
+    return { next, lineClear };
   }
 
   placeAcorn(r, c) {
@@ -48,12 +94,20 @@ export class DokuEngine {
     this.history.push(this.snapshot());
     this.grid[r][c] = 2;
     this.combo += 1;
+    const gained = 550 + this.combo * 115;
+    this.score += gained;
+    const lineClear = this.checkNewlyCleared(r, c);
 
     const placed = this.countPlaced();
+    let hitHalf = false;
+    if (!this.halfAnnounced && placed >= Math.ceil(this.size / 2) && placed < this.size) {
+      this.halfAnnounced = true;
+      hitHalf = true;
+    }
     if (placed === this.size) {
       this.cleared = true;
     }
-    return { ok: true, combo: this.combo, placed, cleared: this.cleared };
+    return { ok: true, combo: this.combo, gained, placed, lineClear, hitHalf, cleared: this.cleared };
   }
 
   applyMistake(r, c, reason) {
@@ -88,7 +142,6 @@ export class DokuEngine {
     return cnt;
   }
 
-  // 어떤 색깔 구역에 도토리가 놓여 있는지 집합 반환
   getSolvedRegionSet() {
     const set = new Set();
     for (let r = 0; r < this.size; r++) {
@@ -110,7 +163,6 @@ export class DokuEngine {
     this.gameOver = false;
   }
 
-  // 인간 논리 추리 순서(proofSteps)에 따라 '지금 당장 논리로 찾을 수 있는 다음 칸 + 이유' 반환
   getLogicalHint() {
     const steps = this.puzzle.proofSteps || this.puzzle.solution.map(([r, c]) => [r, c, 'single_region']);
     for (const [r, c, reason] of steps) {

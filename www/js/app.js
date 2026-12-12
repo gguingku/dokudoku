@@ -1,4 +1,4 @@
-// 도쿠도쿠(DokuDoku) v0.3 — 색상별 도토리 현황바 · 논리 설명 힌트 · 첫판 실시간 코치 · 다채로운 원목 효과음
+// 도쿠도쿠(DokuDoku) v0.4 — 초기 1개 배치 · 파도 인트로 · 3D 튀어나온 원목 블록 · Clear!/점수/50%/파티클 이펙트
 
 import { WOOD_TRAYS, WOOD_PALETTE, PUZZLES, I18N } from './puzzles.js';
 import { WoodAudio } from './audio.js';
@@ -31,7 +31,6 @@ function buildCarvedXSvg(carveColor) {
   </svg>`;
 }
 
-// 미해결 색상 구역을 보여주는 파스텔 도토리 실루엣 SVG
 function buildAcornSilhouette(fillColor, edgeColor) {
   return `
   <svg class="acorn-sil" viewBox="0 0 32 32" aria-hidden="true">
@@ -50,6 +49,7 @@ class DokuApp {
     this.patternAid = false;
 
     this.seenStage4Intro = false;
+    this.justLoaded = true;
 
     this.audio = new WoodAudio();
     this.engine = new DokuEngine(PUZZLES[this.stageIdx]);
@@ -60,12 +60,13 @@ class DokuApp {
     this.lastTap = { key: '', time: 0 };
     this.hintCell = null;
     this.toastTimer = null;
+    this.comboTimer = null;
 
     this.bindEls();
     this.bindEvents();
     this.renderAll();
 
-    // 첫판 시작 시 친절한 1회 가이드 자동 표시
+    // 첫판 시작 시 가이드 표시
     this.openTutorial();
   }
 
@@ -81,6 +82,8 @@ class DokuApp {
       stageBar: document.getElementById('stageBar'),
       regionBar: document.getElementById('regionBar'),
       boardGrid: document.getElementById('boardGrid'),
+      fxLayer: document.getElementById('fxLayer'),
+      comboBanner: document.getElementById('comboBanner'),
       beads: [
         document.getElementById('woodBead0'),
         document.getElementById('woodBead1'),
@@ -222,7 +225,7 @@ class DokuApp {
     });
 
     this.el.btnGuideOk.addEventListener('click', () => {
-      this.audio.playButtonClick();
+      this.audio.playBoardReveal();
       this.el.guideModal.classList.remove('open');
     });
 
@@ -243,7 +246,9 @@ class DokuApp {
 
   resetStage() {
     this.hintCell = null;
+    this.justLoaded = true;
     this.engine.load(PUZZLES[this.stageIdx]);
+    this.audio.playBoardReveal();
     this.renderAll();
   }
 
@@ -269,7 +274,54 @@ class DokuApp {
     this.el.toast.classList.add('show');
     this.toastTimer = setTimeout(() => {
       this.el.toast.classList.remove('show');
-    }, 2600);
+    }, 2500);
+  }
+
+  // Nice! / Great! / 50% 완료! 축하 배너 연출
+  showComboBanner(text, isMilestone = false) {
+    clearTimeout(this.comboTimer);
+    this.el.comboBanner.textContent = text;
+    this.el.comboBanner.classList.toggle('milestone', isMilestone);
+    this.el.comboBanner.classList.remove('pop');
+    void this.el.comboBanner.offsetWidth;
+    this.el.comboBanner.classList.add('pop');
+    this.comboTimer = setTimeout(() => {
+      this.el.comboBanner.classList.remove('pop');
+    }, 1350);
+  }
+
+  // 특정 칸 위치에 플로팅 텍스트(+675, Clear!)와 따뜻한 원목 꽃잎/황금 파티클 생성
+  spawnCellFx(r, c, labelText = '', burstParticles = false) {
+    const n = this.engine.size;
+    const xPct = ((c + 0.5) / n) * 100;
+    const yPct = ((r + 0.5) / n) * 100;
+
+    if (labelText) {
+      const tag = document.createElement('span');
+      tag.className = labelText.includes('Clear') ? 'fx-float fx-clear' : 'fx-float fx-score';
+      tag.textContent = labelText;
+      tag.style.left = `${xPct}%`;
+      tag.style.top = `${yPct}%`;
+      this.el.fxLayer.appendChild(tag);
+      setTimeout(() => tag.remove(), 900);
+    }
+
+    if (burstParticles) {
+      const colors = ['#E8B064', '#D97A54', '#9CB88D', '#F3D68D', '#E49DA4'];
+      for (let i = 0; i < 12; i++) {
+        const p = document.createElement('span');
+        p.className = 'fx-particle';
+        const ang = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.35;
+        const dist = 24 + Math.random() * 28;
+        p.style.left = `${xPct}%`;
+        p.style.top = `${yPct}%`;
+        p.style.backgroundColor = colors[i % colors.length];
+        p.style.setProperty('--dx', `${Math.cos(ang) * dist}px`);
+        p.style.setProperty('--dy', `${Math.sin(ang) * dist}px`);
+        this.el.fxLayer.appendChild(p);
+        setTimeout(() => p.remove(), 700);
+      }
+    }
   }
 
   renderAll() {
@@ -283,6 +335,7 @@ class DokuApp {
     this.renderRegionBar();
     this.renderCoach();
     this.renderBoard();
+    this.justLoaded = false;
     this.renderModals();
   }
 
@@ -324,7 +377,6 @@ class DokuApp {
     });
   }
 
-  // 색상별 도토리 배치 여부 현황바 (Meowdoku 상단 고양이 아이콘 줄과 동일한 직관적 안내)
   renderRegionBar() {
     const solved = this.engine.getSolvedRegionSet();
     let html = '';
@@ -335,7 +387,7 @@ class DokuApp {
         <div class="reg-badge ${isDone ? 'solved' : ''}" title="${pal.name[this.lang]}">
           ${
             isDone
-              ? `<img class="reg-acorn" src="assets/acorn_token.png" alt="" /><span class="reg-check" style="background:${pal.edge}">✓</span>`
+              ? `<img class="reg-acorn" src="assets/acorn_token.png" alt="" /><span class="reg-check" style="background:${pal.deep}">✓</span>`
               : buildAcornSilhouette(pal.fill, pal.edge)
           }
         </div>`;
@@ -343,7 +395,6 @@ class DokuApp {
     this.el.regionBar.innerHTML = html;
   }
 
-  // 1단계(4x4 입문) 실시간 단계별 코치 안내
   renderCoach() {
     const pz = PUZZLES[this.stageIdx];
     if (!pz.isTutorialStage || this.engine.cleared || this.engine.gameOver) {
@@ -357,14 +408,11 @@ class DokuApp {
         if (this.engine.grid[r][c] === 1) xCount++;
       }
     }
-    if (placed === 0) {
+    if (placed === 1 && xCount < 4) {
       this.el.coachBar.textContent = this.t('coachStep1');
       this.el.coachBar.classList.add('visible');
-    } else if (placed === 1 && xCount < 3) {
-      this.el.coachBar.textContent = this.t('coachStep2');
-      this.el.coachBar.classList.add('visible');
     } else if (placed === 1) {
-      this.el.coachBar.textContent = this.t('coachStep3');
+      this.el.coachBar.textContent = this.t('coachStep2');
       this.el.coachBar.classList.add('visible');
     } else {
       this.el.coachBar.classList.remove('visible');
@@ -385,7 +433,6 @@ class DokuApp {
   renderBoard() {
     const n = this.engine.size;
     const regions = this.engine.regions;
-    const isTutFirst = PUZZLES[this.stageIdx].isTutorialStage && this.engine.countPlaced() === 0;
 
     this.el.boardGrid.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
     this.el.boardGrid.style.gridTemplateRows = `repeat(${n}, 1fr)`;
@@ -396,7 +443,7 @@ class DokuApp {
         const reg = regions[r][c];
         const pal = WOOD_PALETTE[reg % WOOD_PALETTE.length];
         const state = this.engine.grid[r][c];
-        const isHint = (this.hintCell && this.hintCell[0] === r && this.hintCell[1] === c) || (isTutFirst && r === 0 && c === 1);
+        const isHint = this.hintCell && this.hintCell[0] === r && this.hintCell[1] === c;
 
         const sameT = r > 0 && regions[r - 1][c] === reg;
         const sameB = r < n - 1 && regions[r + 1][c] === reg;
@@ -405,21 +452,27 @@ class DokuApp {
 
         const cellWrap = document.createElement('div');
         cellWrap.className = 'tile-slot';
-        cellWrap.style.paddingTop = sameT ? '0.6px' : '2.8px';
-        cellWrap.style.paddingBottom = sameB ? '0.6px' : '2.8px';
-        cellWrap.style.paddingLeft = sameL ? '0.6px' : '2.8px';
-        cellWrap.style.paddingRight = sameR ? '0.6px' : '2.8px';
+        // 구역 경계는 입체 원목 블록이 도드라지도록 홈을 넉넉하게(3.2px), 내부는 1px 미세 틈
+        cellWrap.style.paddingTop = sameT ? '0.8px' : '3.2px';
+        cellWrap.style.paddingBottom = sameB ? '0.8px' : '3.2px';
+        cellWrap.style.paddingLeft = sameL ? '0.8px' : '3.2px';
+        cellWrap.style.paddingRight = sameR ? '0.8px' : '3.2px';
 
         const tile = document.createElement('button');
         tile.type = 'button';
         tile.className = 'wood-tile';
+        if (this.justLoaded) {
+          tile.classList.add('tile-intro');
+          tile.style.animationDelay = `${(r + c) * 32}ms`;
+        }
         tile.style.setProperty('--tile-fill', pal.fill);
         tile.style.setProperty('--tile-edge', pal.edge);
+        tile.style.setProperty('--tile-deep', pal.deep);
 
-        const rTL = !sameT && !sameL ? '10px' : '2px';
-        const rTR = !sameT && !sameR ? '10px' : '2px';
-        const rBR = !sameB && !sameR ? '10px' : '2px';
-        const rBL = !sameB && !sameL ? '10px' : '2px';
+        const rTL = !sameT && !sameL ? '10px' : '3px';
+        const rTR = !sameT && !sameR ? '10px' : '3px';
+        const rBR = !sameB && !sameR ? '10px' : '3px';
+        const rBL = !sameB && !sameL ? '10px' : '3px';
         tile.style.borderRadius = `${rTL} ${rTR} ${rBR} ${rBL}`;
 
         if (isHint && state !== 2) tile.classList.add('hint-pulse');
@@ -448,11 +501,15 @@ class DokuApp {
         });
         tile.addEventListener('pointerenter', () => {
           if (this.isDragging && !this.placeMode) {
-            const changed = this.engine.setMark(r, c, this.dragTarget);
-            if (changed !== null) {
-              if (changed === 1) {
+            const res = this.engine.setMark(r, c, this.dragTarget);
+            if (res !== null) {
+              if (res.next === 1) {
                 this.dragStreak++;
                 this.audio.playWoodTick(this.dragStreak);
+                if (res.lineClear) {
+                  this.audio.playLineClear();
+                  this.spawnCellFx(r, c, this.t('clearWord'), false);
+                }
               } else {
                 this.audio.playUnmark();
               }
@@ -481,8 +538,19 @@ class DokuApp {
       if (res.ok) {
         this.hintCell = null;
         this.audio.playAcornPlace(res.combo);
-        const words = this.t('comboWords');
-        this.showToast(words[Math.min(res.combo - 1, words.length - 1)]);
+        this.spawnCellFx(r, c, `+${res.gained}`, true);
+        if (res.hitHalf) {
+          this.showComboBanner(this.t('halfBanner'), true);
+        } else {
+          const words = this.t('comboWords');
+          this.showComboBanner(words[Math.min(res.combo - 1, words.length - 1)], false);
+        }
+        if (res.lineClear) {
+          setTimeout(() => {
+            this.audio.playLineClear();
+            this.spawnCellFx(r, c, this.t('clearWord'), false);
+          }, 160);
+        }
         this.renderRegionBar();
         this.renderCoach();
         this.renderBoard();
@@ -490,7 +558,7 @@ class DokuApp {
           setTimeout(() => {
             this.audio.playClear();
             this.renderModals();
-          }, 420);
+          }, 520);
         }
       } else if (res.mistake) {
         this.audio.playWoodError();
@@ -507,10 +575,17 @@ class DokuApp {
       this.isDragging = true;
       this.dragStreak = 0;
       this.dragTarget = cur === 1 ? 0 : 1;
-      const changed = this.engine.setMark(r, c, this.dragTarget);
-      if (changed !== null) {
-        if (changed === 1) this.audio.playWoodTick(0);
-        else this.audio.playUnmark();
+      const res = this.engine.setMark(r, c, this.dragTarget);
+      if (res !== null) {
+        if (res.next === 1) {
+          this.audio.playWoodTick(0);
+          if (res.lineClear) {
+            this.audio.playLineClear();
+            this.spawnCellFx(r, c, this.t('clearWord'), false);
+          }
+        } else {
+          this.audio.playUnmark();
+        }
         this.renderBoard();
         this.renderCoach();
       }

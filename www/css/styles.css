@@ -283,6 +283,8 @@ html, body {
   width: 100%;
   height: 100%;
   border: none;
+  border-bottom: 4px solid var(--tile-deep);
+  border-right: 2px solid var(--tile-edge);
   padding: 0;
   cursor: pointer;
   background-color: var(--tile-fill);
@@ -290,11 +292,21 @@ html, body {
   align-items: center;
   justify-content: center;
   overflow: visible;
+  /* 일시정지·뒤로가기 원목 버튼처럼 트레이 위로 톡 튀어나온 3D 원목 블록 질감 */
   box-shadow:
-    inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.58),
-    inset -1.5px -2px 2px var(--tile-edge),
-    2px 3px 5px rgba(72, 52, 34, 0.26);
-  transition: transform 0.09s ease, box-shadow 0.09s ease;
+    inset 2px 2px 1.5px rgba(255, 255, 255, 0.7),
+    inset -1px -1px 2px rgba(90, 65, 42, 0.14),
+    3px 5px 6px rgba(56, 38, 22, 0.36);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, border-bottom-width 0.08s ease;
+}
+
+.wood-tile.tile-intro {
+  animation: tileWaveIn 0.34s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+}
+
+@keyframes tileWaveIn {
+  0% { transform: scale(0.45) translateY(-6px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
 }
 
 .wood-tile::before {
@@ -310,11 +322,99 @@ html, body {
 }
 
 .wood-tile:active {
-  transform: translate(1px, 1.5px) scale(0.98);
+  transform: translate(2px, 3px) scale(0.97);
+  border-bottom-width: 1.5px;
   box-shadow:
     inset 1px 1px 1px rgba(255, 255, 255, 0.35),
-    inset -1px -1px 1.5px var(--tile-edge),
-    0.5px 1px 2px rgba(72, 52, 34, 0.24);
+    0.5px 1px 2px rgba(56, 38, 22, 0.28);
+}
+
+/* 보드 위 플로팅 이펙트 레이어 (+점수, Clear!, 파티클, 콤보 배너) */
+.fx-layer {
+  position: absolute;
+  left: 16.5%;
+  top: 32.3%;
+  width: 67.0%;
+  height: 36.8%;
+  z-index: 14;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.fx-float {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-weight: 800;
+  white-space: nowrap;
+  text-shadow: 0 2px 4px rgba(58, 40, 22, 0.38), 0 0 2px #FFFDF9;
+  animation: floatUpFade 0.88s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fx-score {
+  font-size: 15px;
+  color: #FFFDF9;
+  -webkit-text-stroke: 0.6px #8F5632;
+}
+
+.fx-clear {
+  font-size: 16px;
+  color: #FFF3C4;
+  -webkit-text-stroke: 0.7px #9E6324;
+}
+
+@keyframes floatUpFade {
+  0% { transform: translate(-50%, -20%) scale(0.7); opacity: 0; }
+  25% { transform: translate(-50%, -70%) scale(1.12); opacity: 1; }
+  100% { transform: translate(-50%, -175%) scale(0.95); opacity: 0; }
+}
+
+.fx-particle {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(58, 40, 22, 0.25);
+  animation: particleBurst 0.68s ease-out forwards;
+}
+
+@keyframes particleBurst {
+  0% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2); opacity: 0; }
+}
+
+.combo-banner {
+  position: absolute;
+  top: 18.8%;
+  left: 50%;
+  transform: translate(-50%, 6px) scale(0.75);
+  z-index: 16;
+  background: linear-gradient(135deg, #F6E6C6 0%, #ECC98C 100%);
+  color: #5A3B1E;
+  border: 1.5px solid #C98B4B;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 4px 16px;
+  border-radius: 999px;
+  box-shadow: 0 6px 16px rgba(58, 40, 22, 0.25);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.combo-banner.milestone {
+  background: linear-gradient(135deg, #D97A54 0%, #C25E3A 100%);
+  color: #FFFDF9;
+  border-color: #F6D8A8;
+}
+
+.combo-banner.pop {
+  animation: comboPop 1.3s cubic-bezier(0.22, 1.3, 0.36, 1) forwards;
+}
+
+@keyframes comboPop {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.65); }
+  18% { opacity: 1; transform: translate(-50%, 0) scale(1.08); }
+  75% { opacity: 1; transform: translate(-50%, -2px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -10px) scale(0.92); }
 }
 
 .wood-tile.hint-pulse {
