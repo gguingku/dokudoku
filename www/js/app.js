@@ -90,6 +90,9 @@ class DokuApp {
     this.dailyCleared = new Set();
     this.seenKnotGuide = false;
     this.seenBlankGuide = false;
+    this.seenTwinGuide = false;
+    this.seenMossGuide = false;
+    this.seenCompassGuide = false;
 
     this.hints = 5;
     this.brooms = 3;
@@ -152,6 +155,9 @@ class DokuApp {
       if (Array.isArray(d.dailyCleared)) this.dailyCleared = new Set(d.dailyCleared);
       if (typeof d.seenKnotGuide === 'boolean') this.seenKnotGuide = d.seenKnotGuide;
       if (typeof d.seenBlankGuide === 'boolean') this.seenBlankGuide = d.seenBlankGuide;
+      if (typeof d.seenTwinGuide === 'boolean') this.seenTwinGuide = d.seenTwinGuide;
+      if (typeof d.seenMossGuide === 'boolean') this.seenMossGuide = d.seenMossGuide;
+      if (typeof d.seenCompassGuide === 'boolean') this.seenCompassGuide = d.seenCompassGuide;
       if (typeof d.hints === 'number') this.hints = d.hints;
       if (typeof d.brooms === 'number') this.brooms = d.brooms;
       if (typeof d.goldAcorns === 'number') this.goldAcorns = d.goldAcorns;
@@ -176,6 +182,9 @@ class DokuApp {
           dailyCleared: Array.from(this.dailyCleared),
           seenKnotGuide: this.seenKnotGuide,
           seenBlankGuide: this.seenBlankGuide,
+          seenTwinGuide: this.seenTwinGuide,
+          seenMossGuide: this.seenMossGuide,
+          seenCompassGuide: this.seenCompassGuide,
           hints: this.hints,
           brooms: this.brooms,
           goldAcorns: this.goldAcorns,
@@ -511,7 +520,23 @@ class DokuApp {
     this.resetStage();
 
     const pz = PUZZLES[idx];
-    if (pz.blocked && pz.blocked.length > 0 && !this.seenKnotGuide) {
+    const hasTwin = (pz.regTargets || []).includes(2);
+    const hasMoss = (pz.moss || []).length > 0;
+    const hasComp = (pz.compasses || []).length > 0;
+
+    if (hasComp && !this.seenCompassGuide) {
+      this.seenCompassGuide = true;
+      this.saveProgress();
+      this.openSimpleGuide(this.t('compassGuideTitle'), this.t('compassGuideDesc'));
+    } else if (hasMoss && !this.seenMossGuide) {
+      this.seenMossGuide = true;
+      this.saveProgress();
+      this.openSimpleGuide(this.t('mossGuideTitle'), this.t('mossGuideDesc'));
+    } else if (hasTwin && !this.seenTwinGuide) {
+      this.seenTwinGuide = true;
+      this.saveProgress();
+      this.openSimpleGuide(this.t('twinGuideTitle'), this.t('twinGuideDesc'));
+    } else if (pz.blocked && pz.blocked.length > 0 && !this.seenKnotGuide) {
       this.seenKnotGuide = true;
       this.saveProgress();
       this.openSimpleGuide(this.t('knotGuideTitle'), this.t('knotGuideDesc'));
@@ -802,21 +827,27 @@ class DokuApp {
   }
 
   renderRegionBar() {
-    const solved = this.engine.getSolvedRegionSet();
-    const compact = this.engine.size >= 7;
+    const counts = this.engine.getRegionCounts();
+    const targets = this.engine.regTargets;
+    const totalIcons = targets.reduce((a, b) => a + b, 0);
+    const compact = totalIcons >= 7;
     this.el.regionBar.classList.toggle('compact', compact);
     let html = '';
-    for (let reg = 0; reg < this.engine.size; reg++) {
+    for (let reg = 0; reg < targets.length; reg++) {
       const pal = WOOD_PALETTE[reg % WOOD_PALETTE.length];
-      const isDone = solved.has(reg);
-      html += `
-        <div class="reg-badge ${isDone ? 'solved' : ''}" title="${pal.name[this.lang]}">
-          ${
-            isDone
-              ? `<img class="reg-acorn" src="assets/acorn_token.png" alt="" /><span class="reg-check" style="background:${pal.deep}">✓</span>`
-              : buildAcornSilhouette(pal.fill, pal.edge)
-          }
-        </div>`;
+      const need = targets[reg];
+      const have = counts[reg];
+      for (let k = 0; k < need; k++) {
+        const isDone = k < have;
+        html += `
+          <div class="reg-badge ${isDone ? 'solved' : ''} ${need === 2 ? 'twin-pip' : ''}" title="${pal.name[this.lang]}">
+            ${
+              isDone
+                ? `<img class="reg-acorn" src="assets/acorn_token.png" alt="" /><span class="reg-check" style="background:${pal.deep}">✓</span>`
+                : buildAcornSilhouette(pal.fill, pal.edge)
+            }
+          </div>`;
+      }
     }
     this.el.regionBar.innerHTML = html;
   }
@@ -870,12 +901,29 @@ class DokuApp {
     const outerRad = isNine ? '5px' : isDense ? '7px' : '10px';
     const innerRad = isNine ? '1.5px' : isDense ? '2px' : '3px';
 
+    // 각 ×2 쌍둥이 구역의 첫 번째 칸을 찾아 ×2 배지 표시
+    const twinAnchor = new Set();
+    const seenTwinReg = new Set();
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        const rg = regions[r][c];
+        if (this.engine.regTargets[rg] === 2 && !seenTwinReg.has(rg)) {
+          seenTwinReg.add(rg);
+          twinAnchor.add(`${r},${c}`);
+        }
+      }
+    }
+
+    const COMPASS_ARROWS = { U: '↑', D: '↓', L: '←', R: '→' };
+
     for (let r = 0; r < n; r++) {
       for (let c = 0; c < n; c++) {
         const reg = regions[r][c];
         const pal = WOOD_PALETTE[reg % WOOD_PALETTE.length];
         const state = this.engine.grid[r][c];
         const blocked = this.engine.isBlocked(r, c);
+        const mossed = this.engine.isMoss(r, c);
+        const compDir = this.engine.getCompass(r, c);
         const isHint = this.hintCell && this.hintCell[0] === r && this.hintCell[1] === c;
 
         const sameT = r > 0 && regions[r - 1][c] === reg;
@@ -899,9 +947,9 @@ class DokuApp {
           tile.classList.add('tile-intro');
           tile.style.animationDelay = `${(r + c) * (isDense ? 18 : 28)}ms`;
         }
-        tile.style.setProperty('--tile-fill', pal.fill);
-        tile.style.setProperty('--tile-edge', pal.edge);
-        tile.style.setProperty('--tile-deep', pal.deep);
+        tile.style.setProperty('--tile-fill', mossed ? '#7A916B' : pal.fill);
+        tile.style.setProperty('--tile-edge', mossed ? '#5D7350' : pal.edge);
+        tile.style.setProperty('--tile-deep', mossed ? '#495D3E' : pal.deep);
 
         const rTL = !sameT && !sameL ? outerRad : innerRad;
         const rTR = !sameT && !sameR ? outerRad : innerRad;
@@ -910,11 +958,21 @@ class DokuApp {
         tile.style.borderRadius = `${rTL} ${rTR} ${rBR} ${rBL}`;
 
         if (blocked) tile.classList.add('knot-tile');
+        if (mossed) tile.classList.add('moss-tile');
         if (isHint && state !== 2) tile.classList.add('hint-pulse');
         if (state === 2) tile.classList.add('has-acorn');
 
+        if (twinAnchor.has(`${r},${c}`) && !mossed) {
+          tile.insertAdjacentHTML('beforeend', '<span class="twin-tag">×2</span>');
+        }
+        if (compDir && !mossed) {
+          tile.insertAdjacentHTML('beforeend', `<span class="compass-tag" title="나침반">${COMPASS_ARROWS[compDir]}</span>`);
+        }
+
         if (blocked) {
           tile.insertAdjacentHTML('beforeend', WOOD_KNOT_SVG);
+        } else if (mossed) {
+          tile.insertAdjacentHTML('beforeend', '<span class="moss-tuft">🌿</span>');
         } else {
           if (this.patternAid && state === 0) {
             tile.insertAdjacentHTML('beforeend', getCarvedPattern(reg));

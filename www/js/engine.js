@@ -1,4 +1,4 @@
-// 도쿠도쿠 핵심 논리 엔진 v1.0 — 나무 옹이(배치 불가) · 순수 빈 판 · 자동 × 정리(빗자루) · 황금 도토리 지원
+// 도쿠도쿠 핵심 논리 엔진 v1.2 — ×2 쌍둥이 구역 · 이끼 덮인 칸 · 나무 나침반 · 나무 옹이 완벽 지원
 
 export class DokuEngine {
   constructor(puzzle) {
@@ -9,9 +9,13 @@ export class DokuEngine {
     this.puzzle = puzzle;
     this.size = puzzle.size;
     this.regions = puzzle.regions;
+    this.regTargets = puzzle.regTargets || Array(this.size).fill(1);
+    this.numRegions = this.regTargets.length;
     this.solutionSet = new Set(puzzle.solution.map(([r, c]) => `${r},${c}`));
     this.blockedSet = new Set((puzzle.blocked || []).map(([r, c]) => `${r},${c}`));
-    // 0=빈 칸, 1=음각 X, 2=도토리 배치, 3=오답 잠금 X
+    this.mossSet = new Set((puzzle.moss || []).map(([r, c]) => `${r},${c}`));
+    this.compassMap = new Map((puzzle.compasses || []).map(([r, c, d]) => [`${r},${c}`, d]));
+
     this.grid = Array.from({ length: this.size }, () => Array(this.size).fill(0));
     this.history = [];
     this.lives = 3;
@@ -26,6 +30,7 @@ export class DokuEngine {
     if (puzzle.starter) {
       const [sr, sc] = puzzle.starter;
       this.grid[sr][sc] = 2;
+      this.clearNearbyMoss(sr, sc);
     }
   }
 
@@ -33,8 +38,49 @@ export class DokuEngine {
     return this.blockedSet.has(`${r},${c}`);
   }
 
+  isMoss(r, c) {
+    return this.mossSet.has(`${r},${c}`);
+  }
+
+  getCompass(r, c) {
+    return this.compassMap.get(`${r},${c}`) || null;
+  }
+
+  // 도토리를 놓으면 주변 2칸 이내의 이끼가 자연스럽게 걷히며 색깔이 드러남
+  clearNearbyMoss(r, c) {
+    for (const key of Array.from(this.mossSet)) {
+      const [mr, mc] = key.split(',').map(Number);
+      if (Math.max(Math.abs(mr - r), Math.abs(mc - c)) <= 2) {
+        this.mossSet.delete(key);
+      }
+    }
+  }
+
   snapshot() {
-    return this.grid.map((row) => [...row]);
+    return {
+      grid: this.grid.map((row) => [...row]),
+      moss: new Set(this.mossSet),
+    };
+  }
+
+  getRegionPlacedCount(reg) {
+    let cnt = 0;
+    for (let r = 0; r < this.size; r++) {
+      for (let c = 0; c < this.size; c++) {
+        if (this.regions[r][c] === reg && this.grid[r][c] === 2) cnt++;
+      }
+    }
+    return cnt;
+  }
+
+  getRegionCounts() {
+    const counts = Array(this.numRegions).fill(0);
+    for (let r = 0; r < this.size; r++) {
+      for (let c = 0; c < this.size; c++) {
+        if (this.grid[r][c] === 2) counts[this.regions[r][c]]++;
+      }
+    }
+    return counts;
   }
 
   checkNewlyCleared(r, c) {
@@ -79,11 +125,12 @@ export class DokuEngine {
     if (cur === next) return null;
     this.history.push(this.snapshot());
     this.grid[r][c] = next;
+    // 이끼 칸에 X를 새기면 이끼도 살짝 걷혀 색깔 확인 가능
+    if (next === 1) this.mossSet.delete(`${r},${c}`);
     const lineClear = next === 1 ? this.checkNewlyCleared(r, c) : false;
     return { next, lineClear };
   }
 
-  // 원목 빗자루 아이템: 이미 놓인 모든 도토리의 같은 행·열·구역·주변 1칸을 한 번에 음각 ×로 정리
   applyBroom() {
     if (this.cleared || this.gameOver) return 0;
     const n = this.size;
@@ -99,19 +146,24 @@ export class DokuEngine {
     const snap = this.snapshot();
     for (const [ar, ac] of acorns) {
       const reg = this.regions[ar][ac];
+      const regDone = this.getRegionPlacedCount(reg) >= this.regTargets[reg];
       for (let rr = 0; rr < n; rr++) {
         for (let cc = 0; cc < n; cc++) {
           if (this.grid[rr][cc] !== 0 || this.isBlocked(rr, cc)) continue;
-          if (rr === ar || cc === ac || this.regions[rr][cc] === reg || (Math.abs(rr - ar) <= 1 && Math.abs(cc - ac) <= 1)) {
+          if (
+            rr === ar ||
+            cc === ac ||
+            (regDone && this.regions[rr][cc] === reg) ||
+            (Math.abs(rr - ar) <= 1 && Math.abs(cc - ac) <= 1)
+          ) {
             this.grid[rr][cc] = 1;
+            this.mossSet.delete(`${rr},${cc}`);
             markedCount++;
           }
         }
       }
     }
-    if (markedCount > 0) {
-      this.history.push(snap);
-    }
+    if (markedCount > 0) this.history.push(snap);
     return markedCount;
   }
 
@@ -130,6 +182,7 @@ export class DokuEngine {
 
     this.history.push(this.snapshot());
     this.grid[r][c] = 2;
+    this.clearNearbyMoss(r, c);
     this.combo += 1;
     const gained = 550 + this.combo * 115;
     this.score += gained;
@@ -143,6 +196,7 @@ export class DokuEngine {
     }
     if (placed === this.size) {
       this.cleared = true;
+      this.mossSet.clear();
     }
     return { ok: true, combo: this.combo, gained, placed, lineClear, hitHalf, cleared: this.cleared };
   }
@@ -152,21 +206,24 @@ export class DokuEngine {
     this.mistakes += 1;
     this.combo = 0;
     this.grid[r][c] = 3;
+    this.mossSet.delete(`${r},${c}`);
     if (this.lives === 0) this.gameOver = true;
     return { ok: false, mistake: true, reason, lives: this.lives, gameOver: this.gameOver };
   }
 
   findConflict(r, c) {
     const reg = this.regions[r][c];
+    let regCount = 0;
     for (let rr = 0; rr < this.size; rr++) {
       for (let cc = 0; cc < this.size; cc++) {
         if (this.grid[rr][cc] !== 2) continue;
         if (rr === r) return 'conflictRow';
         if (cc === c) return 'conflictCol';
-        if (this.regions[rr][cc] === reg) return 'conflictReg';
         if (Math.abs(rr - r) <= 1 && Math.abs(cc - c) <= 1) return 'conflictAdj';
+        if (this.regions[rr][cc] === reg) regCount++;
       }
     }
+    if (regCount >= this.regTargets[reg]) return 'conflictReg';
     return null;
   }
 
@@ -180,19 +237,11 @@ export class DokuEngine {
     return cnt;
   }
 
-  getSolvedRegionSet() {
-    const set = new Set();
-    for (let r = 0; r < this.size; r++) {
-      for (let c = 0; c < this.size; c++) {
-        if (this.grid[r][c] === 2) set.add(this.regions[r][c]);
-      }
-    }
-    return set;
-  }
-
   undo() {
     if (this.history.length === 0 || this.cleared || this.gameOver) return false;
-    this.grid = this.history.pop();
+    const prev = this.history.pop();
+    this.grid = prev.grid;
+    this.mossSet = prev.moss;
     return true;
   }
 

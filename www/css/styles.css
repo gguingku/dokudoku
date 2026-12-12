@@ -850,14 +850,15 @@ html, body {
 }
 
 /* =========================================================================
-   사실적이고 감성적인 나무 음각 × 마크 (깊이감 있는 홈 + 따뜻한 햇살 림)
+   크고 깊게 패인 사실적 나무 음각 × 마크 (확실한 시인성 + 깊은 끌 음각감)
    ========================================================================= */
 .carved-x {
   position: relative;
   z-index: 2;
-  width: 54%;
-  height: 54%;
+  width: 72%;
+  height: 72%;
   pointer-events: none;
+  filter: drop-shadow(0 1px 0 rgba(255, 252, 242, 0.55));
   animation: carvePop 0.16s ease;
 }
 
@@ -867,18 +868,60 @@ html, body {
 }
 
 .carved-x .x-rim-light path {
-  stroke: rgba(255, 252, 244, 0.72);
-  stroke-width: 3.6;
+  stroke: rgba(255, 252, 242, 0.85);
+  stroke-width: 4.8;
 }
 
 .carved-x .x-groove-outer path {
-  stroke-width: 3.8;
-  opacity: 0.68;
+  stroke-width: 5.4;
+  opacity: 0.88;
 }
 
 .carved-x .x-groove-deep path {
-  stroke: rgba(68, 48, 30, 0.42);
-  stroke-width: 2.1;
+  stroke: rgba(48, 30, 14, 0.58);
+  stroke-width: 3.1;
+}
+
+/* ×2 쌍둥이 구역 · 이끼 칸 · 나무 나침반 스타일 */
+.twin-tag {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  z-index: 4;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1;
+  padding: 1.5px 3.5px;
+  border-radius: 5px;
+  background: rgba(74, 57, 40, 0.82);
+  color: #FCE9BD;
+  pointer-events: none;
+}
+
+.compass-tag {
+  position: absolute;
+  bottom: 1px;
+  right: 3px;
+  z-index: 4;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  color: #4A321C;
+  text-shadow: 0 1px 0 rgba(255, 250, 240, 0.78);
+  pointer-events: none;
+}
+
+.wood-tile.moss-tile {
+  box-shadow:
+    inset 2px 2px 3px rgba(215, 232, 198, 0.35),
+    inset -2px -2px 4px rgba(38, 52, 30, 0.35),
+    2px 4px 5px rgba(56, 38, 22, 0.32);
+}
+
+.moss-tuft {
+  font-size: 13px;
+  opacity: 0.85;
+  pointer-events: none;
 }
 
 .carved-x.is-error {
