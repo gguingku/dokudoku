@@ -406,20 +406,27 @@ class DokuApp {
     });
 
     this.el.btnDoubleGift.addEventListener('click', () => {
-      this.hints += 4;
-      this.brooms += 2;
-      this.saveProgress();
-      this.audio.playClear();
-      this.goAfterClear();
+      this.requestRewardedAd('double_gift', () => {
+        this.hints += 4;
+        this.brooms += 2;
+        this.saveProgress();
+        this.audio.playClear();
+        this.goAfterClear();
+      });
     });
 
     this.el.btnNext.addEventListener('click', () => {
-      if (!this.dailyModeKey && PUZZLES[this.stageIdx].id % 5 === 0) {
+      const stageId = !this.dailyModeKey ? PUZZLES[this.stageIdx].id : 0;
+      if (stageId > 0 && stageId % 5 === 0) {
         this.hints += 2;
         this.brooms += 1;
         this.saveProgress();
       }
       this.audio.playButtonClick();
+      // 5단계 이후 4판마다 빈도 제한 전면 시험광고 호출 (안드로이드 네이티브)
+      if (stageId > 5 && stageId % 4 === 0 && window.AndroidAds && window.AndroidAds.showInterstitial) {
+        window.AndroidAds.showInterstitial();
+      }
       this.goAfterClear();
     });
 
@@ -428,9 +435,11 @@ class DokuApp {
       this.resetStage();
     });
     this.el.btnRefill.addEventListener('click', () => {
-      this.engine.refillLives();
-      this.audio.playAcornPlace(3);
-      this.renderAll();
+      this.requestRewardedAd('refill_lives', () => {
+        this.engine.refillLives();
+        this.audio.playAcornPlace(3);
+        this.renderAll();
+      });
     });
     this.el.btnRetry.addEventListener('click', () => {
       this.audio.playButtonClick();
@@ -520,6 +529,19 @@ class DokuApp {
       this.isDragging = false;
       this.dragStreak = 0;
     });
+  }
+
+  // 안드로이드 네이티브 AdMob 보상형 시험광고 브릿지 (웹에서는 즉시 보상 체험)
+  requestRewardedAd(tag, onReward) {
+    if (window.AndroidAds && typeof window.AndroidAds.showRewarded === 'function') {
+      window.__onAdReward = () => {
+        window.__onAdReward = null;
+        onReward();
+      };
+      window.AndroidAds.showRewarded(tag);
+    } else {
+      onReward();
+    }
   }
 
   goAfterClear() {
@@ -899,7 +921,16 @@ class DokuApp {
   }
 
   renderModeState() {
+    const pz = this.getCurrentPuzzle();
+    // 하단 사용법은 10단계까지만 표시 (11단계부터는 깔끔하게 숨김)
+    const showTip = !this.dailyModeKey && pz.id <= 10;
+    this.el.tipBar.style.display = showTip ? 'block' : 'none';
     this.el.tipBar.textContent = this.t('tipMark');
+    // 안드로이드 네이티브 앱에서는 실제 AdMob 배너가 하단에 붙으므로 웹 안내 문구 투명화
+    if (window.AndroidAds) {
+      this.el.adSlot.textContent = '';
+      this.el.adSlot.style.background = 'transparent';
+    }
   }
 
   renderBeads() {
