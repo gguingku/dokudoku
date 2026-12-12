@@ -1,8 +1,10 @@
-// 도쿠도쿠(DokuDoku) v0.4 — 초기 1개 배치 · 파도 인트로 · 3D 튀어나온 원목 블록 · Clear!/점수/50%/파티클 이펙트
+// 도쿠도쿠(DokuDoku) v0.5 — 50단계 진행도 자동 저장 · 레벨 선택기 · 5단계 선물 상자 · 8색 원목 대응
 
 import { WOOD_TRAYS, WOOD_PALETTE, PUZZLES, I18N } from './puzzles.js';
 import { WoodAudio } from './audio.js';
 import { DokuEngine } from './engine.js';
+
+const SAVE_KEY = 'dokudoku_v05_save';
 
 function getCarvedPattern(regIdx) {
   const shapes = [
@@ -12,6 +14,8 @@ function getCarvedPattern(regIdx) {
     '<rect x="9" y="9" width="6" height="6" rx="1.2" />',
     '<path d="M12 7.5V16.5M7.5 12H16.5" />',
     '<circle cx="9.5" cy="12" r="1.5" /><circle cx="14.5" cy="12" r="1.5" />',
+    '<path d="M8 15L12 8L16 15Z" />',
+    '<path d="M8 9.5Q12 13 16 9.5M8 14.5Q12 18 16 14.5" />',
   ];
   return `<svg class="carved-pat" viewBox="0 0 24 24" aria-hidden="true">${shapes[regIdx % shapes.length]}</svg>`;
 }
@@ -45,13 +49,15 @@ class DokuApp {
     this.lang = navLang.startsWith('ko') ? 'ko' : 'en';
     this.trayIdx = 0;
     this.stageIdx = 0;
+    this.clearedIds = new Set();
+    this.seenSizes = new Set([4]);
+    this.hints = 5;
     this.placeMode = false;
     this.patternAid = false;
-
-    this.seenStage4Intro = false;
     this.justLoaded = true;
 
     this.audio = new WoodAudio();
+    this.loadProgress();
     this.engine = new DokuEngine(PUZZLES[this.stageIdx]);
 
     this.isDragging = false;
@@ -66,8 +72,49 @@ class DokuApp {
     this.bindEvents();
     this.renderAll();
 
-    // 첫판 시작 시 가이드 표시
-    this.openTutorial();
+    if (this.stageIdx === 0 && this.clearedIds.size === 0) {
+      this.openTutorial();
+    }
+  }
+
+  loadProgress() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (typeof data.stageIdx === 'number' && data.stageIdx >= 0 && data.stageIdx < PUZZLES.length) {
+        this.stageIdx = data.stageIdx;
+      }
+      if (Array.isArray(data.clearedIds)) this.clearedIds = new Set(data.clearedIds);
+      if (Array.isArray(data.seenSizes)) this.seenSizes = new Set(data.seenSizes);
+      if (typeof data.hints === 'number') this.hints = data.hints;
+      if (typeof data.lang === 'string') this.lang = data.lang;
+      if (typeof data.sound === 'boolean') this.audio.enabled = data.sound;
+      if (typeof data.bgm === 'boolean') this.audio.bgmEnabled = data.bgm;
+      if (typeof data.patternAid === 'boolean') this.patternAid = data.patternAid;
+    } catch {
+      // 로컬 저장소 미지원 환경에서도 안전하게 기본값 사용
+    }
+  }
+
+  saveProgress() {
+    try {
+      localStorage.setItem(
+        SAVE_KEY,
+        JSON.stringify({
+          stageIdx: this.stageIdx,
+          clearedIds: Array.from(this.clearedIds),
+          seenSizes: Array.from(this.seenSizes),
+          hints: this.hints,
+          lang: this.lang,
+          sound: this.audio.enabled,
+          bgm: this.audio.bgmEnabled,
+          patternAid: this.patternAid,
+        })
+      );
+    } catch {
+      // 무시
+    }
   }
 
   t(key) {
@@ -79,7 +126,7 @@ class DokuApp {
       stage: document.getElementById('gameStage'),
       trayImg: document.getElementById('trayImg'),
       woodSwatches: document.getElementById('woodSwatches'),
-      stageBar: document.getElementById('stageBar'),
+      btnLevelPicker: document.getElementById('btnLevelPicker'),
       regionBar: document.getElementById('regionBar'),
       boardGrid: document.getElementById('boardGrid'),
       fxLayer: document.getElementById('fxLayer'),
@@ -94,6 +141,7 @@ class DokuApp {
       btnPencil: document.getElementById('btnPencil'),
       btnUndo: document.getElementById('btnUndo'),
       btnHint: document.getElementById('btnHint'),
+      hintBadge: document.getElementById('hintBadge'),
       toast: document.getElementById('toast'),
       coachBar: document.getElementById('coachBar'),
       tipBar: document.getElementById('tipBar'),
@@ -102,6 +150,8 @@ class DokuApp {
       clearModal: document.getElementById('clearModal'),
       clearTitle: document.getElementById('clearTitle'),
       clearSub: document.getElementById('clearSub'),
+      giftBadge: document.getElementById('giftBadge'),
+      btnDoubleGift: document.getElementById('btnDoubleGift'),
       btnNext: document.getElementById('btnNext'),
       btnReplay: document.getElementById('btnReplay'),
 
@@ -124,10 +174,28 @@ class DokuApp {
       guideTitle: document.getElementById('guideTitle'),
       guideBody: document.getElementById('guideBody'),
       btnGuideOk: document.getElementById('btnGuideOk'),
+
+      levelModal: document.getElementById('levelModal'),
+      levelPickerTitle: document.getElementById('levelPickerTitle'),
+      levelClearedCount: document.getElementById('levelClearedCount'),
+      levelGrid: document.getElementById('levelGrid'),
+      btnCloseLevel: document.getElementById('btnCloseLevel'),
     };
   }
 
   bindEvents() {
+    this.el.btnLevelPicker.addEventListener('click', () => {
+      this.audio.playButtonClick();
+      this.openLevelPicker();
+    });
+    this.el.btnCloseLevel.addEventListener('click', () => {
+      this.audio.playButtonClick();
+      this.el.levelModal.classList.remove('open');
+    });
+    this.el.levelModal.addEventListener('click', (e) => {
+      if (e.target === this.el.levelModal) this.el.levelModal.classList.remove('open');
+    });
+
     this.el.btnBack.addEventListener('click', () => {
       this.audio.playButtonClick();
       this.resetStage();
@@ -158,10 +226,18 @@ class DokuApp {
 
     this.el.btnHint.addEventListener('click', () => {
       if (this.engine.cleared || this.engine.gameOver) return;
+      if (this.hints <= 0) {
+        this.audio.playWoodError();
+        this.showToast(this.t('noHints'), true);
+        return;
+      }
       const hint = this.engine.getLogicalHint();
       if (hint) {
+        this.hints -= 1;
+        this.saveProgress();
         this.hintCell = [hint.r, hint.c];
         this.audio.playHint();
+        this.renderHintBadge();
         this.renderBoard();
         const colorName = WOOD_PALETTE[hint.region % WOOD_PALETTE.length].name[this.lang];
         const msg =
@@ -174,10 +250,23 @@ class DokuApp {
       }
     });
 
-    this.el.btnNext.addEventListener('click', () => {
-      this.audio.playButtonClick();
-      this.switchStage((this.stageIdx + 1) % PUZZLES.length);
+    this.el.btnDoubleGift.addEventListener('click', () => {
+      this.hints += 4;
+      this.saveProgress();
+      this.audio.playClear();
+      this.goNextStage();
     });
+
+    this.el.btnNext.addEventListener('click', () => {
+      const stageId = PUZZLES[this.stageIdx].id;
+      if (stageId % 5 === 0) {
+        this.hints += 2;
+        this.saveProgress();
+      }
+      this.audio.playButtonClick();
+      this.goNextStage();
+    });
+
     this.el.btnReplay.addEventListener('click', () => {
       this.audio.playButtonClick();
       this.resetStage();
@@ -194,21 +283,25 @@ class DokuApp {
 
     this.el.btnToggleSound.addEventListener('click', () => {
       this.audio.enabled = !this.audio.enabled;
+      this.saveProgress();
       this.renderSettings();
     });
     this.el.btnToggleBgm.addEventListener('click', () => {
       this.audio.bgmEnabled = !this.audio.bgmEnabled;
       if (this.audio.bgmEnabled) this.audio.startBgmIfNeeded();
       else this.audio.stopBgm();
+      this.saveProgress();
       this.renderSettings();
     });
     this.el.btnTogglePattern.addEventListener('click', () => {
       this.patternAid = !this.patternAid;
+      this.saveProgress();
       this.renderSettings();
       this.renderBoard();
     });
     this.el.btnToggleLang.addEventListener('click', () => {
       this.lang = this.lang === 'ko' ? 'en' : 'ko';
+      this.saveProgress();
       this.renderAll();
       this.renderSettings();
     });
@@ -229,18 +322,55 @@ class DokuApp {
       this.el.guideModal.classList.remove('open');
     });
 
+    // 모바일(아이폰·안드로이드) 손가락 드래그로 음각 X 긋기 완벽 지원
+    this.el.boardGrid.addEventListener('pointermove', (e) => {
+      if (!this.isDragging || this.placeMode) return;
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const tile = target && target.closest ? target.closest('.wood-tile') : null;
+      if (!tile || !tile.dataset.r) return;
+      const r = Number(tile.dataset.r);
+      const c = Number(tile.dataset.c);
+      const res = this.engine.setMark(r, c, this.dragTarget);
+      if (res !== null) {
+        if (res.next === 1) {
+          this.dragStreak++;
+          this.audio.playWoodTick(this.dragStreak);
+          if (res.lineClear) {
+            this.audio.playLineClear();
+            this.spawnCellFx(r, c, this.t('clearWord'), false);
+          }
+        } else {
+          this.audio.playUnmark();
+        }
+        this.renderBoard();
+        this.renderCoach();
+      }
+    });
+
     window.addEventListener('pointerup', () => {
+      this.isDragging = false;
+      this.dragStreak = 0;
+    });
+    window.addEventListener('pointercancel', () => {
       this.isDragging = false;
       this.dragStreak = 0;
     });
   }
 
+  goNextStage() {
+    const nextIdx = this.stageIdx + 1 < PUZZLES.length ? this.stageIdx + 1 : 0;
+    this.switchStage(nextIdx);
+  }
+
   switchStage(idx) {
     this.stageIdx = idx;
+    this.saveProgress();
     this.resetStage();
-    if (PUZZLES[idx].isNew6x6 && !this.seenStage4Intro) {
-      this.seenStage4Intro = true;
-      this.openStage4Guide();
+    const sz = PUZZLES[idx].size;
+    if (sz >= 6 && !this.seenSizes.has(sz)) {
+      this.seenSizes.add(sz);
+      this.saveProgress();
+      this.openNewSizeGuide(sz);
     }
   }
 
@@ -260,11 +390,38 @@ class DokuApp {
     this.el.guideModal.classList.add('open');
   }
 
-  openStage4Guide() {
-    this.el.guideTitle.textContent = this.t('stage4Title');
-    this.el.guideBody.innerHTML = `<p class="guide-single">${this.t('stage4Desc')}</p>`;
-    this.el.btnGuideOk.textContent = this.t('stage4Start');
+  openNewSizeGuide(sz) {
+    this.el.guideTitle.textContent = this.t('newSizeTitle').replaceAll('{sz}', sz);
+    this.el.guideBody.innerHTML = `<p class="guide-single">${this.t('newSizeDesc').replaceAll('{sz}', sz)}</p>`;
+    this.el.btnGuideOk.textContent = this.t('newSizeStart').replaceAll('{sz}', sz);
     this.el.guideModal.classList.add('open');
+  }
+
+  openLevelPicker() {
+    this.el.levelPickerTitle.textContent = this.t('levelPickerTitle');
+    this.el.levelClearedCount.textContent = this.t('levelClearedCount').replace('{done}', this.clearedIds.size);
+    this.el.btnCloseLevel.textContent = this.t('close');
+
+    this.el.levelGrid.innerHTML = PUZZLES.map((pz, idx) => {
+      const done = this.clearedIds.has(pz.id);
+      const cur = idx === this.stageIdx;
+      const isGift = pz.id % 5 === 0;
+      return `
+        <button type="button" class="lv-cell ${done ? 'done' : ''} ${cur ? 'current' : ''}" data-idx="${idx}">
+          <span class="lv-num">${pz.id}</span>
+          <span class="lv-sz">${pz.size}×${pz.size}${isGift ? ' 🎁' : ''}</span>
+        </button>`;
+    }).join('');
+
+    this.el.levelGrid.querySelectorAll('.lv-cell').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.audio.playButtonClick();
+        this.el.levelModal.classList.remove('open');
+        this.switchStage(Number(btn.dataset.idx));
+      });
+    });
+
+    this.el.levelModal.classList.add('open');
   }
 
   showToast(msg, isErr = false) {
@@ -277,7 +434,6 @@ class DokuApp {
     }, 2500);
   }
 
-  // Nice! / Great! / 50% 완료! 축하 배너 연출
   showComboBanner(text, isMilestone = false) {
     clearTimeout(this.comboTimer);
     this.el.comboBanner.textContent = text;
@@ -290,7 +446,6 @@ class DokuApp {
     }, 1350);
   }
 
-  // 특정 칸 위치에 플로팅 텍스트(+675, Clear!)와 따뜻한 원목 꽃잎/황금 파티클 생성
   spawnCellFx(r, c, labelText = '', burstParticles = false) {
     const n = this.engine.size;
     const xPct = ((c + 0.5) / n) * 100;
@@ -312,7 +467,7 @@ class DokuApp {
         const p = document.createElement('span');
         p.className = 'fx-particle';
         const ang = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.35;
-        const dist = 24 + Math.random() * 28;
+        const dist = 22 + Math.random() * 26;
         p.style.left = `${xPct}%`;
         p.style.top = `${yPct}%`;
         p.style.backgroundColor = colors[i % colors.length];
@@ -331,12 +486,17 @@ class DokuApp {
 
     this.renderTopSwitchers();
     this.renderModeState();
+    this.renderHintBadge();
     this.renderBeads();
     this.renderRegionBar();
     this.renderCoach();
     this.renderBoard();
     this.justLoaded = false;
     this.renderModals();
+  }
+
+  renderHintBadge() {
+    this.el.hintBadge.textContent = String(this.hints);
   }
 
   renderTopSwitchers() {
@@ -362,23 +522,16 @@ class DokuApp {
       });
     });
 
-    this.el.stageBar.innerHTML = PUZZLES.map(
-      (pz, idx) => `
-      <button type="button" class="stage-chip ${idx === this.stageIdx ? 'active' : ''}" data-idx="${idx}">
-        ${pz.label[this.lang]}
-      </button>`
-    ).join('');
-
-    this.el.stageBar.querySelectorAll('.stage-chip').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.audio.playButtonClick();
-        this.switchStage(Number(btn.dataset.idx));
-      });
-    });
+    const pz = PUZZLES[this.stageIdx];
+    this.el.btnLevelPicker.textContent = `${this.t('levelLabel')
+      .replace('{n}', pz.id)
+      .replaceAll('{sz}', pz.size)} ▾`;
   }
 
   renderRegionBar() {
     const solved = this.engine.getSolvedRegionSet();
+    const compact = this.engine.size >= 7;
+    this.el.regionBar.classList.toggle('compact', compact);
     let html = '';
     for (let reg = 0; reg < this.engine.size; reg++) {
       const pal = WOOD_PALETTE[reg % WOOD_PALETTE.length];
@@ -396,8 +549,7 @@ class DokuApp {
   }
 
   renderCoach() {
-    const pz = PUZZLES[this.stageIdx];
-    if (!pz.isTutorialStage || this.engine.cleared || this.engine.gameOver) {
+    if (this.stageIdx !== 0 || this.engine.cleared || this.engine.gameOver) {
       this.el.coachBar.classList.remove('visible');
       return;
     }
@@ -433,10 +585,17 @@ class DokuApp {
   renderBoard() {
     const n = this.engine.size;
     const regions = this.engine.regions;
+    const isDense = n >= 7;
 
+    this.el.boardGrid.classList.toggle('dense-grid', isDense);
     this.el.boardGrid.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
     this.el.boardGrid.style.gridTemplateRows = `repeat(${n}, 1fr)`;
     this.el.boardGrid.innerHTML = '';
+
+    const outerPad = isDense ? '2.2px' : '3.2px';
+    const innerPad = isDense ? '0.6px' : '0.8px';
+    const outerRad = isDense ? '7px' : '10px';
+    const innerRad = isDense ? '2px' : '3px';
 
     for (let r = 0; r < n; r++) {
       for (let c = 0; c < n; c++) {
@@ -452,27 +611,28 @@ class DokuApp {
 
         const cellWrap = document.createElement('div');
         cellWrap.className = 'tile-slot';
-        // 구역 경계는 입체 원목 블록이 도드라지도록 홈을 넉넉하게(3.2px), 내부는 1px 미세 틈
-        cellWrap.style.paddingTop = sameT ? '0.8px' : '3.2px';
-        cellWrap.style.paddingBottom = sameB ? '0.8px' : '3.2px';
-        cellWrap.style.paddingLeft = sameL ? '0.8px' : '3.2px';
-        cellWrap.style.paddingRight = sameR ? '0.8px' : '3.2px';
+        cellWrap.style.paddingTop = sameT ? innerPad : outerPad;
+        cellWrap.style.paddingBottom = sameB ? innerPad : outerPad;
+        cellWrap.style.paddingLeft = sameL ? innerPad : outerPad;
+        cellWrap.style.paddingRight = sameR ? innerPad : outerPad;
 
         const tile = document.createElement('button');
         tile.type = 'button';
         tile.className = 'wood-tile';
+        tile.dataset.r = r;
+        tile.dataset.c = c;
         if (this.justLoaded) {
           tile.classList.add('tile-intro');
-          tile.style.animationDelay = `${(r + c) * 32}ms`;
+          tile.style.animationDelay = `${(r + c) * (isDense ? 20 : 30)}ms`;
         }
         tile.style.setProperty('--tile-fill', pal.fill);
         tile.style.setProperty('--tile-edge', pal.edge);
         tile.style.setProperty('--tile-deep', pal.deep);
 
-        const rTL = !sameT && !sameL ? '10px' : '3px';
-        const rTR = !sameT && !sameR ? '10px' : '3px';
-        const rBR = !sameB && !sameR ? '10px' : '3px';
-        const rBL = !sameB && !sameL ? '10px' : '3px';
+        const rTL = !sameT && !sameL ? outerRad : innerRad;
+        const rTR = !sameT && !sameR ? outerRad : innerRad;
+        const rBR = !sameB && !sameR ? outerRad : innerRad;
+        const rBL = !sameB && !sameL ? outerRad : innerRad;
         tile.style.borderRadius = `${rTL} ${rTR} ${rBR} ${rBL}`;
 
         if (isHint && state !== 2) tile.classList.add('hint-pulse');
@@ -555,6 +715,8 @@ class DokuApp {
         this.renderCoach();
         this.renderBoard();
         if (res.cleared) {
+          this.clearedIds.add(PUZZLES[this.stageIdx].id);
+          this.saveProgress();
           setTimeout(() => {
             this.audio.playClear();
             this.renderModals();
@@ -595,9 +757,23 @@ class DokuApp {
   renderModals() {
     this.el.clearModal.classList.toggle('open', this.engine.cleared);
     if (this.engine.cleared) {
-      this.el.clearTitle.textContent = this.t('clearTitle');
-      this.el.clearSub.textContent = this.t('clearSub');
-      this.el.btnNext.textContent = this.t('nextStage');
+      const pz = PUZZLES[this.stageIdx];
+      const isLast = pz.id === PUZZLES.length;
+      const isGift = pz.id % 5 === 0;
+      this.el.clearTitle.textContent = isLast
+        ? this.t('allClearTitle')
+        : this.t('clearTitle').replace('{n}', pz.id);
+      this.el.clearSub.textContent = isLast ? this.t('allClearSub') : this.t('clearSub');
+
+      this.el.giftBadge.style.display = isGift ? 'inline-block' : 'none';
+      this.el.btnDoubleGift.style.display = isGift ? 'block' : 'none';
+      if (isGift) {
+        this.el.giftBadge.textContent = this.t('giftBadge').replace('{n}', pz.id);
+        this.el.btnDoubleGift.textContent = this.t('giftDouble');
+        this.el.btnNext.textContent = this.t('giftClaim');
+      } else {
+        this.el.btnNext.textContent = this.t('nextStage');
+      }
       this.el.btnReplay.textContent = this.t('replay');
     }
 

@@ -12,10 +12,10 @@
       <!-- 깨끗하게 정제된 실물 원목 트레이 & 빈 구슬 홈 배경 -->
       <img class="tray-img" id="trayImg" src="assets/tray_birch.jpg" alt="도쿠도쿠 원목 트레이" />
 
-      <!-- 상단 테이블 여백: 원목판 선택 & 스테이지 -->
+      <!-- 상단 테이블 여백: 원목판 선택 & 50단계 레벨 선택 -->
       <header class="top-table-bar">
         <div class="wood-swatches" id="woodSwatches"></div>
-        <div class="stage-bar" id="stageBar"></div>
+        <button type="button" class="level-picker-btn" id="btnLevelPicker">레벨 1 / 50 · 4×4 ▾</button>
       </header>
 
       <!-- 플로팅 알림 & 1단계 실시간 코치 -->
@@ -52,6 +52,7 @@
       </button>
       <button type="button" class="wood-key wk-hint" id="btnHint" aria-label="힌트">
         <img src="assets/btn_hint.png" alt="" />
+        <span class="hint-badge" id="hintBadge">5</span>
       </button>
 
       <!-- 하단 테이블 여백: 조작 팁 + 배너 광고 안전 영역 -->
@@ -72,15 +73,29 @@
         </div>
       </div>
 
-      <!-- 클리어 모달 -->
+      <!-- 클리어 모달 (+5단계 선물 상자) -->
       <div class="modal" id="clearModal">
         <div class="modal-card">
           <img class="modal-acorn" src="assets/acorn_token.png" alt="도토리" />
           <h2 id="clearTitle">완벽하게 맞췄어요!</h2>
           <p id="clearSub"></p>
+          <div class="gift-badge" id="giftBadge" style="display:none"></div>
           <div class="modal-actions">
+            <button type="button" class="btn-wood-primary" id="btnDoubleGift" style="display:none"></button>
             <button type="button" class="btn-wood-primary" id="btnNext">다음 단계로</button>
             <button type="button" class="btn-wood-secondary" id="btnReplay">다시 풀기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 50단계 레벨 선택 모달 -->
+      <div class="modal" id="levelModal">
+        <div class="modal-card level-modal-card">
+          <h2 id="levelPickerTitle">단계 선택 (1 ~ 50단계)</h2>
+          <p id="levelClearedCount"></p>
+          <div class="level-grid" id="levelGrid"></div>
+          <div class="modal-actions">
+            <button type="button" class="btn-wood-primary" id="btnCloseLevel">닫기</button>
           </div>
         </div>
       </div>
