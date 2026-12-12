@@ -1,10 +1,9 @@
-// 도쿠도쿠(DokuDoku) 메인 컨트롤러 — 원목 트레이 전환, 퍼즐 블록 렌더링, 음각 X·도토리 배치
+// 도쿠도쿠(DokuDoku) 메인 컨트롤러 — 실물 원목 버튼 눌림, 구슬, 음각 X, 첫판·신규 가이드
 
 import { WOOD_TRAYS, WOOD_PALETTE, PUZZLES, I18N } from './puzzles.js';
 import { WoodAudio } from './audio.js';
 import { DokuEngine } from './engine.js';
 
-// 색약 배려용 은은한 음각 패턴 SVG
 function getCarvedPattern(regIdx) {
   const shapes = [
     '<circle cx="12" cy="12" r="3.2" />',
@@ -17,16 +16,21 @@ function getCarvedPattern(regIdx) {
   return `<svg class="carved-pat" viewBox="0 0 24 24" aria-hidden="true">${shapes[regIdx % shapes.length]}</svg>`;
 }
 
-// 나무에 음각으로 파인 × 마크 SVG (위쪽 음영 + 아래쪽 하이라이트)
-const CARVED_X_SVG = `
-<svg class="carved-x" viewBox="0 0 36 36" aria-hidden="true">
-  <g class="x-light" transform="translate(0.9, 1.1)">
-    <path d="M11 11L25 25M25 11L11 25" />
-  </g>
-  <g class="x-dark">
-    <path d="M11 11L25 25M25 11L11 25" />
-  </g>
-</svg>`;
+// 나무 표면에 깊이 음각으로 파인 감성적 × 마크 SVG (자연스러운 홈 그림자 + 아래쪽 햇살 림)
+function buildCarvedXSvg(carveColor) {
+  return `
+  <svg class="carved-x" viewBox="0 0 40 40" aria-hidden="true">
+    <g class="x-rim-light" transform="translate(1.2, 1.4)">
+      <path d="M12.5 12.5L27.5 27.5M27.5 12.5L12.5 27.5" />
+    </g>
+    <g class="x-groove-outer" style="stroke:${carveColor}">
+      <path d="M12.5 12.5L27.5 27.5M27.5 12.5L12.5 27.5" />
+    </g>
+    <g class="x-groove-deep" transform="translate(-0.5, -0.5)">
+      <path d="M12.5 12.5L27.5 27.5M27.5 12.5L12.5 27.5" />
+    </g>
+  </svg>`;
+}
 
 class DokuApp {
   constructor() {
@@ -36,6 +40,9 @@ class DokuApp {
     this.stageIdx = 0;
     this.placeMode = false;
     this.patternAid = false;
+
+    this.seenTutorial = false;
+    this.seenStage3Intro = false;
 
     this.audio = new WoodAudio();
     this.engine = new DokuEngine(PUZZLES[this.stageIdx]);
@@ -49,6 +56,9 @@ class DokuApp {
     this.bindEls();
     this.bindEvents();
     this.renderAll();
+
+    // 첫판 시작 시 친절한 1회 가이드 자동 표시
+    this.openTutorial();
   }
 
   t(key) {
@@ -62,10 +72,10 @@ class DokuApp {
       woodSwatches: document.getElementById('woodSwatches'),
       stageBar: document.getElementById('stageBar'),
       boardGrid: document.getElementById('boardGrid'),
-      beadMasks: [
-        document.getElementById('beadMask0'),
-        document.getElementById('beadMask1'),
-        document.getElementById('beadMask2'),
+      beads: [
+        document.getElementById('woodBead0'),
+        document.getElementById('woodBead1'),
+        document.getElementById('woodBead2'),
       ],
       btnBack: document.getElementById('btnBack'),
       btnPause: document.getElementById('btnPause'),
@@ -93,12 +103,17 @@ class DokuApp {
       btnToggleSound: document.getElementById('btnToggleSound'),
       btnTogglePattern: document.getElementById('btnTogglePattern'),
       btnToggleLang: document.getElementById('btnToggleLang'),
+      btnGuideAgain: document.getElementById('btnGuideAgain'),
       btnCloseSettings: document.getElementById('btnCloseSettings'),
+
+      guideModal: document.getElementById('guideModal'),
+      guideTitle: document.getElementById('guideTitle'),
+      guideBody: document.getElementById('guideBody'),
+      btnGuideOk: document.getElementById('btnGuideOk'),
     };
   }
 
   bindEvents() {
-    // 상단 원목 트레이 버튼: 왼쪽 화살표(다시 시작), 오른쪽 일시정지(설정)
     this.el.btnBack.addEventListener('click', () => {
       this.audio.playWoodTick();
       this.resetStage();
@@ -108,7 +123,6 @@ class DokuApp {
       this.openSettings();
     });
 
-    // 하단 원목 트레이 버튼: 연필(모드 전환), 되돌리기, 전구(힌트)
     this.el.btnPencil.addEventListener('click', () => {
       this.placeMode = !this.placeMode;
       this.audio.playWoodTick();
@@ -135,10 +149,8 @@ class DokuApp {
       }
     });
 
-    // 모달 버튼들
     this.el.btnNext.addEventListener('click', () => {
-      this.stageIdx = (this.stageIdx + 1) % PUZZLES.length;
-      this.resetStage();
+      this.switchStage((this.stageIdx + 1) % PUZZLES.length);
     });
     this.el.btnReplay.addEventListener('click', () => this.resetStage());
     this.el.btnRefill.addEventListener('click', () => {
@@ -148,7 +160,6 @@ class DokuApp {
     });
     this.el.btnRetry.addEventListener('click', () => this.resetStage());
 
-    // 설정 모달
     this.el.btnToggleSound.addEventListener('click', () => {
       this.audio.enabled = !this.audio.enabled;
       this.renderSettings();
@@ -163,6 +174,10 @@ class DokuApp {
       this.renderAll();
       this.renderSettings();
     });
+    this.el.btnGuideAgain.addEventListener('click', () => {
+      this.el.settingsModal.classList.remove('open');
+      this.openTutorial();
+    });
     this.el.btnCloseSettings.addEventListener('click', () => {
       this.el.settingsModal.classList.remove('open');
     });
@@ -170,15 +185,46 @@ class DokuApp {
       if (e.target === this.el.settingsModal) this.el.settingsModal.classList.remove('open');
     });
 
+    this.el.btnGuideOk.addEventListener('click', () => {
+      this.audio.playWoodTick();
+      this.el.guideModal.classList.remove('open');
+    });
+
     window.addEventListener('pointerup', () => {
       this.isDragging = false;
     });
+  }
+
+  switchStage(idx) {
+    this.stageIdx = idx;
+    this.resetStage();
+    // 3단계(6x6 확장판) 최초 진입 시 신규 요소 설명 표시
+    if (idx === 2 && !this.seenStage3Intro) {
+      this.seenStage3Intro = true;
+      this.openStage3Guide();
+    }
   }
 
   resetStage() {
     this.hintCell = null;
     this.engine.load(PUZZLES[this.stageIdx]);
     this.renderAll();
+  }
+
+  openTutorial() {
+    this.seenTutorial = true;
+    this.el.guideTitle.textContent = this.t('tutTitle');
+    const items = this.t('tutItems');
+    this.el.guideBody.innerHTML = `<ol class="guide-list">${items.map((txt) => `<li>${txt}</li>`).join('')}</ol>`;
+    this.el.btnGuideOk.textContent = this.t('tutStart');
+    this.el.guideModal.classList.add('open');
+  }
+
+  openStage3Guide() {
+    this.el.guideTitle.textContent = this.t('stage3Title');
+    this.el.guideBody.innerHTML = `<p class="guide-single">${this.t('stage3Desc')}</p>`;
+    this.el.btnGuideOk.textContent = this.t('stage3Start');
+    this.el.guideModal.classList.add('open');
   }
 
   showToast(msg, isErr = false) {
@@ -188,13 +234,12 @@ class DokuApp {
     this.el.toast.classList.add('show');
     this.toastTimer = setTimeout(() => {
       this.el.toast.classList.remove('show');
-    }, 2000);
+    }, 2300);
   }
 
   renderAll() {
     const tray = WOOD_TRAYS[this.trayIdx];
     this.el.trayImg.src = tray.img;
-    this.el.stage.dataset.wood = tray.id;
     this.el.adSlot.textContent = this.t('adSlot');
 
     this.renderTopSwitchers();
@@ -205,10 +250,9 @@ class DokuApp {
   }
 
   renderTopSwitchers() {
-    // 4종 원목판 선택 스와치
     this.el.woodSwatches.innerHTML = WOOD_TRAYS.map(
       (tr, idx) => `
-      <button type="button" class="wood-chip ${idx === this.trayIdx ? 'active' : ''}" data-idx="${idx}">
+      <button type="button" class="wood-chip ${idx === this.trayIdx ? 'active' : ''} ${!tr.ready ? 'soon' : ''}" data-idx="${idx}">
         <span class="swatch-dot" style="background:${tr.swatch}"></span>
         <span>${tr.name[this.lang]}</span>
       </button>`
@@ -216,13 +260,18 @@ class DokuApp {
 
     this.el.woodSwatches.querySelectorAll('.wood-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
-        this.trayIdx = Number(btn.dataset.idx);
+        const idx = Number(btn.dataset.idx);
+        const tr = WOOD_TRAYS[idx];
         this.audio.playWoodTick();
+        if (!tr.ready) {
+          this.showToast(this.t('traySoon'));
+          return;
+        }
+        this.trayIdx = idx;
         this.renderAll();
       });
     });
 
-    // 스테이지 선택 칩
     this.el.stageBar.innerHTML = PUZZLES.map(
       (pz, idx) => `
       <button type="button" class="stage-chip ${idx === this.stageIdx ? 'active' : ''}" data-idx="${idx}">
@@ -232,9 +281,8 @@ class DokuApp {
 
     this.el.stageBar.querySelectorAll('.stage-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
-        this.stageIdx = Number(btn.dataset.idx);
         this.audio.playWoodTick();
-        this.resetStage();
+        this.switchStage(Number(btn.dataset.idx));
       });
     });
   }
@@ -245,10 +293,9 @@ class DokuApp {
   }
 
   renderBeads() {
-    // 실수할 때마다 오른쪽 구슬부터 원목 홈이 비어 보이도록 처리
-    this.el.beadMasks.forEach((maskEl, idx) => {
-      const lost = idx >= this.engine.lives;
-      maskEl.classList.toggle('lost', lost);
+    // 구슬이 빠지면 구슬 본체와 그림자가 함께 사라지고 빈 원목 홈만 깔끔하게 남음
+    this.el.beads.forEach((beadEl, idx) => {
+      beadEl.classList.toggle('gone', idx >= this.engine.lives);
     });
   }
 
@@ -266,7 +313,6 @@ class DokuApp {
         const state = this.engine.grid[r][c];
         const isHint = this.hintCell && this.hintCell[0] === r && this.hintCell[1] === c;
 
-        // 인접 같은 구역 여부 판별 (C 시안 특유의 이어진 원목 블록 형태 구현)
         const sameT = r > 0 && regions[r - 1][c] === reg;
         const sameB = r < n - 1 && regions[r + 1][c] === reg;
         const sameL = c > 0 && regions[r][c - 1] === reg;
@@ -274,7 +320,6 @@ class DokuApp {
 
         const cellWrap = document.createElement('div');
         cellWrap.className = 'tile-slot';
-        // 다른 구역과의 경계에는 원목 홈 간격(2.5px), 같은 구역끼리는 0.8px 미세 틈
         cellWrap.style.paddingTop = sameT ? '0.6px' : '2.8px';
         cellWrap.style.paddingBottom = sameB ? '0.6px' : '2.8px';
         cellWrap.style.paddingLeft = sameL ? '0.6px' : '2.8px';
@@ -286,7 +331,6 @@ class DokuApp {
         tile.style.setProperty('--tile-fill', pal.fill);
         tile.style.setProperty('--tile-edge', pal.edge);
 
-        // 바깥쪽 모서리만 부드럽게 둥글리기 (10px), 연결된 안쪽은 단정하게 (2px)
         const rTL = !sameT && !sameL ? '10px' : '2px';
         const rTR = !sameT && !sameR ? '10px' : '2px';
         const rBR = !sameB && !sameR ? '10px' : '2px';
@@ -296,18 +340,15 @@ class DokuApp {
         if (isHint && state !== 2) tile.classList.add('hint-pulse');
         if (state === 2) tile.classList.add('has-acorn');
 
-        // 색약 배려 음각 무늬 (빈 칸일 때)
         if (this.patternAid && state === 0) {
           tile.insertAdjacentHTML('beforeend', getCarvedPattern(reg));
         }
 
         if (state === 1) {
-          tile.insertAdjacentHTML('beforeend', CARVED_X_SVG);
+          tile.insertAdjacentHTML('beforeend', buildCarvedXSvg(pal.carve));
         } else if (state === 3) {
-          const err = document.createElement('span');
-          err.className = 'err-x';
-          err.textContent = '×';
-          tile.appendChild(err);
+          tile.insertAdjacentHTML('beforeend', buildCarvedXSvg('#B84B3C'));
+          tile.lastElementChild.classList.add('is-error');
         } else if (state === 2) {
           const img = document.createElement('img');
           img.className = 'acorn-img';
@@ -404,6 +445,7 @@ class DokuApp {
     this.el.btnToggleSound.textContent = `${this.t('soundLabel')} : ${this.audio.enabled ? 'ON' : 'OFF'}`;
     this.el.btnTogglePattern.textContent = `${this.t('patternLabel')} : ${this.patternAid ? 'ON' : 'OFF'}`;
     this.el.btnToggleLang.textContent = `${this.t('langLabel')} : ${this.lang === 'ko' ? '한국어' : 'English'}`;
+    this.el.btnGuideAgain.textContent = this.t('guideAgain');
     this.el.btnCloseSettings.textContent = this.t('close');
   }
 }
