@@ -57,14 +57,45 @@ html, body {
 /* 상단 테이블 여백: 원목판 선택 + 스테이지 칩 */
 .top-table-bar {
   position: absolute;
-  top: 2.0%;
-  left: 3.5%;
-  right: 3.5%;
+  top: 2.2%;
+  left: 6%;
+  right: 6%;
   z-index: 6;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 5px;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.top-icon-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.wood-icon-btn {
+  border: none;
+  padding: 0;
+  background: transparent;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  cursor: pointer;
+  filter: drop-shadow(2px 4px 3px rgba(56, 38, 22, 0.34));
+  transition: transform 0.09s ease, filter 0.09s ease;
+}
+
+.wood-icon-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.wood-icon-btn:active {
+  transform: translate(1.5px, 2.5px) scale(0.94);
+  filter: drop-shadow(0.5px 1px 1px rgba(56, 38, 22, 0.28)) brightness(0.94);
 }
 
 .meta-nav-row {
@@ -426,8 +457,13 @@ html, body {
 
 .wk-back   { left: 17.2%; top: 24.0%; width: 8.9%; height: 5.0%; }
 .wk-pause  { left: 73.9%; top: 24.0%; width: 8.9%; height: 5.0%; }
-.wk-undo-2 { left: 37.5%; top: 71.0%; width: 8.9%; height: 5.0%; }
-.wk-hint-2 { left: 53.6%; top: 71.0%; width: 8.9%; height: 5.0%; }
+.wk-b0 { left: 21.5%; top: 70.9%; width: 8.8%; height: 4.95%; }
+.wk-b1 { left: 37.8%; top: 70.9%; width: 8.8%; height: 4.95%; }
+.wk-b2 { left: 54.1%; top: 70.9%; width: 8.8%; height: 4.95%; }
+.wk-b3 { left: 70.4%; top: 70.9%; width: 8.8%; height: 4.95%; }
+
+.broom-badge { background: #64805A; }
+.gold-badge  { background: #C27B2B; }
 
 .hint-badge {
   position: absolute;
@@ -598,21 +634,21 @@ html, body {
 .wb-1 { left: 47.5%; }
 .wb-2 { left: 55.7%; }
 
-/* 색상별 도토리 배치 현황바 (트레이 상단 구슬과 퍼즐판 사이 공간에 깔끔하게 배치) */
+/* 색상별 도토리 배치 현황바 (구슬과 퍼즐판 사이 여유 공간에 정밀 고정) */
 .region-bar {
   position: absolute;
-  top: 28.9%;
+  top: 28.2%;
   left: 50%;
   transform: translateX(-50%);
   z-index: 9;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 10px;
+  gap: 4px;
+  padding: 1.5px 8px;
   border-radius: 999px;
-  background: rgba(252, 247, 239, 0.78);
-  border: 1px solid rgba(112, 86, 58, 0.18);
-  box-shadow: 0 2px 5px rgba(74, 57, 40, 0.1);
+  background: rgba(252, 247, 239, 0.8);
+  border: 1px solid rgba(112, 86, 58, 0.16);
+  box-shadow: 0 1px 4px rgba(74, 57, 40, 0.1);
 }
 
 .reg-badge {
@@ -657,24 +693,24 @@ html, body {
   border: 1px solid #FFFDF9;
 }
 
-/* 1단계 입문 실시간 코치 배너 */
+/* 1단계 입문 실시간 코치 배너 (상단 1줄 바 아래 여유 공간에 배치 — 트레이와 겹침 없음) */
 .coach-bar {
   position: absolute;
-  top: 14.2%;
+  top: 9.2%;
   left: 50%;
   transform: translateX(-50%);
   z-index: 12;
   width: 88%;
-  background: rgba(252, 247, 239, 0.94);
+  background: rgba(252, 247, 239, 0.95);
   border: 1.5px solid #D99B66;
   color: #4A3928;
   font-size: 11px;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.38;
   text-align: center;
-  padding: 6px 12px;
+  padding: 5px 12px;
   border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(58, 40, 24, 0.16);
+  box-shadow: 0 4px 12px rgba(58, 40, 24, 0.15);
   display: none;
 }
 
@@ -682,13 +718,89 @@ html, body {
   display: block;
 }
 
+/* 처음 실행 시 아이콘 기능 안내 풍선 도움말 */
+.balloon-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 28;
+  background: rgba(34, 24, 15, 0.56);
+  backdrop-filter: blur(2px);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.balloon-overlay.open {
+  display: flex;
+}
+
+.balloon-bubble {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 86%;
+  background: #FFFBF2;
+  border: 2px solid #D49A52;
+  border-radius: 16px;
+  padding: 11px 14px;
+  color: #4A3928;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.55;
+  text-align: center;
+  box-shadow: 0 10px 26px rgba(32, 20, 10, 0.35);
+}
+
+.balloon-top {
+  top: 10.5%;
+}
+
+.balloon-top::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  right: 22%;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-bottom: 10px solid #D49A52;
+}
+
+.balloon-bottom {
+  bottom: 22%;
+}
+
+.balloon-bottom::after {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-top: 10px solid #D49A52;
+}
+
+.balloon-ok {
+  border: none;
+  border-radius: 999px;
+  background: #C97654;
+  color: #FFFDF9;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 10px 26px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(32, 20, 10, 0.38);
+}
+
 /* 원목 트레이 중앙 퍼즐 영역 */
 .board-bed {
   position: absolute;
   left: 16.5%;
-  top: 32.3%;
+  top: 32.8%;
   width: 67.0%;
-  height: 36.8%;
+  height: 36.1%;
   z-index: 5;
   display: grid;
   touch-action: none;
@@ -755,9 +867,9 @@ html, body {
 .fx-layer {
   position: absolute;
   left: 16.5%;
-  top: 32.3%;
+  top: 32.8%;
   width: 67.0%;
-  height: 36.8%;
+  height: 36.1%;
   z-index: 14;
   pointer-events: none;
   overflow: visible;

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>도쿠도쿠 (DokuDoku) — 북유럽 원목 논리 퍼즐</title>
-  <link rel="stylesheet" href="css/styles.css?v=120" />
+  <link rel="stylesheet" href="css/styles.css?v=130" />
 </head>
 <body>
   <div class="viewport">
@@ -33,24 +33,38 @@
         <section class="board-bed" id="boardGrid" aria-label="도쿠도쿠 퍼즐판"></section>
         <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
 
-        <!-- 하단 실물 조각 버튼 2종 (되돌리기 · 힌트 — 연필 배치모드 제거) -->
-        <button type="button" class="wood-key wk-undo-2" id="btnUndo" aria-label="되돌리기">
+        <!-- 하단 실물 조각 버튼 4종 1줄 정렬 (되돌리기 · 힌트 · 빗자루 · 황금도토리) -->
+        <button type="button" class="wood-key wk-b0" id="btnUndo" aria-label="되돌리기">
           <img src="assets/btn_undo.png" alt="" />
         </button>
-        <button type="button" class="wood-key wk-hint-2" id="btnHint" aria-label="힌트">
+        <button type="button" class="wood-key wk-b1" id="btnHint" aria-label="힌트">
           <img src="assets/btn_hint.png" alt="" />
           <span class="hint-badge" id="hintBadge">5</span>
         </button>
+        <button type="button" class="wood-key wk-b2" id="btnBroom" aria-label="원목 빗자루">
+          <img src="assets/ico_broom.png" alt="" />
+          <span class="hint-badge broom-badge" id="broomBadge">3</span>
+        </button>
+        <button type="button" class="wood-key wk-b3" id="btnGold" aria-label="황금 도토리">
+          <img src="assets/ico_gold.png" alt="" />
+          <span class="hint-badge gold-badge" id="goldBadge">2</span>
+        </button>
       </div>
 
-      <!-- 상단 테이블 여백: 데일리 달력 · 공방 진열장 · 주간 리그 & 200단계 선택 -->
+      <!-- 상단 1줄 원목 HUD: 현재 레벨 + 달력·공방·리그 원목 아이콘 3종 -->
       <header class="top-table-bar">
-        <div class="meta-nav-row">
-          <button type="button" class="meta-pill" id="btnNavDaily">📅 달력</button>
-          <button type="button" class="meta-pill" id="btnNavAtelier">🪵 공방</button>
-          <button type="button" class="meta-pill" id="btnNavLeague">🏆 리그</button>
+        <button type="button" class="level-picker-btn" id="btnLevelPicker">Lv.1 ▾</button>
+        <div class="top-icon-group">
+          <button type="button" class="wood-icon-btn" id="btnNavDaily" aria-label="오늘의 달력">
+            <img src="assets/ico_calendar.png" alt="" />
+          </button>
+          <button type="button" class="wood-icon-btn" id="btnNavAtelier" aria-label="공방 진열장">
+            <img src="assets/ico_atelier.png" alt="" />
+          </button>
+          <button type="button" class="wood-icon-btn" id="btnNavLeague" aria-label="주간 리그">
+            <img src="assets/ico_league.png" alt="" />
+          </button>
         </div>
-        <button type="button" class="level-picker-btn" id="btnLevelPicker">Lv.1 / 200 · 4×4 ▾</button>
       </header>
 
       <!-- 플로팅 알림 · 1단계 코치 · 콤보 배너 -->
@@ -58,12 +72,15 @@
       <div class="coach-bar" id="coachBar"></div>
       <div class="combo-banner" id="comboBanner" aria-hidden="true"></div>
 
-      <!-- 하단 테이블 여백: 도우미 아이템(빗자루·황금도토리) + 조작 팁 + 배너 광고 안전 영역 -->
+      <!-- 처음 실행 시 아이콘 기능 안내 풍선 도움말 오버레이 -->
+      <div class="balloon-overlay" id="balloonOverlay">
+        <div class="balloon-bubble balloon-top" id="balloonTop"></div>
+        <div class="balloon-bubble balloon-bottom" id="balloonBottom"></div>
+        <button type="button" class="balloon-ok" id="btnBalloonOk">확인했어요</button>
+      </div>
+
+      <!-- 하단 테이블 여백: 깔끔한 조작 팁 + 배너 광고 안전 영역 -->
       <footer class="bottom-table-area">
-        <div class="helper-bar">
-          <button type="button" class="helper-pill" id="btnBroom">🧹 빗자루 (3)</button>
-          <button type="button" class="helper-pill gold" id="btnGold">✨ 황금도토리 (2)</button>
-        </div>
         <div class="tip-bar" id="tipBar"></div>
         <div class="ad-safe-zone" id="adSlot">하단 배너 광고 안전 영역</div>
       </footer>
@@ -149,6 +166,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/app.js?v=120"></script>
+  <script type="module" src="js/app.js?v=130"></script>
 </body>
 </html>

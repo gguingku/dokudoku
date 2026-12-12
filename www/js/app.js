@@ -93,6 +93,7 @@ class DokuApp {
     this.seenTwinGuide = false;
     this.seenMossGuide = false;
     this.seenCompassGuide = false;
+    this.seenBalloons = false;
 
     this.hints = 5;
     this.brooms = 3;
@@ -158,6 +159,7 @@ class DokuApp {
       if (typeof d.seenTwinGuide === 'boolean') this.seenTwinGuide = d.seenTwinGuide;
       if (typeof d.seenMossGuide === 'boolean') this.seenMossGuide = d.seenMossGuide;
       if (typeof d.seenCompassGuide === 'boolean') this.seenCompassGuide = d.seenCompassGuide;
+      if (typeof d.seenBalloons === 'boolean') this.seenBalloons = d.seenBalloons;
       if (typeof d.hints === 'number') this.hints = d.hints;
       if (typeof d.brooms === 'number') this.brooms = d.brooms;
       if (typeof d.goldAcorns === 'number') this.goldAcorns = d.goldAcorns;
@@ -185,6 +187,7 @@ class DokuApp {
           seenTwinGuide: this.seenTwinGuide,
           seenMossGuide: this.seenMossGuide,
           seenCompassGuide: this.seenCompassGuide,
+          seenBalloons: this.seenBalloons,
           hints: this.hints,
           brooms: this.brooms,
           goldAcorns: this.goldAcorns,
@@ -225,8 +228,14 @@ class DokuApp {
       btnUndo: document.getElementById('btnUndo'),
       btnHint: document.getElementById('btnHint'),
       hintBadge: document.getElementById('hintBadge'),
+      broomBadge: document.getElementById('broomBadge'),
+      goldBadge: document.getElementById('goldBadge'),
       btnBroom: document.getElementById('btnBroom'),
       btnGold: document.getElementById('btnGold'),
+      balloonOverlay: document.getElementById('balloonOverlay'),
+      balloonTop: document.getElementById('balloonTop'),
+      balloonBottom: document.getElementById('balloonBottom'),
+      btnBalloonOk: document.getElementById('btnBalloonOk'),
       toast: document.getElementById('toast'),
       coachBar: document.getElementById('coachBar'),
       tipBar: document.getElementById('tipBar'),
@@ -467,6 +476,16 @@ class DokuApp {
     this.el.btnGuideOk.addEventListener('click', () => {
       this.audio.playBoardReveal();
       this.el.guideModal.classList.remove('open');
+      if (!this.seenBalloons) {
+        this.openBalloons();
+      }
+    });
+
+    this.el.btnBalloonOk.addEventListener('click', () => {
+      this.audio.playButtonClick();
+      this.seenBalloons = true;
+      this.saveProgress();
+      this.el.balloonOverlay.classList.remove('open');
     });
 
     this.el.boardGrid.addEventListener('pointermove', (e) => {
@@ -568,6 +587,13 @@ class DokuApp {
     this.el.guideBody.innerHTML = `<ol class="guide-list">${items.map((txt) => `<li>${txt}</li>`).join('')}</ol>`;
     this.el.btnGuideOk.textContent = this.t('tutStart');
     this.el.guideModal.classList.add('open');
+  }
+
+  openBalloons() {
+    this.el.balloonTop.innerHTML = this.t('balloonTopText').replace('\n', '<br/>');
+    this.el.balloonBottom.innerHTML = this.t('balloonBottomText').replace('\n', '<br/>');
+    this.el.btnBalloonOk.textContent = this.t('balloonOk');
+    this.el.balloonOverlay.classList.add('open');
   }
 
   openSimpleGuide(title, desc) {
@@ -793,22 +819,19 @@ class DokuApp {
 
   renderAll() {
     this.el.adSlot.textContent = this.t('adSlot');
-    this.el.btnNavDaily.textContent = this.t('navDaily');
-    this.el.btnNavAtelier.textContent = this.t('navAtelier');
-    this.el.btnNavLeague.textContent = this.t('navLeague');
 
     const pz = this.getCurrentPuzzle();
     const diffPrefix =
       !this.dailyModeKey && pz.diff === 'boss'
-        ? `${this.t('diffBoss')} · `
+        ? '👑 '
         : !this.dailyModeKey && pz.diff === 'hard'
-          ? `${this.t('diffHard')} · `
+          ? '🔥 '
           : '';
     this.el.btnLevelPicker.classList.toggle('pill-hard', !this.dailyModeKey && pz.diff === 'hard');
     this.el.btnLevelPicker.classList.toggle('pill-boss', !this.dailyModeKey && pz.diff === 'boss');
     this.el.btnLevelPicker.textContent = this.dailyModeKey
-      ? this.t('dailyTag').replace('{date}', this.dailyModeKey.slice(5)).replaceAll('{sz}', pz.size)
-      : `${diffPrefix}${this.t('levelLabel').replace('{n}', pz.id).replaceAll('{sz}', pz.size)} ▾`;
+      ? this.t('dailyTag').replace('{date}', this.dailyModeKey.slice(5))
+      : `${diffPrefix}${this.t('levelLabel').replace('{n}', pz.id)} ▾`;
 
     this.renderModeState();
     this.renderItemBadges();
@@ -822,8 +845,8 @@ class DokuApp {
 
   renderItemBadges() {
     this.el.hintBadge.textContent = String(this.hints);
-    this.el.btnBroom.textContent = `${this.t('broomBtn')} (${this.brooms})`;
-    this.el.btnGold.textContent = `${this.t('goldBtn')} (${this.goldAcorns})`;
+    this.el.broomBadge.textContent = String(this.brooms);
+    this.el.goldBadge.textContent = String(this.goldAcorns);
   }
 
   renderRegionBar() {
