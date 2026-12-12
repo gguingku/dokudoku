@@ -12,10 +12,14 @@
       <!-- 깨끗하게 정제된 실물 원목 트레이 & 빈 구슬 홈 배경 -->
       <img class="tray-img" id="trayImg" src="assets/tray_birch.jpg" alt="도쿠도쿠 원목 트레이" />
 
-      <!-- 상단 테이블 여백: 원목판 선택 & 50단계 레벨 선택 -->
+      <!-- 상단 테이블 여백: 데일리 달력 · 공방 진열장 · 주간 리그 & 200단계 선택 -->
       <header class="top-table-bar">
-        <div class="wood-swatches" id="woodSwatches"></div>
-        <button type="button" class="level-picker-btn" id="btnLevelPicker">레벨 1 / 50 · 4×4 ▾</button>
+        <div class="meta-nav-row">
+          <button type="button" class="meta-pill" id="btnNavDaily">📅 달력</button>
+          <button type="button" class="meta-pill" id="btnNavAtelier">🪵 공방</button>
+          <button type="button" class="meta-pill" id="btnNavLeague">🏆 리그</button>
+        </div>
+        <button type="button" class="level-picker-btn" id="btnLevelPicker">Lv.1 / 200 · 4×4 ▾</button>
       </header>
 
       <!-- 플로팅 알림 & 1단계 실시간 코치 -->
@@ -55,8 +59,12 @@
         <span class="hint-badge" id="hintBadge">5</span>
       </button>
 
-      <!-- 하단 테이블 여백: 조작 팁 + 배너 광고 안전 영역 -->
+      <!-- 하단 테이블 여백: 도우미 아이템(빗자루·황금도토리) + 조작 팁 + 배너 광고 안전 영역 -->
       <footer class="bottom-table-area">
+        <div class="helper-bar">
+          <button type="button" class="helper-pill" id="btnBroom">🧹 빗자루 (3)</button>
+          <button type="button" class="helper-pill gold" id="btnGold">✨ 황금도토리 (2)</button>
+        </div>
         <div class="tip-bar" id="tipBar"></div>
         <div class="ad-safe-zone" id="adSlot">하단 배너 광고 안전 영역</div>
       </footer>
@@ -80,6 +88,7 @@
           <h2 id="clearTitle">완벽하게 맞췄어요!</h2>
           <p id="clearSub"></p>
           <div class="gift-badge" id="giftBadge" style="display:none"></div>
+          <div class="gift-badge" id="streakBadge" style="display:none"></div>
           <div class="modal-actions">
             <button type="button" class="btn-wood-primary" id="btnDoubleGift" style="display:none"></button>
             <button type="button" class="btn-wood-primary" id="btnNext">다음 단계로</button>
@@ -88,14 +97,26 @@
         </div>
       </div>
 
-      <!-- 50단계 레벨 선택 모달 -->
+      <!-- 200단계 챕터별 레벨 선택 모달 -->
       <div class="modal" id="levelModal">
         <div class="modal-card level-modal-card">
-          <h2 id="levelPickerTitle">단계 선택 (1 ~ 50단계)</h2>
+          <h2 id="levelPickerTitle">200단계 챕터 선택</h2>
           <p id="levelClearedCount"></p>
+          <div class="chapter-tabs" id="chapterTabs"></div>
           <div class="level-grid" id="levelGrid"></div>
           <div class="modal-actions">
             <button type="button" class="btn-wood-primary" id="btnCloseLevel">닫기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 데일리 달력 / 공방 진열장 / 주간 리그 공용 모달 -->
+      <div class="modal" id="metaModal">
+        <div class="modal-card meta-modal-card">
+          <h2 id="metaTitle"></h2>
+          <div id="metaBody"></div>
+          <div class="modal-actions">
+            <button type="button" class="btn-wood-primary" id="btnCloseMeta">닫기</button>
           </div>
         </div>
       </div>

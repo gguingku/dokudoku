@@ -49,14 +49,285 @@ html, body {
 /* 상단 테이블 여백: 원목판 선택 + 스테이지 칩 */
 .top-table-bar {
   position: absolute;
-  top: 2.2%;
-  left: 4%;
-  right: 4%;
+  top: 2.0%;
+  left: 3.5%;
+  right: 3.5%;
   z-index: 6;
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 5px;
+}
+
+.meta-nav-row {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.meta-pill {
+  border: 1px solid rgba(92, 68, 44, 0.24);
+  background: rgba(252, 247, 239, 0.88);
+  backdrop-filter: blur(6px);
+  color: #4A3928;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(74, 57, 40, 0.14);
+}
+
+.meta-pill:active {
+  transform: translateY(1.5px);
+}
+
+/* 나무 옹이(배치 불가 장애물) 블록 */
+.wood-tile.knot-tile {
+  filter: brightness(0.92) saturate(0.85);
+  cursor: not-allowed;
+}
+
+.wood-knot-svg {
+  position: relative;
+  z-index: 2;
+  width: 68%;
+  height: 68%;
+  pointer-events: none;
+}
+
+/* 트레이 아래 도우미 아이템 바 (빗자루 · 황금 도토리) */
+.helper-bar {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.helper-pill {
+  border: 1px solid rgba(92, 68, 44, 0.28);
+  background: rgba(252, 246, 236, 0.92);
+  color: #4A3928;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(74, 57, 40, 0.16);
+}
+
+.helper-pill.gold {
+  background: linear-gradient(135deg, #F8E5BD 0%, #EBC782 100%);
+  border-color: #C48B44;
+  color: #5B3814;
+}
+
+.helper-pill:active {
+  transform: translateY(1.5px);
+}
+
+/* 챕터 탭, 달력, 공방 진열장, 주간 리그 스타일 */
+.chapter-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.ch-tab {
+  border: 1px solid #D5C1A5;
+  background: #EFE4D2;
+  color: #4A3928;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 6px 4px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.ch-tab.active {
+  background: #4A3928;
+  color: #FCF7EF;
+  border-color: transparent;
+}
+
+.meta-modal-card {
+  max-width: 332px;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.meta-sub {
+  font-size: 11.5px;
+  margin-bottom: 10px;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.cal-day {
+  border: 1px solid #D9C4A7;
+  background: #F4ECDD;
+  color: #4A3928;
+  border-radius: 8px;
+  padding: 5px 0;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 36px;
+}
+
+.cal-day.today {
+  border: 2px solid #C97654;
+}
+
+.cal-day.done {
+  background: #D8E4D1;
+  border-color: #8FA386;
+}
+
+.cal-day.future {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.full-w {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.meta-sec-title {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 800;
+  margin: 8px 0 6px;
+  color: #5C4631;
+}
+
+.col-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
+  margin-bottom: 8px;
+}
+
+.col-card {
+  background: #F3EAD9;
+  border: 1px solid #D9C4A7;
+  border-radius: 11px;
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.col-card.unlocked {
+  background: #E2ECD9;
+  border-color: #8FA386;
+}
+
+.col-card.locked {
+  opacity: 0.72;
+}
+
+.col-card strong {
+  font-size: 10.5px;
+}
+
+.col-card small {
+  font-size: 8.5px;
+  color: #7A624B;
+}
+
+.col-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1.5px solid rgba(74, 57, 40, 0.3);
+}
+
+.col-emoji {
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.league-hero {
+  background: #EFE2CA;
+  border: 1.5px solid #D2A76A;
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.league-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+
+.league-row {
+  display: flex;
+  justify-content: space-between;
+  background: #F3EAD9;
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+.league-row.me {
+  background: #D8E4D1;
+  border: 1px solid #8FA386;
+  font-weight: 800;
+}
+
+.streak-box {
+  background: #F6E9D2;
+  border: 1px solid #D9B47E;
+  border-radius: 12px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.streak-box p {
+  font-size: 11px;
+  margin: 4px 0 8px;
+}
+
+.streak-pips {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.streak-pip {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #EAE0CE;
+  border: 1px solid #C9B292;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.streak-pip.on {
+  background: #E2ECD9;
+  border-color: #8FA386;
 }
 
 .wood-swatches, .stage-bar {

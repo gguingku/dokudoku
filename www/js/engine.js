@@ -1,4 +1,4 @@
-// 도쿠도쿠 핵심 논리 엔진 — 초기 1개 기본 배치 + 줄/구역 Clear 감지 + 논리 증명 힌트
+// 도쿠도쿠 핵심 논리 엔진 v1.0 — 나무 옹이(배치 불가) · 순수 빈 판 · 자동 × 정리(빗자루) · 황금 도토리 지원
 
 export class DokuEngine {
   constructor(puzzle) {
@@ -10,65 +10,69 @@ export class DokuEngine {
     this.size = puzzle.size;
     this.regions = puzzle.regions;
     this.solutionSet = new Set(puzzle.solution.map(([r, c]) => `${r},${c}`));
+    this.blockedSet = new Set((puzzle.blocked || []).map(([r, c]) => `${r},${c}`));
+    // 0=빈 칸, 1=음각 X, 2=도토리 배치, 3=오답 잠금 X
     this.grid = Array.from({ length: this.size }, () => Array(this.size).fill(0));
     this.history = [];
     this.lives = 3;
+    this.mistakes = 0;
     this.score = 0;
     this.combo = 0;
     this.halfAnnounced = false;
     this.cleared = false;
     this.gameOver = false;
-
-    // 이미 Clear! 축하를 띄운 줄/열/구역 기록
     this.clearedLines = new Set();
 
-    // Meowdoku 방식: 시작 시 정답 도토리 1개를 기본 배치해 확실한 추리 시작점 제공
     if (puzzle.starter) {
       const [sr, sc] = puzzle.starter;
       this.grid[sr][sc] = 2;
     }
   }
 
+  isBlocked(r, c) {
+    return this.blockedSet.has(`${r},${c}`);
+  }
+
   snapshot() {
     return this.grid.map((row) => [...row]);
   }
 
-  // 한 줄·열·구역이 '도토리 1개 + 나머지 모두 ×'로 완벽 정리되었는지 확인
   checkNewlyCleared(r, c) {
     const n = this.size;
     let newlyCleared = false;
 
-    // 가로줄 체크
     const rowKey = `r${r}`;
     if (!this.clearedLines.has(rowKey)) {
-      const hasAcorn = this.grid[r].some((v) => v === 2);
-      const allFilled = this.grid[r].every((v) => v !== 0);
+      let hasAcorn = false;
+      let allFilled = true;
+      for (let cc = 0; cc < n; cc++) {
+        if (this.grid[r][cc] === 2) hasAcorn = true;
+        if (this.grid[r][cc] === 0 && !this.isBlocked(r, cc)) allFilled = false;
+      }
       if (hasAcorn && allFilled) {
         this.clearedLines.add(rowKey);
         newlyCleared = true;
       }
     }
 
-    // 세로줄 체크
     const colKey = `c${c}`;
     if (!this.clearedLines.has(colKey)) {
       let hasAcorn = false;
       let allFilled = true;
       for (let rr = 0; rr < n; rr++) {
         if (this.grid[rr][c] === 2) hasAcorn = true;
-        if (this.grid[rr][c] === 0) allFilled = false;
+        if (this.grid[rr][c] === 0 && !this.isBlocked(rr, c)) allFilled = false;
       }
       if (hasAcorn && allFilled) {
         this.clearedLines.add(colKey);
         newlyCleared = true;
       }
     }
-
     return newlyCleared;
   }
 
   setMark(r, c, targetState = null) {
-    if (this.cleared || this.gameOver) return null;
+    if (this.cleared || this.gameOver || this.isBlocked(r, c)) return null;
     const cur = this.grid[r][c];
     if (cur === 2 || cur === 3) return null;
     const next = targetState !== null ? targetState : cur === 1 ? 0 : 1;
@@ -79,8 +83,41 @@ export class DokuEngine {
     return { next, lineClear };
   }
 
+  // 원목 빗자루 아이템: 이미 놓인 모든 도토리의 같은 행·열·구역·주변 1칸을 한 번에 음각 ×로 정리
+  applyBroom() {
+    if (this.cleared || this.gameOver) return 0;
+    const n = this.size;
+    const acorns = [];
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (this.grid[r][c] === 2) acorns.push([r, c]);
+      }
+    }
+    if (acorns.length === 0) return 0;
+
+    let markedCount = 0;
+    const snap = this.snapshot();
+    for (const [ar, ac] of acorns) {
+      const reg = this.regions[ar][ac];
+      for (let rr = 0; rr < n; rr++) {
+        for (let cc = 0; cc < n; cc++) {
+          if (this.grid[rr][cc] !== 0 || this.isBlocked(rr, cc)) continue;
+          if (rr === ar || cc === ac || this.regions[rr][cc] === reg || (Math.abs(rr - ar) <= 1 && Math.abs(cc - ac) <= 1)) {
+            this.grid[rr][cc] = 1;
+            markedCount++;
+          }
+        }
+      }
+    }
+    if (markedCount > 0) {
+      this.history.push(snap);
+    }
+    return markedCount;
+  }
+
   placeAcorn(r, c) {
     if (this.cleared || this.gameOver) return { ok: false };
+    if (this.isBlocked(r, c)) return { ok: false, blocked: true };
     const cur = this.grid[r][c];
     if (cur === 2 || cur === 3) return { ok: false };
 
@@ -112,6 +149,7 @@ export class DokuEngine {
 
   applyMistake(r, c, reason) {
     this.lives = Math.max(0, this.lives - 1);
+    this.mistakes += 1;
     this.combo = 0;
     this.grid[r][c] = 3;
     if (this.lives === 0) this.gameOver = true;

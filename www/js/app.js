@@ -1,10 +1,19 @@
-// 도쿠도쿠(DokuDoku) v0.5 — 50단계 진행도 자동 저장 · 레벨 선택기 · 5단계 선물 상자 · 8색 원목 대응
+// 도쿠도쿠(DokuDoku) v1.0 비공개 테스트 — 200단계 · 나무 옹이 · 빈 판 · 빗자루/황금도토리 · 데일리 달력 · 공방 진열장 · 주간 리그
 
-import { WOOD_TRAYS, WOOD_PALETTE, PUZZLES, I18N } from './puzzles.js';
+import {
+  PUZZLES,
+  WOOD_PALETTE,
+  ATELIER_TRAYS,
+  ATELIER_TOKENS,
+  MONTHLY_REWARDS,
+  LEAGUES,
+  CHAPTERS,
+  I18N,
+} from './puzzles.js';
 import { WoodAudio } from './audio.js';
 import { DokuEngine } from './engine.js';
 
-const SAVE_KEY = 'dokudoku_v05_save';
+const SAVE_KEY = 'dokudoku_v10_beta_save';
 
 function getCarvedPattern(regIdx) {
   const shapes = [
@@ -19,6 +28,14 @@ function getCarvedPattern(regIdx) {
   ];
   return `<svg class="carved-pat" viewBox="0 0 24 24" aria-hidden="true">${shapes[regIdx % shapes.length]}</svg>`;
 }
+
+// 나무 결에 자연스럽게 박힌 동심원 나무 옹이 SVG
+const WOOD_KNOT_SVG = `
+<svg class="wood-knot-svg" viewBox="0 0 40 40" aria-hidden="true">
+  <ellipse cx="20" cy="20" rx="12" ry="9" fill="rgba(82, 56, 34, 0.22)" stroke="rgba(82, 56, 34, 0.55)" stroke-width="1.6"/>
+  <ellipse cx="20" cy="20" rx="7.2" ry="5.2" fill="rgba(82, 56, 34, 0.24)" stroke="rgba(72, 48, 28, 0.62)" stroke-width="1.5"/>
+  <circle cx="20" cy="20" r="2.6" fill="rgba(68, 44, 24, 0.68)"/>
+</svg>`;
 
 function buildCarvedXSvg(carveColor) {
   return `
@@ -43,22 +60,50 @@ function buildAcornSilhouette(fillColor, edgeColor) {
   </svg>`;
 }
 
+function formatDateKey(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function hashDateToStageIdx(dateKey) {
+  let h = 2166136261;
+  for (let i = 0; i < dateKey.length; i++) {
+    h ^= dateKey.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  // 데일리 챌린지는 6x6~8x8 구간(15~199 인덱스)에서 날짜별로 전 세계 동일 배정
+  return 15 + (Math.abs(h) % (PUZZLES.length - 15));
+}
+
 class DokuApp {
   constructor() {
     const navLang = (navigator.language || 'ko').toLowerCase();
     this.lang = navLang.startsWith('ko') ? 'ko' : 'en';
-    this.trayIdx = 0;
     this.stageIdx = 0;
+    this.activeChapter = 0;
+    this.dailyModeKey = null; // null이면 메인 200단계, 'YYYY-MM-DD'면 데일리 챌린지
+
     this.clearedIds = new Set();
-    this.seenSizes = new Set([4]);
+    this.dailyCleared = new Set();
+    this.seenKnotGuide = false;
+    this.seenBlankGuide = false;
+
     this.hints = 5;
+    this.brooms = 3;
+    this.goldAcorns = 2;
+    this.weeklyStars = 0;
+    this.winStreak = 0;
+
     this.placeMode = false;
     this.patternAid = false;
     this.justLoaded = true;
+    this.lastStreakBonus = false;
 
     this.audio = new WoodAudio();
     this.loadProgress();
-    this.engine = new DokuEngine(PUZZLES[this.stageIdx]);
+    this.engine = new DokuEngine(this.getCurrentPuzzle());
 
     this.isDragging = false;
     this.dragTarget = 1;
@@ -77,23 +122,34 @@ class DokuApp {
     }
   }
 
+  getCurrentPuzzle() {
+    if (this.dailyModeKey) {
+      return PUZZLES[hashDateToStageIdx(this.dailyModeKey)];
+    }
+    return PUZZLES[this.stageIdx];
+  }
+
   loadProgress() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return;
-      const data = JSON.parse(raw);
-      if (typeof data.stageIdx === 'number' && data.stageIdx >= 0 && data.stageIdx < PUZZLES.length) {
-        this.stageIdx = data.stageIdx;
-      }
-      if (Array.isArray(data.clearedIds)) this.clearedIds = new Set(data.clearedIds);
-      if (Array.isArray(data.seenSizes)) this.seenSizes = new Set(data.seenSizes);
-      if (typeof data.hints === 'number') this.hints = data.hints;
-      if (typeof data.lang === 'string') this.lang = data.lang;
-      if (typeof data.sound === 'boolean') this.audio.enabled = data.sound;
-      if (typeof data.bgm === 'boolean') this.audio.bgmEnabled = data.bgm;
-      if (typeof data.patternAid === 'boolean') this.patternAid = data.patternAid;
+      const d = JSON.parse(raw);
+      if (typeof d.stageIdx === 'number' && d.stageIdx >= 0 && d.stageIdx < PUZZLES.length) this.stageIdx = d.stageIdx;
+      if (Array.isArray(d.clearedIds)) this.clearedIds = new Set(d.clearedIds);
+      if (Array.isArray(d.dailyCleared)) this.dailyCleared = new Set(d.dailyCleared);
+      if (typeof d.seenKnotGuide === 'boolean') this.seenKnotGuide = d.seenKnotGuide;
+      if (typeof d.seenBlankGuide === 'boolean') this.seenBlankGuide = d.seenBlankGuide;
+      if (typeof d.hints === 'number') this.hints = d.hints;
+      if (typeof d.brooms === 'number') this.brooms = d.brooms;
+      if (typeof d.goldAcorns === 'number') this.goldAcorns = d.goldAcorns;
+      if (typeof d.weeklyStars === 'number') this.weeklyStars = d.weeklyStars;
+      if (typeof d.winStreak === 'number') this.winStreak = d.winStreak;
+      if (typeof d.lang === 'string') this.lang = d.lang;
+      if (typeof d.sound === 'boolean') this.audio.enabled = d.sound;
+      if (typeof d.bgm === 'boolean') this.audio.bgmEnabled = d.bgm;
+      if (typeof d.patternAid === 'boolean') this.patternAid = d.patternAid;
     } catch {
-      // 로컬 저장소 미지원 환경에서도 안전하게 기본값 사용
+      // 기본값 사용
     }
   }
 
@@ -104,8 +160,14 @@ class DokuApp {
         JSON.stringify({
           stageIdx: this.stageIdx,
           clearedIds: Array.from(this.clearedIds),
-          seenSizes: Array.from(this.seenSizes),
+          dailyCleared: Array.from(this.dailyCleared),
+          seenKnotGuide: this.seenKnotGuide,
+          seenBlankGuide: this.seenBlankGuide,
           hints: this.hints,
+          brooms: this.brooms,
+          goldAcorns: this.goldAcorns,
+          weeklyStars: this.weeklyStars,
+          winStreak: this.winStreak,
           lang: this.lang,
           sound: this.audio.enabled,
           bgm: this.audio.bgmEnabled,
@@ -123,9 +185,9 @@ class DokuApp {
 
   bindEls() {
     this.el = {
-      stage: document.getElementById('gameStage'),
-      trayImg: document.getElementById('trayImg'),
-      woodSwatches: document.getElementById('woodSwatches'),
+      btnNavDaily: document.getElementById('btnNavDaily'),
+      btnNavAtelier: document.getElementById('btnNavAtelier'),
+      btnNavLeague: document.getElementById('btnNavLeague'),
       btnLevelPicker: document.getElementById('btnLevelPicker'),
       regionBar: document.getElementById('regionBar'),
       boardGrid: document.getElementById('boardGrid'),
@@ -142,6 +204,8 @@ class DokuApp {
       btnUndo: document.getElementById('btnUndo'),
       btnHint: document.getElementById('btnHint'),
       hintBadge: document.getElementById('hintBadge'),
+      btnBroom: document.getElementById('btnBroom'),
+      btnGold: document.getElementById('btnGold'),
       toast: document.getElementById('toast'),
       coachBar: document.getElementById('coachBar'),
       tipBar: document.getElementById('tipBar'),
@@ -151,6 +215,7 @@ class DokuApp {
       clearTitle: document.getElementById('clearTitle'),
       clearSub: document.getElementById('clearSub'),
       giftBadge: document.getElementById('giftBadge'),
+      streakBadge: document.getElementById('streakBadge'),
       btnDoubleGift: document.getElementById('btnDoubleGift'),
       btnNext: document.getElementById('btnNext'),
       btnReplay: document.getElementById('btnReplay'),
@@ -178,22 +243,49 @@ class DokuApp {
       levelModal: document.getElementById('levelModal'),
       levelPickerTitle: document.getElementById('levelPickerTitle'),
       levelClearedCount: document.getElementById('levelClearedCount'),
+      chapterTabs: document.getElementById('chapterTabs'),
       levelGrid: document.getElementById('levelGrid'),
       btnCloseLevel: document.getElementById('btnCloseLevel'),
+
+      metaModal: document.getElementById('metaModal'),
+      metaTitle: document.getElementById('metaTitle'),
+      metaBody: document.getElementById('metaBody'),
+      btnCloseMeta: document.getElementById('btnCloseMeta'),
     };
   }
 
   bindEvents() {
+    this.el.btnNavDaily.addEventListener('click', () => {
+      this.audio.playButtonClick();
+      this.openDailyCalendar();
+    });
+    this.el.btnNavAtelier.addEventListener('click', () => {
+      this.audio.playButtonClick();
+      this.openAtelier();
+    });
+    this.el.btnNavLeague.addEventListener('click', () => {
+      this.audio.playButtonClick();
+      this.openLeague();
+    });
     this.el.btnLevelPicker.addEventListener('click', () => {
       this.audio.playButtonClick();
       this.openLevelPicker();
     });
+
     this.el.btnCloseLevel.addEventListener('click', () => {
       this.audio.playButtonClick();
       this.el.levelModal.classList.remove('open');
     });
     this.el.levelModal.addEventListener('click', (e) => {
       if (e.target === this.el.levelModal) this.el.levelModal.classList.remove('open');
+    });
+
+    this.el.btnCloseMeta.addEventListener('click', () => {
+      this.audio.playButtonClick();
+      this.el.metaModal.classList.remove('open');
+    });
+    this.el.metaModal.addEventListener('click', (e) => {
+      if (e.target === this.el.metaModal) this.el.metaModal.classList.remove('open');
     });
 
     this.el.btnBack.addEventListener('click', () => {
@@ -237,7 +329,7 @@ class DokuApp {
         this.saveProgress();
         this.hintCell = [hint.r, hint.c];
         this.audio.playHint();
-        this.renderHintBadge();
+        this.renderItemBadges();
         this.renderBoard();
         const colorName = WOOD_PALETTE[hint.region % WOOD_PALETTE.length].name[this.lang];
         const msg =
@@ -250,21 +342,62 @@ class DokuApp {
       }
     });
 
+    // 원목 빗자루 아이템 (자동 × 정리)
+    this.el.btnBroom.addEventListener('click', () => {
+      if (this.engine.cleared || this.engine.gameOver) return;
+      if (this.brooms <= 0) {
+        this.audio.playWoodError();
+        this.showToast(this.t('noBroom'), true);
+        return;
+      }
+      const cnt = this.engine.applyBroom();
+      if (cnt === 0) {
+        this.audio.playButtonClick();
+        this.showToast(this.t('broomNone'));
+        return;
+      }
+      this.brooms -= 1;
+      this.saveProgress();
+      this.audio.playLineClear();
+      this.renderItemBadges();
+      this.renderBoard();
+      this.renderCoach();
+      this.showToast(this.t('broomUsed').replace('{n}', cnt));
+    });
+
+    // 황금 도토리 아이템 (확실한 정답 1개 바로 배치)
+    this.el.btnGold.addEventListener('click', () => {
+      if (this.engine.cleared || this.engine.gameOver) return;
+      if (this.goldAcorns <= 0) {
+        this.audio.playWoodError();
+        this.showToast(this.t('noGold'), true);
+        return;
+      }
+      const hint = this.engine.getLogicalHint();
+      if (!hint) return;
+      this.goldAcorns -= 1;
+      this.saveProgress();
+      this.renderItemBadges();
+      this.showToast(this.t('goldUsed'));
+      this.executePlaceAcorn(hint.r, hint.c);
+    });
+
     this.el.btnDoubleGift.addEventListener('click', () => {
       this.hints += 4;
+      this.brooms += 2;
       this.saveProgress();
       this.audio.playClear();
-      this.goNextStage();
+      this.goAfterClear();
     });
 
     this.el.btnNext.addEventListener('click', () => {
-      const stageId = PUZZLES[this.stageIdx].id;
-      if (stageId % 5 === 0) {
+      if (!this.dailyModeKey && PUZZLES[this.stageIdx].id % 5 === 0) {
         this.hints += 2;
+        this.brooms += 1;
         this.saveProgress();
       }
       this.audio.playButtonClick();
-      this.goNextStage();
+      this.goAfterClear();
     });
 
     this.el.btnReplay.addEventListener('click', () => {
@@ -322,7 +455,6 @@ class DokuApp {
       this.el.guideModal.classList.remove('open');
     });
 
-    // 모바일(아이폰·안드로이드) 손가락 드래그로 음각 X 긋기 완벽 지원
     this.el.boardGrid.addEventListener('pointermove', (e) => {
       if (!this.isDragging || this.placeMode) return;
       const target = document.elementFromPoint(e.clientX, e.clientY);
@@ -357,27 +489,45 @@ class DokuApp {
     });
   }
 
-  goNextStage() {
+  goAfterClear() {
+    if (this.dailyModeKey) {
+      this.dailyModeKey = null;
+      this.resetStage();
+      return;
+    }
     const nextIdx = this.stageIdx + 1 < PUZZLES.length ? this.stageIdx + 1 : 0;
     this.switchStage(nextIdx);
   }
 
   switchStage(idx) {
+    this.dailyModeKey = null;
     this.stageIdx = idx;
     this.saveProgress();
     this.resetStage();
-    const sz = PUZZLES[idx].size;
-    if (sz >= 6 && !this.seenSizes.has(sz)) {
-      this.seenSizes.add(sz);
+
+    const pz = PUZZLES[idx];
+    if (pz.blocked && pz.blocked.length > 0 && !this.seenKnotGuide) {
+      this.seenKnotGuide = true;
       this.saveProgress();
-      this.openNewSizeGuide(sz);
+      this.openSimpleGuide(this.t('knotGuideTitle'), this.t('knotGuideDesc'));
+    } else if (!pz.starter && !this.seenBlankGuide) {
+      this.seenBlankGuide = true;
+      this.saveProgress();
+      this.openSimpleGuide(this.t('blankGuideTitle'), this.t('blankGuideDesc'));
     }
+  }
+
+  startDailyPuzzle(dateKey) {
+    this.dailyModeKey = dateKey;
+    this.el.metaModal.classList.remove('open');
+    this.resetStage();
   }
 
   resetStage() {
     this.hintCell = null;
     this.justLoaded = true;
-    this.engine.load(PUZZLES[this.stageIdx]);
+    this.lastStreakBonus = false;
+    this.engine.load(this.getCurrentPuzzle());
     this.audio.playBoardReveal();
     this.renderAll();
   }
@@ -390,28 +540,53 @@ class DokuApp {
     this.el.guideModal.classList.add('open');
   }
 
-  openNewSizeGuide(sz) {
-    this.el.guideTitle.textContent = this.t('newSizeTitle').replaceAll('{sz}', sz);
-    this.el.guideBody.innerHTML = `<p class="guide-single">${this.t('newSizeDesc').replaceAll('{sz}', sz)}</p>`;
-    this.el.btnGuideOk.textContent = this.t('newSizeStart').replaceAll('{sz}', sz);
+  openSimpleGuide(title, desc) {
+    this.el.guideTitle.textContent = title;
+    this.el.guideBody.innerHTML = `<p class="guide-single">${desc}</p>`;
+    this.el.btnGuideOk.textContent = this.t('guideOk');
     this.el.guideModal.classList.add('open');
   }
 
+  // 200단계 챕터별 선택 모달
   openLevelPicker() {
+    const curId = PUZZLES[this.stageIdx].id;
+    this.activeChapter = CHAPTERS.findIndex((ch) => curId >= ch.range[0] && curId <= ch.range[1]);
+    if (this.activeChapter < 0) this.activeChapter = 0;
+    this.renderLevelPickerBody();
+    this.el.levelModal.classList.add('open');
+  }
+
+  renderLevelPickerBody() {
     this.el.levelPickerTitle.textContent = this.t('levelPickerTitle');
     this.el.levelClearedCount.textContent = this.t('levelClearedCount').replace('{done}', this.clearedIds.size);
     this.el.btnCloseLevel.textContent = this.t('close');
 
-    this.el.levelGrid.innerHTML = PUZZLES.map((pz, idx) => {
-      const done = this.clearedIds.has(pz.id);
-      const cur = idx === this.stageIdx;
-      const isGift = pz.id % 5 === 0;
-      return `
-        <button type="button" class="lv-cell ${done ? 'done' : ''} ${cur ? 'current' : ''}" data-idx="${idx}">
-          <span class="lv-num">${pz.id}</span>
-          <span class="lv-sz">${pz.size}×${pz.size}${isGift ? ' 🎁' : ''}</span>
-        </button>`;
-    }).join('');
+    this.el.chapterTabs.innerHTML = CHAPTERS.map(
+      (ch, i) => `<button type="button" class="ch-tab ${i === this.activeChapter ? 'active' : ''}" data-ch="${i}">${i + 1}장</button>`
+    ).join('');
+    this.el.chapterTabs.querySelectorAll('.ch-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.audio.playButtonClick();
+        this.activeChapter = Number(btn.dataset.ch);
+        this.renderLevelPickerBody();
+      });
+    });
+
+    const [startId, endId] = CHAPTERS[this.activeChapter].range;
+    const slice = PUZZLES.slice(startId - 1, endId);
+    this.el.levelGrid.innerHTML = slice
+      .map((pz) => {
+        const idx = pz.id - 1;
+        const done = this.clearedIds.has(pz.id);
+        const cur = !this.dailyModeKey && idx === this.stageIdx;
+        const tag = pz.id % 5 === 0 ? '🎁' : pz.blocked && pz.blocked.length > 0 ? '🪵' : !pz.starter ? '✨' : '';
+        return `
+          <button type="button" class="lv-cell ${done ? 'done' : ''} ${cur ? 'current' : ''}" data-idx="${idx}">
+            <span class="lv-num">${pz.id}</span>
+            <span class="lv-sz">${pz.size}×${pz.size} ${tag}</span>
+          </button>`;
+      })
+      .join('');
 
     this.el.levelGrid.querySelectorAll('.lv-cell').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -420,8 +595,107 @@ class DokuApp {
         this.switchStage(Number(btn.dataset.idx));
       });
     });
+  }
 
-    this.el.levelModal.classList.add('open');
+  // 1) 365일 오늘의 원목 달력 모달
+  openDailyCalendar() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const today = now.getDate();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const reward = MONTHLY_REWARDS[month][this.lang];
+
+    let doneThisMonth = 0;
+    let cells = '';
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const done = this.dailyCleared.has(key);
+      if (done) doneThisMonth++;
+      const future = d > today;
+      const isToday = d === today;
+      cells += `<button type="button" class="cal-day ${done ? 'done' : ''} ${isToday ? 'today' : ''} ${future ? 'future' : ''}" data-date="${key}" ${future ? 'disabled' : ''}>
+        <span>${d}</span>${done ? '<small>🌰</small>' : ''}
+      </button>`;
+    }
+
+    this.el.metaTitle.textContent = this.t('dailyTitle');
+    this.el.metaBody.innerHTML = `
+      <p class="meta-sub">${this.t('dailySub').replace('{month}', month + 1).replace('{reward}', reward).replace('{done}', doneThisMonth)}</p>
+      <div class="cal-grid">${cells}</div>
+      <button type="button" class="btn-wood-primary full-w" id="btnPlayToday">${this.t('dailyPlayToday')}</button>
+    `;
+    this.el.btnCloseMeta.textContent = this.t('close');
+
+    this.el.metaBody.querySelectorAll('.cal-day:not([disabled])').forEach((btn) => {
+      btn.addEventListener('click', () => this.startDailyPuzzle(btn.dataset.date));
+    });
+    document.getElementById('btnPlayToday').addEventListener('click', () => {
+      this.startDailyPuzzle(formatDateKey(now));
+    });
+
+    this.el.metaModal.classList.add('open');
+  }
+
+  // 2) 계절별 원목 공방 진열장 모달
+  openAtelier() {
+    this.el.metaTitle.textContent = this.t('atelierTitle');
+    const traysHtml = ATELIER_TRAYS.map(
+      (tr) => `
+      <div class="col-card ${tr.unlocked ? 'unlocked' : 'locked'}">
+        <span class="col-swatch" style="background:${tr.swatch}"></span>
+        <strong>${tr.name[this.lang]}</strong>
+        <small>${tr.cond[this.lang]}</small>
+      </div>`
+    ).join('');
+    const tokensHtml = ATELIER_TOKENS.map(
+      (tk) => `
+      <div class="col-card ${tk.unlocked ? 'unlocked' : 'locked'}">
+        <span class="col-emoji">${tk.icon}</span>
+        <strong>${tk.name[this.lang]}</strong>
+        <small>${tk.cond[this.lang]}</small>
+      </div>`
+    ).join('');
+
+    this.el.metaBody.innerHTML = `
+      <div class="meta-sec-title">${this.t('atelierTrays')}</div>
+      <div class="col-grid">${traysHtml}</div>
+      <div class="meta-sec-title">${this.t('atelierTokens')}</div>
+      <div class="col-grid">${tokensHtml}</div>
+    `;
+    this.el.btnCloseMeta.textContent = this.t('close');
+    this.el.metaModal.classList.add('open');
+  }
+
+  // 3) 주간 원목 리그 & 무실수 5연승 이벤트 모달
+  openLeague() {
+    let curLeague = LEAGUES[0];
+    for (const lg of LEAGUES) {
+      if (this.weeklyStars >= lg.minStars) curLeague = lg;
+    }
+    const board = [
+      { name: 'WoodMaster', stars: Math.max(24, this.weeklyStars + 9) },
+      { name: 'AcornLover', stars: Math.max(16, this.weeklyStars + 3) },
+      { name: this.lang === 'ko' ? '나 (My Atelier)' : 'Me (My Atelier)', stars: this.weeklyStars, me: true },
+      { name: 'BirchCraft', stars: Math.max(0, this.weeklyStars - 4) },
+    ].sort((a, b) => b.stars - a.stars);
+
+    const pips = Array.from({ length: 5 }, (_, i) => `<span class="streak-pip ${i < this.winStreak ? 'on' : ''}">${i < this.winStreak ? '🌰' : '·'}</span>`).join('');
+
+    this.el.metaTitle.textContent = this.t('leagueTitle');
+    this.el.metaBody.innerHTML = `
+      <div class="league-hero">${curLeague.badge} ${curLeague.name[this.lang]} · ${this.t('leagueStars').replace('{stars}', this.weeklyStars)}</div>
+      <div class="league-list">
+        ${board.map((row, idx) => `<div class="league-row ${row.me ? 'me' : ''}"><span>#${idx + 1} ${row.name}</span><strong>${row.stars}★</strong></div>`).join('')}
+      </div>
+      <div class="streak-box">
+        <strong>🔥 ${this.t('streakTitle')} (${this.winStreak}/5)</strong>
+        <p>${this.t('streakDesc')}</p>
+        <div class="streak-pips">${pips}</div>
+      </div>
+    `;
+    this.el.btnCloseMeta.textContent = this.t('close');
+    this.el.metaModal.classList.add('open');
   }
 
   showToast(msg, isErr = false) {
@@ -480,13 +754,18 @@ class DokuApp {
   }
 
   renderAll() {
-    const tray = WOOD_TRAYS[this.trayIdx];
-    this.el.trayImg.src = tray.img;
     this.el.adSlot.textContent = this.t('adSlot');
+    this.el.btnNavDaily.textContent = this.t('navDaily');
+    this.el.btnNavAtelier.textContent = this.t('navAtelier');
+    this.el.btnNavLeague.textContent = this.t('navLeague');
 
-    this.renderTopSwitchers();
+    const pz = this.getCurrentPuzzle();
+    this.el.btnLevelPicker.textContent = this.dailyModeKey
+      ? this.t('dailyTag').replace('{date}', this.dailyModeKey.slice(5)).replaceAll('{sz}', pz.size)
+      : `${this.t('levelLabel').replace('{n}', pz.id).replaceAll('{sz}', pz.size)} ▾`;
+
     this.renderModeState();
-    this.renderHintBadge();
+    this.renderItemBadges();
     this.renderBeads();
     this.renderRegionBar();
     this.renderCoach();
@@ -495,37 +774,10 @@ class DokuApp {
     this.renderModals();
   }
 
-  renderHintBadge() {
+  renderItemBadges() {
     this.el.hintBadge.textContent = String(this.hints);
-  }
-
-  renderTopSwitchers() {
-    this.el.woodSwatches.innerHTML = WOOD_TRAYS.map(
-      (tr, idx) => `
-      <button type="button" class="wood-chip ${idx === this.trayIdx ? 'active' : ''} ${!tr.ready ? 'soon' : ''}" data-idx="${idx}">
-        <span class="swatch-dot" style="background:${tr.swatch}"></span>
-        <span>${tr.name[this.lang]}</span>
-      </button>`
-    ).join('');
-
-    this.el.woodSwatches.querySelectorAll('.wood-chip').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.idx);
-        const tr = WOOD_TRAYS[idx];
-        this.audio.playButtonClick();
-        if (!tr.ready) {
-          this.showToast(this.t('traySoon'));
-          return;
-        }
-        this.trayIdx = idx;
-        this.renderAll();
-      });
-    });
-
-    const pz = PUZZLES[this.stageIdx];
-    this.el.btnLevelPicker.textContent = `${this.t('levelLabel')
-      .replace('{n}', pz.id)
-      .replaceAll('{sz}', pz.size)} ▾`;
+    this.el.btnBroom.textContent = `${this.t('broomBtn')} (${this.brooms})`;
+    this.el.btnGold.textContent = `${this.t('goldBtn')} (${this.goldAcorns})`;
   }
 
   renderRegionBar() {
@@ -549,7 +801,7 @@ class DokuApp {
   }
 
   renderCoach() {
-    if (this.stageIdx !== 0 || this.engine.cleared || this.engine.gameOver) {
+    if (this.dailyModeKey || this.stageIdx !== 0 || this.engine.cleared || this.engine.gameOver) {
       this.el.coachBar.classList.remove('visible');
       return;
     }
@@ -602,6 +854,7 @@ class DokuApp {
         const reg = regions[r][c];
         const pal = WOOD_PALETTE[reg % WOOD_PALETTE.length];
         const state = this.engine.grid[r][c];
+        const blocked = this.engine.isBlocked(r, c);
         const isHint = this.hintCell && this.hintCell[0] === r && this.hintCell[1] === c;
 
         const sameT = r > 0 && regions[r - 1][c] === reg;
@@ -623,7 +876,7 @@ class DokuApp {
         tile.dataset.c = c;
         if (this.justLoaded) {
           tile.classList.add('tile-intro');
-          tile.style.animationDelay = `${(r + c) * (isDense ? 20 : 30)}ms`;
+          tile.style.animationDelay = `${(r + c) * (isDense ? 18 : 28)}ms`;
         }
         tile.style.setProperty('--tile-fill', pal.fill);
         tile.style.setProperty('--tile-edge', pal.edge);
@@ -635,24 +888,28 @@ class DokuApp {
         const rBL = !sameB && !sameL ? outerRad : innerRad;
         tile.style.borderRadius = `${rTL} ${rTR} ${rBR} ${rBL}`;
 
+        if (blocked) tile.classList.add('knot-tile');
         if (isHint && state !== 2) tile.classList.add('hint-pulse');
         if (state === 2) tile.classList.add('has-acorn');
 
-        if (this.patternAid && state === 0) {
-          tile.insertAdjacentHTML('beforeend', getCarvedPattern(reg));
-        }
-
-        if (state === 1) {
-          tile.insertAdjacentHTML('beforeend', buildCarvedXSvg(pal.carve));
-        } else if (state === 3) {
-          tile.insertAdjacentHTML('beforeend', buildCarvedXSvg('#B84B3C'));
-          tile.lastElementChild.classList.add('is-error');
-        } else if (state === 2) {
-          const img = document.createElement('img');
-          img.className = 'acorn-img';
-          img.src = 'assets/acorn_token.png';
-          img.alt = '도토리';
-          tile.appendChild(img);
+        if (blocked) {
+          tile.insertAdjacentHTML('beforeend', WOOD_KNOT_SVG);
+        } else {
+          if (this.patternAid && state === 0) {
+            tile.insertAdjacentHTML('beforeend', getCarvedPattern(reg));
+          }
+          if (state === 1) {
+            tile.insertAdjacentHTML('beforeend', buildCarvedXSvg(pal.carve));
+          } else if (state === 3) {
+            tile.insertAdjacentHTML('beforeend', buildCarvedXSvg('#B84B3C'));
+            tile.lastElementChild.classList.add('is-error');
+          } else if (state === 2) {
+            const img = document.createElement('img');
+            img.className = 'acorn-img';
+            img.src = 'assets/acorn_token.png';
+            img.alt = '도토리';
+            tile.appendChild(img);
+          }
         }
 
         tile.addEventListener('pointerdown', (e) => {
@@ -685,8 +942,84 @@ class DokuApp {
     }
   }
 
+  executePlaceAcorn(r, c) {
+    const res = this.engine.placeAcorn(r, c);
+    if (res.ok) {
+      this.hintCell = null;
+      this.audio.playAcornPlace(res.combo);
+      this.spawnCellFx(r, c, `+${res.gained}`, true);
+      if (res.hitHalf) {
+        this.showComboBanner(this.t('halfBanner'), true);
+      } else {
+        const words = this.t('comboWords');
+        this.showComboBanner(words[Math.min(res.combo - 1, words.length - 1)], false);
+      }
+      if (res.lineClear) {
+        setTimeout(() => {
+          this.audio.playLineClear();
+          this.spawnCellFx(r, c, this.t('clearWord'), false);
+        }, 160);
+      }
+      this.renderRegionBar();
+      this.renderCoach();
+      this.renderBoard();
+      if (res.cleared) {
+        this.handleStageClear();
+      }
+    } else if (res.blocked) {
+      this.audio.playButtonClick();
+      this.showToast(this.t('knotTip'));
+    } else if (res.mistake) {
+      this.winStreak = 0;
+      this.saveProgress();
+      this.audio.playWoodError();
+      this.renderBeads();
+      this.renderBoard();
+      this.showToast(this.t(res.reason), true);
+      if (res.gameOver) {
+        setTimeout(() => this.renderModals(), 420);
+      }
+    }
+  }
+
+  handleStageClear() {
+    const earnedStars = this.engine.mistakes === 0 ? 3 : 1;
+    this.weeklyStars += earnedStars;
+    this.lastStreakBonus = false;
+
+    if (this.engine.mistakes === 0) {
+      this.winStreak += 1;
+      if (this.winStreak >= 5) {
+        this.winStreak = 0;
+        this.goldAcorns += 1;
+        this.lastStreakBonus = true;
+      }
+    } else {
+      this.winStreak = 0;
+    }
+
+    if (this.dailyModeKey) {
+      this.dailyCleared.add(this.dailyModeKey);
+    } else {
+      this.clearedIds.add(PUZZLES[this.stageIdx].id);
+    }
+    this.saveProgress();
+    this.renderItemBadges();
+
+    setTimeout(() => {
+      this.audio.playClear();
+      this.renderModals();
+    }, 520);
+  }
+
   onTileDown(r, c) {
     if (this.engine.cleared || this.engine.gameOver) return;
+    if (this.engine.isBlocked(r, c)) {
+      this.audio.playButtonClick();
+      this.showToast(this.t('knotTip'));
+      return;
+    }
+
     const key = `${r},${c}`;
     const now = Date.now();
     const isDouble = this.lastTap.key === key && now - this.lastTap.time < 340;
@@ -694,43 +1027,7 @@ class DokuApp {
 
     if (this.placeMode || isDouble) {
       this.lastTap = { key: '', time: 0 };
-      const res = this.engine.placeAcorn(r, c);
-      if (res.ok) {
-        this.hintCell = null;
-        this.audio.playAcornPlace(res.combo);
-        this.spawnCellFx(r, c, `+${res.gained}`, true);
-        if (res.hitHalf) {
-          this.showComboBanner(this.t('halfBanner'), true);
-        } else {
-          const words = this.t('comboWords');
-          this.showComboBanner(words[Math.min(res.combo - 1, words.length - 1)], false);
-        }
-        if (res.lineClear) {
-          setTimeout(() => {
-            this.audio.playLineClear();
-            this.spawnCellFx(r, c, this.t('clearWord'), false);
-          }, 160);
-        }
-        this.renderRegionBar();
-        this.renderCoach();
-        this.renderBoard();
-        if (res.cleared) {
-          this.clearedIds.add(PUZZLES[this.stageIdx].id);
-          this.saveProgress();
-          setTimeout(() => {
-            this.audio.playClear();
-            this.renderModals();
-          }, 520);
-        }
-      } else if (res.mistake) {
-        this.audio.playWoodError();
-        this.renderBeads();
-        this.renderBoard();
-        this.showToast(this.t(res.reason), true);
-        if (res.gameOver) {
-          setTimeout(() => this.renderModals(), 420);
-        }
-      }
+      this.executePlaceAcorn(r, c);
     } else {
       const cur = this.engine.grid[r][c];
       if (cur === 2 || cur === 3) return;
@@ -757,22 +1054,32 @@ class DokuApp {
   renderModals() {
     this.el.clearModal.classList.toggle('open', this.engine.cleared);
     if (this.engine.cleared) {
-      const pz = PUZZLES[this.stageIdx];
-      const isLast = pz.id === PUZZLES.length;
-      const isGift = pz.id % 5 === 0;
-      this.el.clearTitle.textContent = isLast
-        ? this.t('allClearTitle')
-        : this.t('clearTitle').replace('{n}', pz.id);
-      this.el.clearSub.textContent = isLast ? this.t('allClearSub') : this.t('clearSub');
+      const pz = this.getCurrentPuzzle();
+      const stars = this.engine.mistakes === 0 ? 3 : 1;
+      const isDaily = Boolean(this.dailyModeKey);
+      const isLast = !isDaily && pz.id === PUZZLES.length;
+      const isGift = !isDaily && pz.id % 5 === 0;
+
+      this.el.clearTitle.textContent = isDaily
+        ? this.t('dailyClearTitle')
+        : isLast
+          ? this.t('allClearTitle')
+          : this.t('clearTitle').replace('{n}', pz.id);
+      this.el.clearSub.textContent = isLast
+        ? this.t('allClearSub')
+        : this.t('clearSub').replace('{stars}', stars).replace('{streak}', this.lastStreakBonus ? 5 : this.winStreak);
 
       this.el.giftBadge.style.display = isGift ? 'inline-block' : 'none';
+      this.el.streakBadge.style.display = this.lastStreakBonus ? 'inline-block' : 'none';
       this.el.btnDoubleGift.style.display = isGift ? 'block' : 'none';
+
+      if (this.lastStreakBonus) this.el.streakBadge.textContent = this.t('streakBonusBadge');
       if (isGift) {
         this.el.giftBadge.textContent = this.t('giftBadge').replace('{n}', pz.id);
         this.el.btnDoubleGift.textContent = this.t('giftDouble');
         this.el.btnNext.textContent = this.t('giftClaim');
       } else {
-        this.el.btnNext.textContent = this.t('nextStage');
+        this.el.btnNext.textContent = isDaily ? this.t('backToMain') : this.t('nextStage');
       }
       this.el.btnReplay.textContent = this.t('replay');
     }
