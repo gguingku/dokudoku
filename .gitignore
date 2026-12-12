@@ -1,0 +1,10 @@
+# DokuDoku 프로젝트 무시 목록 (구글 드라이브 동기화 보호)
+node_modules/
+build/
+.gradle/
+android/app/build/
+android/.gradle/
+dist/
+*.log
+.DS_Store
+Thumbs.db

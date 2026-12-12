@@ -1,0 +1,444 @@
+/* 도쿠도쿠(DokuDoku) — 북유럽 실물 원목 보드게임 스타일시트 */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  background: #231E1A;
+  color: #4A3928;
+  overflow: hidden;
+}
+
+.viewport {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+
+/* 9:16 실물 원목 테이블 스테이지 (756x1344 비율 완벽 유지) */
+.game-stage {
+  position: relative;
+  height: min(100vh - 16px, 840px);
+  aspect-ratio: 756 / 1344;
+  max-width: calc(100vw - 16px);
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 248, 238, 0.14);
+  background: #E8DAC4;
+}
+
+.tray-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 상단 테이블 여백 영역: 원목판 선택 + 스테이지 칩 (트레이와 절대 겹치지 않음) */
+.top-table-bar {
+  position: absolute;
+  top: 2.2%;
+  left: 5%;
+  right: 5%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.wood-swatches, .stage-bar {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.wood-chip, .stage-chip {
+  border: 1px solid rgba(92, 68, 44, 0.22);
+  background: rgba(252, 247, 239, 0.84);
+  backdrop-filter: blur(6px);
+  color: #4A3928;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: 0 2px 6px rgba(74, 57, 40, 0.12);
+  transition: transform 0.14s ease, background 0.18s ease;
+}
+
+.wood-chip:active, .stage-chip:active {
+  transform: scale(0.95);
+}
+
+.wood-chip.active, .stage-chip.active {
+  background: #4A3928;
+  color: #FCF7EF;
+  border-color: transparent;
+}
+
+.swatch-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(74, 57, 40, 0.35);
+}
+
+/* 원목 트레이 내부 실물 버튼 핫스팟 (정밀 좌표 매핑) */
+.tray-hotspot {
+  position: absolute;
+  z-index: 8;
+  border: none;
+  background: transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+.tray-hotspot:hover {
+  background: rgba(255, 250, 240, 0.14);
+}
+
+.tray-hotspot:active {
+  background: rgba(74, 57, 40, 0.16);
+  transform: translateY(1.5px);
+}
+
+.hs-back   { left: 16.9%; top: 23.9%; width: 9.4%; height: 5.3%; }
+.hs-pause  { left: 73.7%; top: 23.9%; width: 9.4%; height: 5.3%; }
+.hs-pencil { left: 31.8%; top: 70.9%; width: 9.4%; height: 5.3%; }
+.hs-undo   { left: 45.2%; top: 70.9%; width: 9.4%; height: 5.3%; }
+.hs-hint   { left: 58.6%; top: 70.9%; width: 9.4%; height: 5.3%; }
+
+/* 배치 모드 활성화 시 연필 원목 버튼에 따뜻한 테두리 빛 */
+.hs-pencil.mode-active {
+  box-shadow: 0 0 0 2.5px #D97A54, inset 0 0 12px rgba(217, 122, 84, 0.28);
+  background: rgba(240, 188, 145, 0.24);
+}
+
+/* 상단 원목 구슬 3개 — 기회 소진 시 빈 원목 홈으로 자연스럽게 가림 */
+.bead-mask {
+  position: absolute;
+  top: 25.0%;
+  width: 6.4%;
+  height: 3.6%;
+  border-radius: 50%;
+  z-index: 7;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 60% 60%, #C7B094 0%, #9E8366 68%, #7F654B 100%);
+  box-shadow: inset 2px 3px 5px rgba(55, 38, 22, 0.55);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.bead-mask.lost {
+  opacity: 0.96;
+}
+
+.bead-0 { left: 38.7%; }
+.bead-1 { left: 46.8%; }
+.bead-2 { left: 55.0%; }
+
+/* 원목 트레이 중앙 퍼즐 영역 (x=126..630, y=424..928 정밀 일치) */
+.board-bed {
+  position: absolute;
+  left: 16.5%;
+  top: 31.4%;
+  width: 67.0%;
+  height: 37.7%;
+  z-index: 5;
+  display: grid;
+  touch-action: none;
+}
+
+.tile-slot {
+  width: 100%;
+  height: 100%;
+  display: flex;
+}
+
+/* 실제 북유럽 파스텔 페인트 원목 블록 */
+.wood-tile {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  background-color: var(--tile-fill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  /* 상단 좌측 햇살 베벨 + 하단 우측 원목 두께 그림자 */
+  box-shadow:
+    inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.58),
+    inset -1.5px -2px 2px var(--tile-edge),
+    2px 3px 5px rgba(72, 52, 34, 0.26);
+  transition: transform 0.1s ease, filter 0.14s ease, box-shadow 0.12s ease;
+}
+
+/* 실제 자작나무 나뭇결 오버레이 */
+.wood-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: url('../assets/tile_grain.png');
+  background-size: 160px 160px;
+  mix-blend-mode: multiply;
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.wood-tile:active {
+  transform: translateY(1.2px) scale(0.985);
+  box-shadow:
+    inset 1px 1px 1px rgba(255, 255, 255, 0.4),
+    inset -1px -1px 1.5px var(--tile-edge),
+    1px 1px 2px rgba(72, 52, 34, 0.24);
+}
+
+.wood-tile.hint-pulse {
+  animation: woodHint 1.1s infinite ease-in-out;
+  z-index: 4;
+}
+
+@keyframes woodHint {
+  0%, 100% { box-shadow: 0 0 0 2.5px #D97A54, 2px 3px 6px rgba(72, 52, 34, 0.28); }
+  50% { box-shadow: 0 0 0 4.5px #E8965A, 0 0 14px rgba(232, 150, 90, 0.65); }
+}
+
+/* 나무에 음각으로 파인 × 마크 */
+.carved-x {
+  position: relative;
+  z-index: 2;
+  width: 58%;
+  height: 58%;
+  pointer-events: none;
+  animation: carvePop 0.14s ease;
+}
+
+.carved-x .x-dark path {
+  fill: none;
+  stroke: rgba(88, 66, 44, 0.56);
+  stroke-width: 3.1;
+  stroke-linecap: round;
+}
+
+.carved-x .x-light path {
+  fill: none;
+  stroke: rgba(255, 252, 245, 0.68);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
+
+.err-x {
+  position: relative;
+  z-index: 2;
+  font-size: 24px;
+  font-weight: 800;
+  color: #C84B3C;
+  animation: errShake 0.3s ease;
+}
+
+/* 색약 배려 음각 무늬 */
+.carved-pat {
+  position: relative;
+  z-index: 1;
+  width: 44%;
+  height: 44%;
+  fill: none;
+  stroke: rgba(88, 66, 44, 0.24);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+/* 실물 나무 도토리 말 + 자연광 바닥 그림자 */
+.acorn-img {
+  position: relative;
+  z-index: 3;
+  width: 84%;
+  height: 84%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(4px 6px 4px rgba(58, 40, 24, 0.36));
+  animation: acornDrop 0.28s cubic-bezier(0.22, 1.32, 0.36, 1);
+}
+
+@keyframes carvePop {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes acornDrop {
+  0% { transform: scale(1.28) translateY(-8px); opacity: 0; }
+  65% { transform: scale(0.94) translateY(1px); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@keyframes errShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* 알림 토스트 (트레이 위쪽 테이블 여백에 깔끔하게 표시) */
+.toast {
+  position: absolute;
+  top: 14.5%;
+  left: 50%;
+  transform: translate(-50%, -6px);
+  z-index: 15;
+  background: rgba(74, 57, 40, 0.92);
+  color: #FCF7EF;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.22s ease;
+  box-shadow: 0 6px 16px rgba(45, 32, 20, 0.28);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.toast.error {
+  background: rgba(186, 68, 52, 0.94);
+}
+
+/* 트레이 아래 테이블 여백: 조작 안내 + 하단 배너 광고 안전 영역 */
+.bottom-table-area {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.tip-bar {
+  background: rgba(252, 247, 239, 0.84);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(92, 68, 44, 0.18);
+  color: #5C4631;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+.ad-safe-zone {
+  width: 100%;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(58, 44, 31, 0.78);
+  color: rgba(252, 247, 239, 0.75);
+  font-size: 10.5px;
+}
+
+/* 클리어 / 게임오버 / 설정 모달 */
+.modal {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  background: rgba(45, 34, 24, 0.62);
+  backdrop-filter: blur(5px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal.open {
+  display: flex;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 295px;
+  background: #FAF4EA;
+  border: 2px solid #D9C4A7;
+  border-radius: 22px;
+  padding: 22px 18px;
+  text-align: center;
+  color: #4A3928;
+  box-shadow: 0 20px 44px rgba(35, 24, 15, 0.42);
+}
+
+.modal-acorn {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+  margin: 0 auto 8px;
+  display: block;
+  filter: drop-shadow(3px 5px 5px rgba(58, 40, 24, 0.28));
+}
+
+.modal-card h2 {
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+
+.modal-card p {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #6F5943;
+  margin-bottom: 16px;
+}
+
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-wood-primary, .btn-wood-secondary {
+  border: none;
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-wood-primary {
+  background: #C97654;
+  color: #FFFDF9;
+  box-shadow: 0 3px 0 #A45B3D;
+}
+
+.btn-wood-secondary {
+  background: #EFE4D2;
+  color: #4A3928;
+  border: 1px solid #D5C1A5;
+}

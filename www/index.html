@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>도쿠도쿠 (DokuDoku) — 북유럽 원목 논리 퍼즐</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="viewport">
+    <main class="game-stage" id="gameStage" data-wood="birch">
+      <!-- 실제 고해상도 원목 트레이 & 린넨 테이블 배경 -->
+      <img class="tray-img" id="trayImg" src="assets/tray_birch.jpg" alt="도쿠도쿠 원목 트레이" />
+
+      <!-- 상단 테이블 여백: 원목판 4종 교체 & 스테이지 선택 -->
+      <header class="top-table-bar">
+        <div class="wood-swatches" id="woodSwatches"></div>
+        <div class="stage-bar" id="stageBar"></div>
+      </header>
+
+      <!-- 플로팅 알림 -->
+      <div class="toast" id="toast"></div>
+
+      <!-- 원목 트레이 상단 실물 버튼 & 구슬 3개 -->
+      <button type="button" class="tray-hotspot hs-back" id="btnBack" aria-label="다시 시작"></button>
+      <div class="bead-mask bead-0" id="beadMask0"></div>
+      <div class="bead-mask bead-1" id="beadMask1"></div>
+      <div class="bead-mask bead-2" id="beadMask2"></div>
+      <button type="button" class="tray-hotspot hs-pause" id="btnPause" aria-label="설정"></button>
+
+      <!-- 원목 트레이 중앙 퍼즐 보드 -->
+      <section class="board-bed" id="boardGrid" aria-label="도쿠도쿠 퍼즐판"></section>
+
+      <!-- 원목 트레이 하단 실물 버튼 (연필=배치모드 / 되돌리기 / 전구=힌트) -->
+      <button type="button" class="tray-hotspot hs-pencil" id="btnPencil" aria-label="배치 모드 전환"></button>
+      <button type="button" class="tray-hotspot hs-undo" id="btnUndo" aria-label="되돌리기"></button>
+      <button type="button" class="tray-hotspot hs-hint" id="btnHint" aria-label="힌트"></button>
+
+      <!-- 하단 테이블 여백: 조작 팁 + 배너 광고 안전 영역 -->
+      <footer class="bottom-table-area">
+        <div class="tip-bar" id="tipBar"></div>
+        <div class="ad-safe-zone" id="adSlot">하단 배너 광고 안전 영역</div>
+      </footer>
+
+      <!-- 클리어 모달 -->
+      <div class="modal" id="clearModal">
+        <div class="modal-card">
+          <img class="modal-acorn" src="assets/acorn_token.png" alt="도토리" />
+          <h2 id="clearTitle">완벽하게 맞췄어요!</h2>
+          <p id="clearSub"></p>
+          <div class="modal-actions">
+            <button type="button" class="btn-wood-primary" id="btnNext">다음 단계로</button>
+            <button type="button" class="btn-wood-secondary" id="btnReplay">다시 풀기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 기회 소진 모달 -->
+      <div class="modal" id="overModal">
+        <div class="modal-card">
+          <h2 id="overTitle">원목 구슬을 모두 썼어요</h2>
+          <p id="overSub"></p>
+          <div class="modal-actions">
+            <button type="button" class="btn-wood-primary" id="btnRefill">구슬 3개 채우기</button>
+            <button type="button" class="btn-wood-secondary" id="btnRetry">처음부터 다시</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 설정 모달 -->
+      <div class="modal" id="settingsModal">
+        <div class="modal-card">
+          <h2 id="settingsTitle">도쿠도쿠 설정</h2>
+          <div class="modal-actions">
+            <button type="button" class="btn-wood-secondary" id="btnToggleSound"></button>
+            <button type="button" class="btn-wood-secondary" id="btnTogglePattern"></button>
+            <button type="button" class="btn-wood-secondary" id="btnToggleLang"></button>
+            <button type="button" class="btn-wood-primary" id="btnCloseSettings">닫기</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
