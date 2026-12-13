@@ -112,5 +112,8 @@ begin
 end;
 $$;
 
+grant usage on schema public to anon, authenticated;
+grant select on public.player_scores to anon, authenticated;
+grant select on public.stage_records to anon, authenticated;
 grant execute on function public.submit_stage_clear(text, text, integer, integer, integer, integer, integer) to anon, authenticated;
 grant execute on function public.update_player_nickname(text, text) to anon, authenticated;
