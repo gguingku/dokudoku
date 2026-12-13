@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>도쿠도쿠 (DokuDoku) — 북유럽 논리 퍼즐</title>
-  <link rel="stylesheet" href="css/styles.css?v=054" />
+  <link rel="stylesheet" href="css/styles.css?v=055" />
 </head>
 <body>
   <div class="viewport">
@@ -99,6 +99,19 @@
         <div class="ad-safe-zone" id="adSlot">하단 배너 광고 안전 영역</div>
       </footer>
 
+      <!-- 최초 접속 환영 & 닉네임 설정 모달 -->
+      <div class="modal" id="welcomeModal">
+        <div class="modal-card">
+          <img class="modal-acorn" src="assets/acorn_token.png" alt="도토리" />
+          <h2 id="welcomeTitle">도쿠도쿠에 오신 걸 환영해요!</h2>
+          <p id="welcomeSub">전 세계 실시간 랭킹에 표시될 나만의 닉네임을 정해주세요.</p>
+          <input type="text" class="welcome-input" id="welcomeNickInput" maxlength="16" placeholder="닉네임 입력" />
+          <div class="modal-actions">
+            <button type="button" class="btn-wood-primary" id="btnWelcomeStart">닉네임 정하고 시작하기</button>
+          </div>
+        </div>
+      </div>
+
       <!-- 첫판 / 신규 단계 가이드 모달 -->
       <div class="modal" id="guideModal">
         <div class="modal-card">
@@ -191,12 +204,12 @@
             <button type="button" class="btn-wood-secondary" id="btnGuideAgain"></button>
             <button type="button" class="btn-wood-primary" id="btnCloseSettings">닫기</button>
           </div>
-          <div class="app-version-tag" id="appVersionTag">v0.5.4-beta</div>
+          <div class="app-version-tag" id="appVersionTag">v0.5.5-beta</div>
         </div>
       </div>
     </main>
   </div>
 
-  <script type="module" src="js/app.js?v=054"></script>
+  <script type="module" src="js/app.js?v=055"></script>
 </body>
 </html>

@@ -1781,6 +1781,72 @@ html, body {
   letter-spacing: 0.4px;
 }
 
+/* 최초 접속 닉네임 입력 창 */
+.welcome-input {
+  width: 100%;
+  border: 2px solid #D5BE9C;
+  background: #FFFDF9;
+  color: #4A3928;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+  margin-bottom: 14px;
+  outline: none;
+}
+
+.welcome-input:focus {
+  border-color: #C97654;
+  box-shadow: 0 0 0 3px rgba(201, 118, 84, 0.22);
+}
+
+/* 1단계 실시간 인터랙티브 튜토리얼: 황금 반짝임 + 손가락 가이드 모션 */
+.wood-tile.tut-glow {
+  z-index: 6;
+  animation: tutPulse 1.05s ease-in-out infinite !important;
+  box-shadow:
+    0 0 0 3px #FFF6D6,
+    0 0 14px 4px rgba(242, 178, 66, 0.92),
+    inset 0 0 10px rgba(255, 248, 220, 0.55) !important;
+}
+
+@keyframes tutPulse {
+  0%, 100% { transform: scale(1); filter: brightness(1.06); }
+  50% { transform: scale(1.045); filter: brightness(1.16); }
+}
+
+.tut-hand {
+  position: absolute;
+  right: -4px;
+  bottom: -10px;
+  z-index: 12;
+  font-size: 24px;
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 4px rgba(32, 20, 10, 0.45));
+  animation: handTap 1.05s ease-in-out infinite;
+}
+
+.tut-hand.double-tap {
+  animation: handDoubleTap 1.35s ease-in-out infinite;
+}
+
+@keyframes handTap {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  45% { transform: translate(-3px, -5px) scale(0.86); }
+  70% { transform: translate(0, 0) scale(1.05); }
+}
+
+@keyframes handDoubleTap {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  22% { transform: translate(-3px, -5px) scale(0.84); }
+  38% { transform: translate(0, 0) scale(1.02); }
+  56% { transform: translate(-3px, -5px) scale(0.84); }
+  75% { transform: translate(0, 0) scale(1.04); }
+}
+
 /* 실제 스마트폰 화면(19.5:9 / 20:9 등 긴 비율)에서도 트레이와 버튼·보드가 1px도 어긋나지 않도록 9:16 정밀 유지 */
 @media (max-width: 520px) {
   html, body {

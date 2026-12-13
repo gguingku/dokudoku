@@ -14,8 +14,8 @@ import { WoodAudio } from './audio.js';
 import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 
-const SAVE_KEY = 'dokudoku_v054_clean_save';
-const APP_VERSION = 'v0.5.4-beta';
+const SAVE_KEY = 'dokudoku_v055_clean_save';
+const APP_VERSION = 'v0.5.5-beta';
 
 function getCarvedPattern(regIdx) {
   const shapes = [
@@ -122,6 +122,8 @@ class DokuApp {
     this.seenMossGuide = false;
     this.seenCompassGuide = false;
     this.seenBalloons = false;
+    this.hasSetNickname = false;
+    this.interactiveTutStep = 0; // 0: 꺼짐, 1: 주변 한 칸 X, 2: 가로·세로줄 X, 3: 첫 도토리 더블탭
 
     this.hints = 5;
     this.brooms = 3;
@@ -169,8 +171,10 @@ class DokuApp {
     this.resetIdleNudge();
     this.renderAll();
 
-    if (this.stageIdx === 0 && this.clearedIds.size === 0) {
-      this.openTutorial();
+    if (!this.hasSetNickname) {
+      this.openWelcomeNickname();
+    } else if (this.stageIdx === 0 && this.clearedIds.size === 0) {
+      this.startInteractiveTutorial();
     }
   }
 
@@ -207,6 +211,7 @@ class DokuApp {
       if (typeof d.seenMossGuide === 'boolean') this.seenMossGuide = d.seenMossGuide;
       if (typeof d.seenCompassGuide === 'boolean') this.seenCompassGuide = d.seenCompassGuide;
       if (typeof d.seenBalloons === 'boolean') this.seenBalloons = d.seenBalloons;
+      if (typeof d.hasSetNickname === 'boolean') this.hasSetNickname = d.hasSetNickname;
       if (typeof d.hints === 'number') this.hints = d.hints;
       if (typeof d.brooms === 'number') this.brooms = d.brooms;
       if (typeof d.goldAcorns === 'number') this.goldAcorns = d.goldAcorns;
@@ -241,6 +246,7 @@ class DokuApp {
           seenMossGuide: this.seenMossGuide,
           seenCompassGuide: this.seenCompassGuide,
           seenBalloons: this.seenBalloons,
+          hasSetNickname: this.hasSetNickname,
           hints: this.hints,
           brooms: this.brooms,
           goldAcorns: this.goldAcorns,
@@ -393,6 +399,12 @@ class DokuApp {
       guideTitle: document.getElementById('guideTitle'),
       guideBody: document.getElementById('guideBody'),
       btnGuideOk: document.getElementById('btnGuideOk'),
+
+      welcomeModal: document.getElementById('welcomeModal'),
+      welcomeTitle: document.getElementById('welcomeTitle'),
+      welcomeSub: document.getElementById('welcomeSub'),
+      welcomeNickInput: document.getElementById('welcomeNickInput'),
+      btnWelcomeStart: document.getElementById('btnWelcomeStart'),
 
       levelModal: document.getElementById('levelModal'),
       levelPickerTitle: document.getElementById('levelPickerTitle'),
@@ -647,7 +659,26 @@ class DokuApp {
     });
     this.el.btnGuideAgain.addEventListener('click', () => {
       this.el.settingsModal.classList.remove('open');
-      this.openTutorial();
+      if (this.stageIdx === 0 && !this.dailyModeKey) {
+        this.resetStage();
+        this.startInteractiveTutorial();
+      } else {
+        this.openTutorial();
+      }
+    });
+    this.el.btnWelcomeStart.addEventListener('click', async () => {
+      const val = (this.el.welcomeNickInput.value || '').trim();
+      if (val) {
+        await this.ranking.setNickname(val);
+      }
+      this.hasSetNickname = true;
+      this.saveProgress();
+      this.audio.playBoardReveal();
+      this.vibrate('place');
+      this.el.welcomeModal.classList.remove('open');
+      if (this.stageIdx === 0 && this.clearedIds.size === 0) {
+        this.startInteractiveTutorial();
+      }
     });
     this.el.btnCloseSettings.addEventListener('click', () => {
       this.audio.playButtonClick();
@@ -691,6 +722,7 @@ class DokuApp {
         } else {
           this.audio.playUnmark();
         }
+        this.advanceInteractiveTutorialIfReady();
         this.renderBoard();
         this.renderCoach();
       }
@@ -891,6 +923,85 @@ class DokuApp {
       this.renderBoard();
     } else if (act.type === 'place') {
       this.executePlaceAcorn(act.r, act.c);
+    }
+  }
+
+  openWelcomeNickname() {
+    this.el.welcomeTitle.textContent = this.t('welcomeTitle');
+    this.el.welcomeSub.textContent = this.t('welcomeSub');
+    this.el.welcomeNickInput.value = this.ranking.nickname;
+    this.el.btnWelcomeStart.textContent = this.t('welcomeBtn');
+    this.el.welcomeModal.classList.add('open');
+  }
+
+  startInteractiveTutorial() {
+    if (this.dailyModeKey || this.stageIdx !== 0) return;
+    this.interactiveTutStep = 1;
+    this.renderCoach();
+    this.renderBoard();
+  }
+
+  getInteractiveTutTargets() {
+    if (this.interactiveTutStep === 0 || this.dailyModeKey || this.stageIdx !== 0) return [];
+    const pz = this.getCurrentPuzzle();
+    if (!pz.starter) return [];
+    const [sr, sc] = pz.starter;
+    const n = this.engine.size;
+    if (this.interactiveTutStep === 1) {
+      // ① 도토리 주변 한 칸 이내(대각선 포함) 빈 칸
+      const list = [];
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (r === sr && c === sc) continue;
+          if (Math.abs(r - sr) <= 1 && Math.abs(c - sc) <= 1 && this.engine.grid[r][c] === 0) {
+            list.push([r, c]);
+          }
+        }
+      }
+      return list;
+    }
+    if (this.interactiveTutStep === 2) {
+      // ② 같은 가로줄·세로줄의 남은 빈 칸
+      const list = [];
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (r === sr && c === sc) continue;
+          if ((r === sr || c === sc) && this.engine.grid[r][c] === 0) {
+            list.push([r, c]);
+          }
+        }
+      }
+      return list;
+    }
+    if (this.interactiveTutStep === 3) {
+      // ③ 유일하게 남은 첫 정답 칸 (예: (1, 0))
+      const first = (pz.proofSteps && pz.proofSteps[0]) ? [pz.proofSteps[0][0], pz.proofSteps[0][1]] : null;
+      if (first && this.engine.grid[first[0]][first[1]] !== 2) {
+        return [first];
+      }
+    }
+    return [];
+  }
+
+  advanceInteractiveTutorialIfReady() {
+    if (this.interactiveTutStep === 0) return;
+    const targets = this.getInteractiveTutTargets();
+    if (targets.length === 0) {
+      if (this.interactiveTutStep === 1) {
+        this.interactiveTutStep = 2;
+        this.audio.playLineClear();
+        this.vibrate('place');
+      } else if (this.interactiveTutStep === 2) {
+        this.interactiveTutStep = 3;
+        this.audio.playLineClear();
+        this.vibrate('place');
+      } else if (this.interactiveTutStep === 3) {
+        this.interactiveTutStep = 0;
+        this.showToast(this.t('tutLiveDone'));
+        if (!this.seenBalloons) {
+          setTimeout(() => this.openBalloons(), 1400);
+        }
+      }
     }
   }
 
@@ -1423,6 +1534,21 @@ class DokuApp {
       this.el.coachBar.classList.remove('visible');
       return;
     }
+    if (this.interactiveTutStep === 1) {
+      this.el.coachBar.textContent = this.t('tutLive1');
+      this.el.coachBar.classList.add('visible');
+      return;
+    }
+    if (this.interactiveTutStep === 2) {
+      this.el.coachBar.textContent = this.t('tutLive2');
+      this.el.coachBar.classList.add('visible');
+      return;
+    }
+    if (this.interactiveTutStep === 3) {
+      this.el.coachBar.textContent = this.t('tutLive3');
+      this.el.coachBar.classList.add('visible');
+      return;
+    }
     const placed = this.engine.countPlaced();
     let xCount = 0;
     for (let r = 0; r < this.engine.size; r++) {
@@ -1491,6 +1617,9 @@ class DokuApp {
     }
 
     const COMPASS_ARROWS = { U: '↑', D: '↓', L: '←', R: '→' };
+    const tutTargets = this.getInteractiveTutTargets();
+    const tutKeySet = new Set(tutTargets.map(([tr, tc]) => `${tr},${tc}`));
+    const tutHandKey = tutTargets.length > 0 ? `${tutTargets[0][0]},${tutTargets[0][1]}` : '';
 
     for (let r = 0; r < n; r++) {
       for (let c = 0; c < n; c++) {
@@ -1536,6 +1665,7 @@ class DokuApp {
         if (blocked) tile.classList.add('knot-tile');
         if (mossed) tile.classList.add('moss-tile');
         if (isHint && state !== 2) tile.classList.add('hint-pulse');
+        if (tutKeySet.has(`${r},${c}`)) tile.classList.add('tut-glow');
         if (state === 2) tile.classList.add('has-acorn');
 
         if (twinAnchor.has(`${r},${c}`) && !mossed) {
@@ -1568,6 +1698,13 @@ class DokuApp {
           }
         }
 
+        if (tutHandKey === `${r},${c}`) {
+          tile.insertAdjacentHTML(
+            'beforeend',
+            `<span class="tut-hand ${this.interactiveTutStep === 3 ? 'double-tap' : ''}">👆</span>`
+          );
+        }
+
         tile.addEventListener('pointerdown', (e) => {
           e.preventDefault();
           this.onTileDown(r, c);
@@ -1586,6 +1723,7 @@ class DokuApp {
               } else {
                 this.audio.playUnmark();
               }
+              this.advanceInteractiveTutorialIfReady();
               this.renderBoard();
               this.renderCoach();
             }
@@ -1618,6 +1756,7 @@ class DokuApp {
           this.flashRowCol(r, c);
         }, 160);
       }
+      this.advanceInteractiveTutorialIfReady();
       this.renderRegionBar();
       this.renderCoach();
       this.renderBoard();
@@ -1836,6 +1975,7 @@ class DokuApp {
         } else {
           this.audio.playUnmark();
         }
+        this.advanceInteractiveTutorialIfReady();
         this.renderBoard();
         this.renderCoach();
       }
