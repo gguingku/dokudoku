@@ -14,7 +14,8 @@ import { WoodAudio } from './audio.js';
 import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 
-const SAVE_KEY = 'dokudoku_v10_beta_save';
+const SAVE_KEY = 'dokudoku_v054_clean_save';
+const APP_VERSION = 'v0.5.4-beta';
 
 function getCarvedPattern(regIdx) {
   const shapes = [

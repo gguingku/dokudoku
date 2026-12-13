@@ -1773,6 +1773,14 @@ html, body {
   border: 1px solid #D5C1A5;
 }
 
+.app-version-tag {
+  margin-top: 10px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #9A846B;
+  letter-spacing: 0.4px;
+}
+
 /* 실제 스마트폰 화면(19.5:9 / 20:9 등 긴 비율)에서도 트레이와 버튼·보드가 1px도 어긋나지 않도록 9:16 정밀 유지 */
 @media (max-width: 520px) {
   html, body {
