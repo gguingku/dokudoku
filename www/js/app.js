@@ -135,9 +135,13 @@ class DokuApp {
     this.selectedTray = 'birch';
     this.selectedToken = 'acorn';
     this.claimedRewards = new Set(['tray:birch', 'token:acorn']);
+    this.claimedSpeedFirst = new Set(); // 각 판 최단시간 1등 최초 보상 1회 지급 기록
     this.pendingReward = null;
     this.justLoaded = true;
     this.lastStreakBonus = false;
+    this.activeRankTab = 'global';
+    this.rankViewStageId = 1;
+    this.challengeTargetMs = null; // 판별 최단시간 도전 시 상단 1위 목표 시간(ms)
 
     this.audio = new WoodAudio();
     this.ranking = new CloudRanking();
@@ -216,6 +220,7 @@ class DokuApp {
       if (typeof d.selectedTray === 'string') this.selectedTray = d.selectedTray;
       if (typeof d.selectedToken === 'string') this.selectedToken = d.selectedToken;
       if (Array.isArray(d.claimedRewards)) this.claimedRewards = new Set(d.claimedRewards);
+      if (Array.isArray(d.claimedSpeedFirst)) this.claimedSpeedFirst = new Set(d.claimedSpeedFirst);
     } catch {
       // 기본값 사용
     }
@@ -249,6 +254,7 @@ class DokuApp {
           selectedTray: this.selectedTray,
           selectedToken: this.selectedToken,
           claimedRewards: Array.from(this.claimedRewards),
+          claimedSpeedFirst: Array.from(this.claimedSpeedFirst),
         })
       );
     } catch {
@@ -315,6 +321,7 @@ class DokuApp {
       btnNavLeague: document.getElementById('btnNavLeague'),
       btnLevelPicker: document.getElementById('btnLevelPicker'),
       stageTimer: document.getElementById('stageTimer'),
+      targetGoalPill: document.getElementById('targetGoalPill'),
       trayImg: document.getElementById('trayImg'),
       regionBar: document.getElementById('regionBar'),
       boardGrid: document.getElementById('boardGrid'),
@@ -721,9 +728,10 @@ class DokuApp {
     this.switchStage(nextIdx);
   }
 
-  switchStage(idx) {
+  switchStage(idx, targetMs = null) {
     this.dailyModeKey = null;
     this.stageIdx = idx;
+    this.challengeTargetMs = targetMs;
     this.saveProgress();
     this.resetStage();
 
@@ -989,8 +997,12 @@ class DokuApp {
     }
 
     this.el.metaTitle.textContent = this.t('dailyTitle');
+    const pct = Math.min(100, Math.round((doneThisMonth / 20) * 100));
     this.el.metaBody.innerHTML = `
-      <p class="meta-sub">${this.t('dailySub').replace('{month}', month + 1).replace('{reward}', reward).replace('{done}', doneThisMonth)}</p>
+      <div class="cal-progress-wrap">
+        <p class="meta-sub" style="margin-bottom:0">${this.t('dailySub').replace('{month}', month + 1).replace('{reward}', reward).replace('{done}', doneThisMonth)}</p>
+        <div class="cal-progress-bar"><div class="cal-progress-fill" style="width:${pct}%"></div></div>
+      </div>
       <div class="cal-grid">${cells}</div>
       <button type="button" class="btn-wood-primary full-w" id="btnPlayToday">${this.t('dailyPlayToday')}</button>
     `;
@@ -1090,19 +1102,62 @@ class DokuApp {
     this.el.metaModal.classList.add('open');
   }
 
-  // 3) 클라우드 실시간 랭킹 (전체 점수 랭킹 + 매판 최단 클리어 시간 랭킹 + 닉네임 변경)
+  // 3) 나무 리그 & 실시간 클라우드 랭킹 (1·2·3등 입체 시상대 + 판별 최단시간 자유 탐색 + 기록 깨러 도전하기 + 하단 내 순위 고정 바)
   openLeague() {
+    this.rankViewStageId = PUZZLES[this.stageIdx].id;
     this.renderRankingModal();
     this.el.metaModal.classList.add('open');
   }
 
+  buildPodiumHtml(rows, isTimeMode) {
+    if (!rows || rows.length === 0) return '';
+    const r1 = rows[0] || null;
+    const r2 = rows[1] || null;
+    const r3 = rows[2] || null;
+    const slot = (row, rank) => {
+      if (!row) {
+        return `<div class="podium-slot"><div class="podium-block podium-${rank}">-</div></div>`;
+      }
+      const val = isTimeMode ? formatTimeMs(row.best_time_ms) : `${Number(row.total_score).toLocaleString()}점`;
+      const crown = rank === 1 ? '👑' : rank === 2 ? '🥈' : '🥉';
+      return `
+        <div class="podium-slot">
+          <div class="podium-crown">${crown}</div>
+          <div class="podium-name">${row.nickname}</div>
+          <div class="podium-val">${val}</div>
+          <div class="podium-block podium-${rank}">${rank}</div>
+        </div>`;
+    };
+    return `<div class="podium-wrap">${slot(r2, 2)}${slot(r1, 1)}${slot(r3, 3)}</div>`;
+  }
+
   async renderRankingModal() {
-    const curStageId = PUZZLES[this.stageIdx].id;
+    const viewStageId = Math.max(1, Math.min(PUZZLES.length, this.rankViewStageId || PUZZLES[this.stageIdx].id));
+    const maxUnlocked = this.getMaxUnlockedId();
+    const canChallenge = viewStageId <= maxUnlocked;
+
     let curLeague = LEAGUES[0];
     for (const lg of LEAGUES) {
       if (this.weeklyStars >= lg.minStars) curLeague = lg;
     }
     const pips = Array.from({ length: 5 }, (_, i) => `<span class="streak-pip ${i < this.winStreak ? 'on' : ''}">${i < this.winStreak ? '🌰' : '·'}</span>`).join('');
+
+    const stageOptions = PUZZLES.map(
+      (pz) => `<option value="${pz.id}" ${pz.id === viewStageId ? 'selected' : ''}>Lv.${pz.id} (${pz.size}×${pz.size})${pz.id > maxUnlocked ? ' 🔒' : ''}</option>`
+    ).join('');
+
+    const stageNavHtml =
+      this.activeRankTab === 'stage'
+        ? `
+      <div class="stage-nav-bar">
+        <button type="button" class="stage-nav-btn" id="btnRankPrevStage">◀</button>
+        <select class="stage-nav-select" id="selRankStage">${stageOptions}</select>
+        <button type="button" class="stage-nav-btn" id="btnRankNextStage">▶</button>
+      </div>
+      <button type="button" class="btn-wood-primary challenge-stage-btn ${canChallenge ? '' : 'locked-btn'}" id="btnChallengeStage" ${canChallenge ? '' : 'disabled'}>
+        ${(canChallenge ? this.t('challengeStageBtn') : this.t('challengeLockedBtn')).replace('{n}', viewStageId)}
+      </button>`
+        : '';
 
     this.el.metaTitle.textContent = this.t('leagueTitle');
     this.el.metaBody.innerHTML = `
@@ -1112,10 +1167,13 @@ class DokuApp {
       </div>
       <div class="rank-tabs">
         <button type="button" class="rank-tab ${this.activeRankTab === 'global' ? 'active' : ''}" data-rtab="global">${this.t('rankGlobalTab')}</button>
-        <button type="button" class="rank-tab ${this.activeRankTab === 'stage' ? 'active' : ''}" data-rtab="stage">${this.t('rankStageTab').replace('{n}', curStageId)}</button>
+        <button type="button" class="rank-tab ${this.activeRankTab === 'stage' ? 'active' : ''}" data-rtab="stage">${this.t('rankStageTab')}</button>
       </div>
-      <div class="league-hero">${curLeague.badge} ${curLeague.name[this.lang]} · ${this.t('leagueStars').replace('{stars}', this.weeklyStars)}</div>
+      ${stageNavHtml}
+      <div id="podiumSlot"></div>
       <div class="league-list" id="cloudRankList"><div class="league-row"><span>${this.t('rankLoading')}</span></div></div>
+      <div class="my-rank-sticky" id="myRankSticky"><span>${this.t('myRankLabel')}</span><span>...</span></div>
+      <div class="league-hero">${curLeague.badge} ${curLeague.name[this.lang]} · ${this.t('leagueStars').replace('{stars}', this.weeklyStars)}</div>
       <div class="streak-box">
         <strong>🔥 ${this.t('streakTitle')} (${this.winStreak}/5)</strong>
         <p>${this.t('streakDesc')}</p>
@@ -1143,31 +1201,76 @@ class DokuApp {
       }
     });
 
+    let topTimeForChallenge = null;
+    if (this.activeRankTab === 'stage') {
+      document.getElementById('btnRankPrevStage').addEventListener('click', () => {
+        this.audio.playButtonClick();
+        this.rankViewStageId = Math.max(1, viewStageId - 1);
+        this.renderRankingModal();
+      });
+      document.getElementById('btnRankNextStage').addEventListener('click', () => {
+        this.audio.playButtonClick();
+        this.rankViewStageId = Math.min(PUZZLES.length, viewStageId + 1);
+        this.renderRankingModal();
+      });
+      document.getElementById('selRankStage').addEventListener('change', (e) => {
+        this.audio.playButtonClick();
+        this.rankViewStageId = Number(e.target.value);
+        this.renderRankingModal();
+      });
+      const btnCh = document.getElementById('btnChallengeStage');
+      if (btnCh && canChallenge) {
+        btnCh.addEventListener('click', () => {
+          this.audio.playButtonClick();
+          this.el.metaModal.classList.remove('open');
+          this.switchStage(viewStageId - 1, topTimeForChallenge);
+        });
+      }
+    }
+
     const listEl = document.getElementById('cloudRankList');
+    const podiumEl = document.getElementById('podiumSlot');
+    const myStickyEl = document.getElementById('myRankSticky');
+
     if (this.activeRankTab === 'global') {
-      const rows = await this.ranking.fetchGlobalTop(20);
+      const rows = await this.ranking.fetchGlobalTop(30);
       if (!listEl) return;
       if (rows === null) {
         listEl.innerHTML = `<div class="league-row"><span>${this.t('rankOffline')}</span></div>`;
+        myStickyEl.innerHTML = `<span>${this.t('myRankLabel')}</span><span>-</span>`;
       } else if (rows.length === 0) {
         listEl.innerHTML = `<div class="league-row"><span>${this.t('rankEmpty')}</span></div>`;
+        myStickyEl.innerHTML = `<span>${this.t('myRankLabel')}</span><span>${this.t('myUnranked')}</span>`;
       } else {
+        podiumEl.innerHTML = this.buildPodiumHtml(rows, false);
         listEl.innerHTML = rows
           .map((row, idx) => {
             const isMe = row.player_id === this.ranking.playerId;
             const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
-            return `<div class="league-row ${isMe ? 'me' : ''}"><span>${medal} ${row.nickname} (Lv.${row.max_stage})</span><strong>${Number(row.total_score).toLocaleString()}점</strong></div>`;
+            const crownBadge = row.crowns > 0 ? `<span class="crown-pill">👑 ${row.crowns}</span>` : '';
+            return `<div class="league-row ${isMe ? 'me' : ''}"><span>${medal} ${row.nickname}${crownBadge}</span><strong>${Number(row.total_score).toLocaleString()}점</strong></div>`;
           })
           .join('');
+        const myIdx = rows.findIndex((r) => r.player_id === this.ranking.playerId);
+        if (myIdx >= 0) {
+          const me = rows[myIdx];
+          myStickyEl.innerHTML = `<span>${this.t('myRankLabel')} #${myIdx + 1} · ${me.nickname}${me.crowns > 0 ? ` 👑${me.crowns}` : ''}</span><span>${Number(me.total_score).toLocaleString()}점</span>`;
+        } else {
+          myStickyEl.innerHTML = `<span>${this.t('myRankLabel')} (${this.ranking.nickname})</span><span>${this.t('myUnranked')}</span>`;
+        }
       }
     } else {
-      const rows = await this.ranking.fetchStageTimeTop(curStageId, 15);
+      const rows = await this.ranking.fetchStageTimeTop(viewStageId, 20);
       if (!listEl) return;
       if (rows === null) {
         listEl.innerHTML = `<div class="league-row"><span>${this.t('rankOffline')}</span></div>`;
+        myStickyEl.innerHTML = `<span>Lv.${viewStageId} ${this.t('myRankLabel')}</span><span>-</span>`;
       } else if (rows.length === 0) {
         listEl.innerHTML = `<div class="league-row"><span>${this.t('rankEmpty')}</span></div>`;
+        myStickyEl.innerHTML = `<span>Lv.${viewStageId} ${this.t('myRankLabel')}</span><span>${this.t('myUnranked')}</span>`;
       } else {
+        topTimeForChallenge = rows[0].best_time_ms;
+        podiumEl.innerHTML = this.buildPodiumHtml(rows, true);
         listEl.innerHTML = rows
           .map((row, idx) => {
             const isMe = row.player_id === this.ranking.playerId;
@@ -1175,6 +1278,12 @@ class DokuApp {
             return `<div class="league-row ${isMe ? 'me' : ''}"><span>${medal} ${row.nickname}</span><strong>⏱️ ${formatTimeMs(row.best_time_ms)}</strong></div>`;
           })
           .join('');
+        const myIdx = rows.findIndex((r) => r.player_id === this.ranking.playerId);
+        if (myIdx >= 0) {
+          myStickyEl.innerHTML = `<span>Lv.${viewStageId} #${myIdx + 1} · ${rows[myIdx].nickname}</span><span>⏱️ ${formatTimeMs(rows[myIdx].best_time_ms)}</span>`;
+        } else {
+          myStickyEl.innerHTML = `<span>Lv.${viewStageId} ${this.t('myRankLabel')}</span><span>${this.t('myUnranked')}</span>`;
+        }
       }
     }
   }
@@ -1255,6 +1364,15 @@ class DokuApp {
     this.el.btnLevelPicker.textContent = this.dailyModeKey
       ? this.t('dailyTag').replace('{date}', this.dailyModeKey.slice(5))
       : `${diffPrefix}${this.t('levelLabel').replace('{n}', pz.id)} ▾`;
+
+    if (this.el.targetGoalPill) {
+      if (!this.dailyModeKey && this.challengeTargetMs) {
+        this.el.targetGoalPill.textContent = this.t('targetGoalLabel').replace('{time}', formatTimeMs(this.challengeTargetMs));
+        this.el.targetGoalPill.style.display = 'inline-block';
+      } else {
+        this.el.targetGoalPill.style.display = 'none';
+      }
+    }
 
     this.renderModeState();
     this.renderItemBadges();
@@ -1648,14 +1766,28 @@ class DokuApp {
     const stageScore = Math.max(300, this.engine.score + speedBonus + (this.engine.mistakes === 0 ? 400 : 0));
     this.lastClearScore = stageScore;
 
-    // Supabase 실시간 클라우드 랭킹에 전체 점수 + 매판 최단 시간 자동 기록!
-    this.ranking.submitStageClear({
-      stageId: this.dailyModeKey ? 0 : PUZZLES[this.stageIdx].id,
-      timeMs: this.stageElapsedMs,
-      scoreAdd: stageScore,
-      starsAdd: earnedStars,
-      mistakes: this.engine.mistakes,
-    });
+    // Supabase 실시간 클라우드 랭킹에 전체 점수 + 매판 최단 시간 자동 기록 & 최초 1등 보상(평생 1회!) 체크
+    const clearStageId = this.dailyModeKey ? 0 : PUZZLES[this.stageIdx].id;
+    this.ranking
+      .submitStageClear({
+        stageId: clearStageId,
+        timeMs: this.stageElapsedMs,
+        scoreAdd: stageScore,
+        starsAdd: earnedStars,
+        mistakes: this.engine.mistakes,
+      })
+      .then(async (ok) => {
+        if (ok && clearStageId > 0 && !this.claimedSpeedFirst.has(clearStageId)) {
+          const top = await this.ranking.fetchStageTimeTop(clearStageId, 1);
+          if (top && top.length > 0 && top[0].player_id === this.ranking.playerId) {
+            this.claimedSpeedFirst.add(clearStageId);
+            this.hints += 1;
+            this.saveProgress();
+            this.renderItemBadges();
+            this.showToast(this.t('speedFirstReward').replace('{n}', clearStageId));
+          }
+        }
+      });
 
     this.saveProgress();
     this.renderItemBadges();

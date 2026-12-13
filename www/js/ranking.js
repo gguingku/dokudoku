@@ -1,4 +1,4 @@
-// 도쿠도쿠(DokuDoku) v0.5 — Supabase 실시간 클라우드 랭킹 클라이언트 (전체 점수 + 매판 최단 시간)
+// 도쿠도쿠(DokuDoku) v0.5.2 — Supabase 실시간 클라우드 랭킹 클라이언트 (어뷰징 방지 + 왕관 집계 + 판별 최단시간)
 
 const SUPABASE_URL = 'https://waxrgjgmodphcxcswqam.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_IkWI3xp8Xmkiiorwh_PVxA_QE03a_iY';
@@ -35,7 +35,7 @@ export class CloudRanking {
     if (!nick) {
       const num = Math.floor(100 + Math.random() * 900);
       const isKo = (navigator.language || 'ko').toLowerCase().startsWith('ko');
-      nick = isKo ? `원목장인${num}` : `WoodCrafter${num}`;
+      nick = isKo ? `도쿠장인${num}` : `DokuMaster${num}`;
       localStorage.setItem('dokudoku_nickname', nick);
     }
     return nick;
@@ -79,18 +79,28 @@ export class CloudRanking {
     }
   }
 
-  async fetchGlobalTop(limit = 20) {
+  async fetchGlobalTop(limit = 30) {
     try {
+      // 먼저 왕관 집계 포함 RPC 호출, 아직 SQL 업그레이드 전이면 기존 테이블 폴백!
+      const rpcRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_global_leaderboard`, {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({ p_limit: limit }),
+      });
+      if (rpcRes.ok) {
+        return await rpcRes.json();
+      }
       const url = `${SUPABASE_URL}/rest/v1/player_scores?select=player_id,nickname,total_score,weekly_stars,max_stage&order=total_score.desc,updated_at.asc&limit=${limit}`;
       const res = await fetch(url, { headers: HEADERS });
       if (!res.ok) return null;
-      return await res.json();
+      const rows = await res.json();
+      return rows.map((r) => ({ ...r, crowns: 0 }));
     } catch {
       return null;
     }
   }
 
-  async fetchStageTimeTop(stageId, limit = 15) {
+  async fetchStageTimeTop(stageId, limit = 20) {
     try {
       const url = `${SUPABASE_URL}/rest/v1/stage_records?select=player_id,nickname,best_time_ms,mistakes&stage_id=eq.${stageId}&order=best_time_ms.asc,updated_at.asc&limit=${limit}`;
       const res = await fetch(url, { headers: HEADERS });

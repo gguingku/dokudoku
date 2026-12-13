@@ -86,6 +86,18 @@ html, body {
   box-shadow: 0 2px 6px rgba(74, 57, 40, 0.12);
 }
 
+.target-goal-pill {
+  background: linear-gradient(135deg, #D97A54 0%, #B85232 100%);
+  color: #FFFDF9;
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid #F6D8A8;
+  box-shadow: 0 2px 6px rgba(184, 82, 50, 0.3);
+}
+
 .top-icon-group {
   display: flex;
   align-items: center;
@@ -212,9 +224,208 @@ html, body {
 }
 
 .meta-modal-card {
-  max-width: 332px;
-  max-height: 80vh;
+  max-width: 344px;
+  max-height: 84vh;
   overflow-y: auto;
+  padding: 18px 16px 16px;
+  background: linear-gradient(180deg, #FFFBF2 0%, #F4E9D7 100%);
+  border: 2.5px solid #C9AE8B;
+  box-shadow:
+    0 22px 48px rgba(32, 20, 10, 0.5),
+    inset 0 2px 0 rgba(255, 255, 255, 0.85);
+}
+
+.meta-modal-card h2 {
+  background: linear-gradient(135deg, #5A402A 0%, #3E2A1A 100%);
+  color: #FCEFD8;
+  font-size: 14.5px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 10px rgba(58, 38, 22, 0.22);
+  letter-spacing: 0.2px;
+}
+
+/* 달력 월간 보상 게이지 바 */
+.cal-progress-wrap {
+  background: #EFE3CE;
+  border: 1px solid #D8C1A0;
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+
+.cal-progress-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #DECBB0;
+  overflow: hidden;
+  margin-top: 5px;
+}
+
+.cal-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8FA386 0%, #D49A52 100%);
+  transition: width 0.35s ease;
+}
+
+/* 상용급 1·2·3등 입체 금·은·동 시상대 포디움 */
+.podium-wrap {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px 0 12px;
+  padding: 10px 6px 0;
+  background: radial-gradient(circle at 50% 20%, rgba(246, 214, 140, 0.32) 0%, rgba(246, 214, 140, 0) 70%);
+  border-radius: 16px;
+}
+
+.podium-slot {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.podium-crown {
+  font-size: 17px;
+  line-height: 1;
+  margin-bottom: 2px;
+}
+
+.podium-name {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #4A3928;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.podium-val {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #7A5C3E;
+  margin-bottom: 4px;
+}
+
+.podium-block {
+  width: 100%;
+  border-radius: 10px 10px 4px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  color: #FFFDF9;
+  text-shadow: 0 1px 2px rgba(58, 38, 22, 0.35);
+  box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.45), 0 3px 6px rgba(58, 38, 22, 0.22);
+}
+
+.podium-1 {
+  height: 54px;
+  background: linear-gradient(180deg, #F2C96B 0%, #C88C2E 100%);
+  border: 1.5px solid #FFE39E;
+  font-size: 16px;
+}
+
+.podium-2 {
+  height: 40px;
+  background: linear-gradient(180deg, #CBD4DC 0%, #8E9AA6 100%);
+  border: 1.5px solid #E8EFF5;
+  font-size: 14px;
+}
+
+.podium-3 {
+  height: 32px;
+  background: linear-gradient(180deg, #D9A077 0%, #A6653E 100%);
+  border: 1.5px solid #F2C7A7;
+  font-size: 13px;
+}
+
+/* 판별 최단시간 스테이지 선택기 */
+.stage-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+  background: #EFE3CE;
+  border: 1px solid #D5BE9C;
+  border-radius: 12px;
+  padding: 5px 8px;
+}
+
+.stage-nav-btn {
+  border: none;
+  background: #5A402A;
+  color: #FFFDF9;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.stage-nav-select {
+  flex: 1;
+  border: 1px solid #C9AE8B;
+  background: #FFFDF9;
+  color: #4A3928;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 8px;
+  padding: 5px 8px;
+  text-align: center;
+}
+
+.crown-pill {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #F6E2B3;
+  border: 1px solid #D4A14C;
+  color: #6B4414;
+  font-size: 9.5px;
+  font-weight: 800;
+}
+
+/* 랭킹 하단 내 순위 고정 바 */
+.my-rank-sticky {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(135deg, #5C412A 0%, #3E2A1A 100%);
+  color: #FFF6E4;
+  border: 1.5px solid #E2B86B;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  margin: 8px 0;
+  box-shadow: 0 4px 12px rgba(45, 28, 12, 0.32);
+}
+
+.challenge-stage-btn {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.challenge-stage-btn.locked-btn {
+  background: #CFC3B1;
+  color: #6E5D4B;
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
 .meta-sub {

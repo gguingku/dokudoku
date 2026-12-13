@@ -1,6 +1,9 @@
 -- =========================================================================
--- 도쿠도쿠 (DokuDoku) 클라우드 실시간 랭킹 테이블 & 보안 함수 설정
--- 사용법: Supabase 대시보드 > 왼쪽 [SQL Editor] > [+ New query] > 전체 붙여넣기 > [Run]
+-- 도쿠도쿠 (DokuDoku) v0.5.2 클라우드 실시간 랭킹 테이블 & 보안 함수 설정
+-- [업그레이드]
+-- 1) 반복 클리어 점수 조작(어뷰징) 원천 차단: 단계별 '최고 점수 차액'만 누적
+-- 2) 전체 랭킹에 각 플레이어의 '최단시간 1등 왕관 개수(👑)' 자동 집계
+-- 사용법: Supabase SQL Editor > 전체 복사 붙여넣기 > [Run] 클릭
 -- =========================================================================
 
 -- 1. 전체 점수 랭킹 테이블
@@ -16,21 +19,25 @@ create table if not exists public.player_scores (
 create index if not exists idx_player_scores_rank
   on public.player_scores (total_score desc, updated_at asc);
 
--- 2. 매판(1~200단계) 최단 클리어 시간 랭킹 테이블
+-- 2. 매판(1~200단계) 최단 클리어 시간 & 단계별 최고 점수 테이블
 create table if not exists public.stage_records (
   stage_id integer not null check (stage_id between 1 and 200),
   player_id text not null,
   nickname text not null check (char_length(trim(nickname)) between 1 and 20),
   best_time_ms integer not null check (best_time_ms >= 500 and best_time_ms <= 3600000),
+  best_score integer not null default 0 check (best_score >= 0 and best_score <= 25000),
   mistakes integer not null default 0 check (mistakes between 0 and 3),
   updated_at timestamptz not null default now(),
   primary key (stage_id, player_id)
 );
 
+-- 기존 테이블에 best_score 컬럼이 없다면 안전하게 추가
+alter table public.stage_records add column if not exists best_score integer not null default 0;
+
 create index if not exists idx_stage_records_rank
   on public.stage_records (stage_id asc, best_time_ms asc, updated_at asc);
 
--- 3. RLS(행 수준 보안) 활성화: 읽기는 전 세계 공개, 쓰기는 검증된 RPC 함수만 허용
+-- 3. RLS(행 수준 보안) 활성화
 alter table public.player_scores enable row level security;
 alter table public.stage_records enable row level security;
 
@@ -44,7 +51,7 @@ create policy "public_read_stage_records"
   on public.stage_records for select
   using (true);
 
--- 4. 스테이지 클리어 기록 저장 함수 (점수 누적 + 스테이지 최단 시간 갱신)
+-- 4. 스테이지 클리어 기록 저장 함수 (반복 클리어 점수 조작 방지: 최고 점수 차액만 누적!)
 create or replace function public.submit_stage_clear(
   p_player_id text,
   p_nickname text,
@@ -65,33 +72,91 @@ declare
   v_stars integer := greatest(0, least(coalesce(p_stars_add, 0), 10));
   v_time integer := greatest(500, least(coalesce(p_time_ms, 60000), 3600000));
   v_err integer := greatest(0, least(coalesce(p_mistakes, 0), 3));
+  v_prev_score integer := 0;
+  v_delta_score integer := 0;
+  v_delta_stars integer := 0;
 begin
   if p_player_id is null or char_length(trim(p_player_id)) < 4 then
     return;
   end if;
 
-  insert into public.player_scores (player_id, nickname, total_score, weekly_stars, max_stage, updated_at)
-  values (p_player_id, v_nick, v_score, v_stars, greatest(0, least(p_stage_id, 200)), now())
-  on conflict (player_id) do update set
-    nickname = excluded.nickname,
-    total_score = public.player_scores.total_score + v_score,
-    weekly_stars = public.player_scores.weekly_stars + v_stars,
-    max_stage = greatest(public.player_scores.max_stage, excluded.max_stage),
-    updated_at = now();
-
   if p_stage_id between 1 and 200 then
-    insert into public.stage_records (stage_id, player_id, nickname, best_time_ms, mistakes, updated_at)
-    values (p_stage_id, p_player_id, v_nick, v_time, v_err, now())
+    select coalesce(best_score, 0) into v_prev_score
+    from public.stage_records
+    where stage_id = p_stage_id and player_id = p_player_id;
+
+    if not found then
+      v_delta_score := v_score;
+      v_delta_stars := v_stars;
+    else
+      -- 이미 깬 판은 이전 최고 점수보다 더 높게 깼을 때 그 차액만 추가 (반복 조작 100% 차단!)
+      v_delta_score := greatest(0, v_score - v_prev_score);
+      v_delta_stars := 0;
+    end if;
+
+    insert into public.stage_records (stage_id, player_id, nickname, best_time_ms, best_score, mistakes, updated_at)
+    values (p_stage_id, p_player_id, v_nick, v_time, v_score, v_err, now())
     on conflict (stage_id, player_id) do update set
       nickname = excluded.nickname,
       best_time_ms = least(public.stage_records.best_time_ms, excluded.best_time_ms),
+      best_score = greatest(public.stage_records.best_score, excluded.best_score),
       mistakes = case when excluded.best_time_ms < public.stage_records.best_time_ms then excluded.mistakes else public.stage_records.mistakes end,
       updated_at = now();
+  else
+    -- 데일리 달력 챌린지
+    v_delta_score := least(v_score, 2000);
+    v_delta_stars := v_stars;
   end if;
+
+  insert into public.player_scores (player_id, nickname, total_score, weekly_stars, max_stage, updated_at)
+  values (p_player_id, v_nick, v_delta_score, v_delta_stars, greatest(0, least(p_stage_id, 200)), now())
+  on conflict (player_id) do update set
+    nickname = excluded.nickname,
+    total_score = public.player_scores.total_score + v_delta_score,
+    weekly_stars = public.player_scores.weekly_stars + v_delta_stars,
+    max_stage = greatest(public.player_scores.max_stage, excluded.max_stage),
+    updated_at = now();
 end;
 $$;
 
--- 5. 닉네임 변경 함수
+-- 5. 전체 점수 랭킹 + 각 플레이어의 최단시간 1등 왕관 개수(👑) 조회 함수
+create or replace function public.get_global_leaderboard(p_limit integer default 30)
+returns table (
+  player_id text,
+  nickname text,
+  total_score bigint,
+  weekly_stars integer,
+  max_stage integer,
+  crowns integer
+)
+language sql
+security definer
+set search_path = public
+as $$
+  with stage_winners as (
+    select distinct on (sr.stage_id) sr.stage_id, sr.player_id
+    from public.stage_records sr
+    order by sr.stage_id asc, sr.best_time_ms asc, sr.updated_at asc
+  ),
+  crown_counts as (
+    select sw.player_id, count(*)::integer as cnt
+    from stage_winners sw
+    group by sw.player_id
+  )
+  select
+    ps.player_id,
+    ps.nickname,
+    ps.total_score,
+    ps.weekly_stars,
+    ps.max_stage,
+    coalesce(cc.cnt, 0) as crowns
+  from public.player_scores ps
+  left join crown_counts cc on cc.player_id = ps.player_id
+  order by ps.total_score desc, ps.updated_at asc
+  limit greatest(1, least(coalesce(p_limit, 30), 100));
+$$;
+
+-- 6. 닉네임 변경 함수
 create or replace function public.update_player_nickname(
   p_player_id text,
   p_nickname text
@@ -116,4 +181,5 @@ grant usage on schema public to anon, authenticated;
 grant select on public.player_scores to anon, authenticated;
 grant select on public.stage_records to anon, authenticated;
 grant execute on function public.submit_stage_clear(text, text, integer, integer, integer, integer, integer) to anon, authenticated;
+grant execute on function public.get_global_leaderboard(integer) to anon, authenticated;
 grant execute on function public.update_player_nickname(text, text) to anon, authenticated;
