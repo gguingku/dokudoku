@@ -12,6 +12,7 @@ import {
 } from './puzzles.js';
 import { WoodAudio } from './audio.js';
 import { DokuEngine } from './engine.js';
+import { CloudRanking, formatTimeMs } from './ranking.js';
 
 const SAVE_KEY = 'dokudoku_v10_beta_save';
 
@@ -54,7 +55,32 @@ function buildCarvedXSvg(carveColor) {
   </svg>`;
 }
 
-function buildAcornSilhouette(fillColor, edgeColor) {
+// 장착한 나무 소품 말(도토리·숲속 버섯·가을 단풍·나무 솔방울)에 맞춰 상단 현황바 실루엣도 함께 변경!
+function buildTokenSilhouette(tokenId, fillColor, edgeColor) {
+  if (tokenId === 'mushroom') {
+    return `
+    <svg class="acorn-sil" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M5 17c0-6.5 5-11 11-11s11 4.5 11 11c0 1.4-1 2.2-2.5 2.2h-17C6 19.2 5 18.4 5 17z" fill="${edgeColor}"/>
+      <circle cx="12" cy="12" r="1.7" fill="${fillColor}" opacity="0.85"/>
+      <circle cx="20" cy="11.5" r="1.5" fill="${fillColor}" opacity="0.85"/>
+      <circle cx="16.5" cy="15.2" r="1.6" fill="${fillColor}" opacity="0.85"/>
+      <path d="M12.2 19.2h7.6l1 6.8c.2 1.4-.9 2.5-2.3 2.5h-5c-1.4 0-2.5-1.1-2.3-2.5l1-6.8z" fill="${fillColor}" stroke="${edgeColor}" stroke-width="1.2"/>
+    </svg>`;
+  }
+  if (tokenId === 'maple') {
+    return `
+    <svg class="acorn-sil" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M16 4l2.8 6.2 6.2-1.8-2.4 5.6 5.2 2.6-5.8 3.2 1.2 4.2-5.8-1.4V28h-2.8v-5.4L8.8 24l1.2-4.2-5.8-3.2 5.2-2.6-2.4-5.6 6.2 1.8L16 4z" fill="${fillColor}" stroke="${edgeColor}" stroke-width="1.4" stroke-linejoin="round"/>
+    </svg>`;
+  }
+  if (tokenId === 'pinecone') {
+    return `
+    <svg class="acorn-sil" viewBox="0 0 32 32" aria-hidden="true">
+      <ellipse cx="16" cy="17" rx="9" ry="11" fill="${fillColor}" stroke="${edgeColor}" stroke-width="1.5"/>
+      <path d="M10 13l6 4 6-4M9 18l7 4 7-4M11 23l5 3 5-3" fill="none" stroke="${edgeColor}" stroke-width="1.3" stroke-linecap="round"/>
+      <rect x="14.5" y="4.5" width="3" height="3" rx="1" fill="${edgeColor}"/>
+    </svg>`;
+  }
   return `
   <svg class="acorn-sil" viewBox="0 0 32 32" aria-hidden="true">
     <path d="M16 4c1 0 1.8.8 1.8 1.8V7c4.5.4 8 3 8 6.5 0 1-.8 1.5-1.8 1.5H8c-1 0-1.8-.5-1.8-1.5 0-3.5 3.5-6.1 8-6.5V5.8C14.2 4.8 15 4 16 4z" fill="${edgeColor}"/>
@@ -114,6 +140,13 @@ class DokuApp {
     this.lastStreakBonus = false;
 
     this.audio = new WoodAudio();
+    this.ranking = new CloudRanking();
+    this.stageStartTime = Date.now();
+    this.stageElapsedMs = 0;
+    this.timerInterval = null;
+    this.idleNudgeTimer = null;
+    this.activeHintAction = null;
+    this.activeRankTab = 'global';
     this.loadProgress();
     this.engine = new DokuEngine(this.getCurrentPuzzle());
 
@@ -127,6 +160,8 @@ class DokuApp {
 
     this.bindEls();
     this.bindEvents();
+    this.startStageTimer();
+    this.resetIdleNudge();
     this.renderAll();
 
     if (this.stageIdx === 0 && this.clearedIds.size === 0) {
@@ -279,12 +314,17 @@ class DokuApp {
       btnNavAtelier: document.getElementById('btnNavAtelier'),
       btnNavLeague: document.getElementById('btnNavLeague'),
       btnLevelPicker: document.getElementById('btnLevelPicker'),
+      stageTimer: document.getElementById('stageTimer'),
       trayImg: document.getElementById('trayImg'),
       regionBar: document.getElementById('regionBar'),
       boardGrid: document.getElementById('boardGrid'),
       fxLayer: document.getElementById('fxLayer'),
       confettiLayer: document.getElementById('confettiLayer'),
       comboBanner: document.getElementById('comboBanner'),
+      hintSpotlight: document.getElementById('hintSpotlight'),
+      hintBubble: document.getElementById('hintBubble'),
+      btnHintApply: document.getElementById('btnHintApply'),
+      btnHintCancel: document.getElementById('btnHintCancel'),
       beads: [
         document.getElementById('woodBead0'),
         document.getElementById('woodBead1'),
@@ -417,36 +457,46 @@ class DokuApp {
 
     this.el.btnHint.addEventListener('click', () => {
       if (this.engine.cleared || this.engine.gameOver) return;
+      this.resetIdleNudge();
       if (this.hints <= 0) {
-        this.audio.playWoodError();
-        this.showToast(this.t('noHints'), true);
+        this.audio.playButtonClick();
+        if (window.confirm(this.t('adRefillHint'))) {
+          this.requestRewardedAd('refill_hint', () => {
+            this.hints += 2;
+            this.saveProgress();
+            this.renderItemBadges();
+            this.audio.playClear();
+            this.showToast(this.t('adRefillDone'));
+          });
+        }
         return;
       }
-      const hint = this.engine.getLogicalHint();
-      if (hint) {
-        this.hints -= 1;
-        this.saveProgress();
-        this.hintCell = [hint.r, hint.c];
-        this.audio.playHint();
-        this.renderItemBadges();
-        this.renderBoard();
-        const colorName = WOOD_PALETTE[hint.region % WOOD_PALETTE.length].name[this.lang];
-        const msg =
-          hint.reason === 'single_row'
-            ? this.t('hintRow')
-            : hint.reason === 'single_col'
-              ? this.t('hintCol')
-              : this.t('hintRegion').replace('{color}', colorName);
-        this.showToast(msg);
-      }
+      this.openSpotlightHint();
     });
 
-    // 원목 빗자루 아이템 (자동 × 정리)
+    this.el.btnHintApply.addEventListener('click', () => {
+      this.applySpotlightHint();
+    });
+    this.el.btnHintCancel.addEventListener('click', () => {
+      this.audio.playButtonClick();
+      this.closeSpotlightHint();
+    });
+
+    // 원목 빗자루 아이템 (자동 × 정리 · 0개면 보상형 광고로 무료 충전)
     this.el.btnBroom.addEventListener('click', () => {
       if (this.engine.cleared || this.engine.gameOver) return;
+      this.resetIdleNudge();
       if (this.brooms <= 0) {
-        this.audio.playWoodError();
-        this.showToast(this.t('noBroom'), true);
+        this.audio.playButtonClick();
+        if (window.confirm(this.t('adRefillBroom'))) {
+          this.requestRewardedAd('refill_broom', () => {
+            this.brooms += 1;
+            this.saveProgress();
+            this.renderItemBadges();
+            this.audio.playClear();
+            this.showToast(this.t('adRefillDone'));
+          });
+        }
         return;
       }
       const cnt = this.engine.applyBroom();
@@ -458,18 +508,28 @@ class DokuApp {
       this.brooms -= 1;
       this.saveProgress();
       this.audio.playLineClear();
+      this.vibrate('place');
       this.renderItemBadges();
       this.renderBoard();
       this.renderCoach();
       this.showToast(this.t('broomUsed').replace('{n}', cnt));
     });
 
-    // 황금 도토리 아이템 (확실한 정답 1개 바로 배치)
+    // 황금 도토리 아이템 (확실한 정답 1개 바로 배치 · 0개면 보상형 광고로 무료 충전)
     this.el.btnGold.addEventListener('click', () => {
       if (this.engine.cleared || this.engine.gameOver) return;
+      this.resetIdleNudge();
       if (this.goldAcorns <= 0) {
-        this.audio.playWoodError();
-        this.showToast(this.t('noGold'), true);
+        this.audio.playButtonClick();
+        if (window.confirm(this.t('adRefillGold'))) {
+          this.requestRewardedAd('refill_gold', () => {
+            this.goldAcorns += 1;
+            this.saveProgress();
+            this.renderItemBadges();
+            this.audio.playClear();
+            this.showToast(this.t('adRefillDone'));
+          });
+        }
         return;
       }
       const hint = this.engine.getLogicalHint();
@@ -499,8 +559,8 @@ class DokuApp {
         this.saveProgress();
       }
       this.audio.playButtonClick();
-      // 5단계 이후 4판마다 빈도 제한 전면 시험광고 호출 (안드로이드 네이티브)
-      if (stageId > 5 && stageId % 4 === 0 && window.AndroidAds && window.AndroidAds.showInterstitial) {
+      // 전면 광고 완화: 처음 10판까지 광고 없음 -> 11단계 이후 7판마다 1번 (17, 24, 31, 38...)
+      if (stageId > 10 && (stageId - 10) % 7 === 0 && window.AndroidAds && window.AndroidAds.showInterstitial) {
         window.AndroidAds.showInterstitial();
       }
       this.goAfterClear();
@@ -703,11 +763,126 @@ class DokuApp {
 
   resetStage() {
     this.hintCell = null;
+    this.closeSpotlightHint();
     this.justLoaded = true;
     this.lastStreakBonus = false;
     this.engine.load(this.getCurrentPuzzle());
+    this.startStageTimer();
+    this.resetIdleNudge();
     this.audio.playBoardReveal();
     this.renderAll();
+  }
+
+  startStageTimer() {
+    clearInterval(this.timerInterval);
+    this.stageStartTime = Date.now();
+    this.stageElapsedMs = 0;
+    const tick = () => {
+      if (!this.engine || this.engine.cleared || this.engine.gameOver) return;
+      this.stageElapsedMs = Date.now() - this.stageStartTime;
+      const totalSec = Math.floor(this.stageElapsedMs / 1000);
+      const m = Math.floor(totalSec / 60);
+      const s = String(totalSec % 60).padStart(2, '0');
+      if (this.el && this.el.stageTimer) {
+        this.el.stageTimer.textContent = `${m}:${s}`;
+      }
+    };
+    tick();
+    this.timerInterval = setInterval(tick, 500);
+  }
+
+  resetIdleNudge() {
+    clearTimeout(this.idleNudgeTimer);
+    if (this.el && this.el.btnHint) {
+      this.el.btnHint.classList.remove('nudge-bounce');
+    }
+    this.idleNudgeTimer = setTimeout(() => {
+      if (this.engine && !this.engine.cleared && !this.engine.gameOver && this.el && this.el.btnHint) {
+        this.el.btnHint.classList.add('nudge-bounce');
+      }
+    }, 15000);
+  }
+
+  openSpotlightHint() {
+    // 1) 먼저 사용자가 정답 칸에 실수로 ×를 쳐둔 곳이 있는지 검사 (13-1 영상 핵심 기능!)
+    let wrongX = null;
+    for (const key of this.engine.solutionSet) {
+      const [sr, sc] = key.split(',').map(Number);
+      if (this.engine.grid[sr][sc] === 1) {
+        wrongX = { r: sr, c: sc };
+        break;
+      }
+    }
+
+    if (wrongX) {
+      this.hints -= 1;
+      this.saveProgress();
+      this.renderItemBadges();
+      this.activeHintAction = { type: 'clear_x', r: wrongX.r, c: wrongX.c };
+      this.hintCell = [wrongX.r, wrongX.c];
+      this.audio.playHint();
+      this.renderBoard();
+      this.highlightSpotTile(wrongX.r, wrongX.c);
+      this.el.hintBubble.textContent = this.t('hintWrongX');
+      this.el.btnHintApply.textContent = this.t('hintApply');
+      this.el.btnHintCancel.textContent = this.t('close');
+      this.el.hintSpotlight.classList.add('open');
+      return;
+    }
+
+    const hint = this.engine.getLogicalHint();
+    if (!hint) return;
+    this.hints -= 1;
+    this.saveProgress();
+    this.renderItemBadges();
+    this.activeHintAction = { type: 'place', r: hint.r, c: hint.c };
+    this.hintCell = [hint.r, hint.c];
+    this.audio.playHint();
+    this.renderBoard();
+    this.highlightSpotTile(hint.r, hint.c);
+    const colorName = WOOD_PALETTE[hint.region % WOOD_PALETTE.length].name[this.lang];
+    const msg =
+      hint.reason === 'single_row'
+        ? this.t('hintRow')
+        : hint.reason === 'single_col'
+          ? this.t('hintCol')
+          : this.t('hintRegion').replace('{color}', colorName);
+    this.el.hintBubble.textContent = msg;
+    this.el.btnHintApply.textContent = this.t('hintApply');
+    this.el.btnHintCancel.textContent = this.t('close');
+    this.el.hintSpotlight.classList.add('open');
+  }
+
+  highlightSpotTile(r, c) {
+    this.el.boardGrid.querySelectorAll('.wood-tile').forEach((tile) => {
+      const match = Number(tile.dataset.r) === r && Number(tile.dataset.c) === c;
+      tile.classList.toggle('spot-focus', match);
+    });
+  }
+
+  closeSpotlightHint() {
+    this.activeHintAction = null;
+    if (this.el && this.el.hintSpotlight) {
+      this.el.hintSpotlight.classList.remove('open');
+    }
+    if (this.el && this.el.boardGrid) {
+      this.el.boardGrid.querySelectorAll('.spot-focus').forEach((el) => el.classList.remove('spot-focus'));
+    }
+  }
+
+  applySpotlightHint() {
+    const act = this.activeHintAction;
+    this.closeSpotlightHint();
+    if (!act) return;
+    if (act.type === 'clear_x') {
+      this.engine.setMark(act.r, act.c, 0);
+      this.audio.playUnmark();
+      this.vibrate('tap');
+      this.hintCell = null;
+      this.renderBoard();
+    } else if (act.type === 'place') {
+      this.executePlaceAcorn(act.r, act.c);
+    }
   }
 
   openTutorial() {
@@ -807,8 +982,9 @@ class DokuApp {
       if (done) doneThisMonth++;
       const future = d > today;
       const isToday = d === today;
-      cells += `<button type="button" class="cal-day ${done ? 'done' : ''} ${isToday ? 'today' : ''} ${future ? 'future' : ''}" data-date="${key}" ${future ? 'disabled' : ''}>
-        <span>${d}</span>${done ? '<small>🌰</small>' : ''}
+      const pastLocked = !done && d < today;
+      cells += `<button type="button" class="cal-day ${done ? 'done' : ''} ${isToday ? 'today' : ''} ${future ? 'future' : ''} ${pastLocked ? 'past-locked' : ''}" data-date="${key}" data-past="${pastLocked ? '1' : '0'}" ${future ? 'disabled' : ''}>
+        <span>${d}</span>${done ? '<small>🌰</small>' : pastLocked ? '<small>🎬</small>' : ''}
       </button>`;
     }
 
@@ -821,7 +997,16 @@ class DokuApp {
     this.el.btnCloseMeta.textContent = this.t('close');
 
     this.el.metaBody.querySelectorAll('.cal-day:not([disabled])').forEach((btn) => {
-      btn.addEventListener('click', () => this.startDailyPuzzle(btn.dataset.date));
+      btn.addEventListener('click', () => {
+        const dt = btn.dataset.date;
+        if (btn.dataset.past === '1') {
+          if (window.confirm(this.t('adPastDaily').replace('{date}', dt))) {
+            this.requestRewardedAd('past_daily', () => this.startDailyPuzzle(dt));
+          }
+          return;
+        }
+        this.startDailyPuzzle(dt);
+      });
     });
     document.getElementById('btnPlayToday').addEventListener('click', () => {
       this.startDailyPuzzle(formatDateKey(now));
@@ -905,27 +1090,32 @@ class DokuApp {
     this.el.metaModal.classList.add('open');
   }
 
-  // 3) 주간 원목 리그 & 무실수 5연승 이벤트 모달
+  // 3) 클라우드 실시간 랭킹 (전체 점수 랭킹 + 매판 최단 클리어 시간 랭킹 + 닉네임 변경)
   openLeague() {
+    this.renderRankingModal();
+    this.el.metaModal.classList.add('open');
+  }
+
+  async renderRankingModal() {
+    const curStageId = PUZZLES[this.stageIdx].id;
     let curLeague = LEAGUES[0];
     for (const lg of LEAGUES) {
       if (this.weeklyStars >= lg.minStars) curLeague = lg;
     }
-    const board = [
-      { name: 'WoodMaster', stars: Math.max(24, this.weeklyStars + 9) },
-      { name: 'AcornLover', stars: Math.max(16, this.weeklyStars + 3) },
-      { name: this.lang === 'ko' ? '나 (My Atelier)' : 'Me (My Atelier)', stars: this.weeklyStars, me: true },
-      { name: 'BirchCraft', stars: Math.max(0, this.weeklyStars - 4) },
-    ].sort((a, b) => b.stars - a.stars);
-
     const pips = Array.from({ length: 5 }, (_, i) => `<span class="streak-pip ${i < this.winStreak ? 'on' : ''}">${i < this.winStreak ? '🌰' : '·'}</span>`).join('');
 
     this.el.metaTitle.textContent = this.t('leagueTitle');
     this.el.metaBody.innerHTML = `
-      <div class="league-hero">${curLeague.badge} ${curLeague.name[this.lang]} · ${this.t('leagueStars').replace('{stars}', this.weeklyStars)}</div>
-      <div class="league-list">
-        ${board.map((row, idx) => `<div class="league-row ${row.me ? 'me' : ''}"><span>#${idx + 1} ${row.name}</span><strong>${row.stars}★</strong></div>`).join('')}
+      <div class="nick-row">
+        <input type="text" class="nick-input" id="nickInput" maxlength="16" value="${this.ranking.nickname}" />
+        <button type="button" class="nick-save-btn" id="btnSaveNick">${this.t('nickSave')}</button>
       </div>
+      <div class="rank-tabs">
+        <button type="button" class="rank-tab ${this.activeRankTab === 'global' ? 'active' : ''}" data-rtab="global">${this.t('rankGlobalTab')}</button>
+        <button type="button" class="rank-tab ${this.activeRankTab === 'stage' ? 'active' : ''}" data-rtab="stage">${this.t('rankStageTab').replace('{n}', curStageId)}</button>
+      </div>
+      <div class="league-hero">${curLeague.badge} ${curLeague.name[this.lang]} · ${this.t('leagueStars').replace('{stars}', this.weeklyStars)}</div>
+      <div class="league-list" id="cloudRankList"><div class="league-row"><span>${this.t('rankLoading')}</span></div></div>
       <div class="streak-box">
         <strong>🔥 ${this.t('streakTitle')} (${this.winStreak}/5)</strong>
         <p>${this.t('streakDesc')}</p>
@@ -933,7 +1123,60 @@ class DokuApp {
       </div>
     `;
     this.el.btnCloseMeta.textContent = this.t('close');
-    this.el.metaModal.classList.add('open');
+
+    this.el.metaBody.querySelectorAll('.rank-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.audio.playButtonClick();
+        this.activeRankTab = btn.dataset.rtab;
+        this.renderRankingModal();
+      });
+    });
+
+    const btnSaveNick = document.getElementById('btnSaveNick');
+    const nickInput = document.getElementById('nickInput');
+    btnSaveNick.addEventListener('click', async () => {
+      const ok = await this.ranking.setNickname(nickInput.value);
+      if (ok) {
+        this.audio.playAcornPlace(1);
+        this.showToast(this.t('nickSaved').replace('{name}', this.ranking.nickname));
+        this.renderRankingModal();
+      }
+    });
+
+    const listEl = document.getElementById('cloudRankList');
+    if (this.activeRankTab === 'global') {
+      const rows = await this.ranking.fetchGlobalTop(20);
+      if (!listEl) return;
+      if (rows === null) {
+        listEl.innerHTML = `<div class="league-row"><span>${this.t('rankOffline')}</span></div>`;
+      } else if (rows.length === 0) {
+        listEl.innerHTML = `<div class="league-row"><span>${this.t('rankEmpty')}</span></div>`;
+      } else {
+        listEl.innerHTML = rows
+          .map((row, idx) => {
+            const isMe = row.player_id === this.ranking.playerId;
+            const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+            return `<div class="league-row ${isMe ? 'me' : ''}"><span>${medal} ${row.nickname} (Lv.${row.max_stage})</span><strong>${Number(row.total_score).toLocaleString()}점</strong></div>`;
+          })
+          .join('');
+      }
+    } else {
+      const rows = await this.ranking.fetchStageTimeTop(curStageId, 15);
+      if (!listEl) return;
+      if (rows === null) {
+        listEl.innerHTML = `<div class="league-row"><span>${this.t('rankOffline')}</span></div>`;
+      } else if (rows.length === 0) {
+        listEl.innerHTML = `<div class="league-row"><span>${this.t('rankEmpty')}</span></div>`;
+      } else {
+        listEl.innerHTML = rows
+          .map((row, idx) => {
+            const isMe = row.player_id === this.ranking.playerId;
+            const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+            return `<div class="league-row ${isMe ? 'me' : ''}"><span>${medal} ${row.nickname}</span><strong>⏱️ ${formatTimeMs(row.best_time_ms)}</strong></div>`;
+          })
+          .join('');
+      }
+    }
   }
 
   showToast(msg, isErr = false) {
@@ -1048,7 +1291,7 @@ class DokuApp {
             ${
               isDone
                 ? `<img class="reg-acorn" src="${tokenImg}" alt="" />`
-                : buildAcornSilhouette(pal.fill, pal.edge)
+                : buildTokenSilhouette(this.selectedToken, pal.fill, pal.edge)
             }
           </div>`;
       }
@@ -1272,11 +1515,36 @@ class DokuApp {
       this.vibrate('error');
       this.renderBeads();
       this.renderBoard();
+      this.flashConflicts(r, c);
       this.showToast(this.t(res.reason), true);
       if (res.gameOver) {
         setTimeout(() => this.renderModals(), 420);
       }
     }
+  }
+
+  // 오답 시 충돌한 기존 말들과 오답 칸을 동시에 붉게 흔들어 시각화!
+  flashConflicts(r, c) {
+    const n = this.engine.size;
+    const reg = this.engine.regions[r][c];
+    const hitKeys = new Set([`${r},${c}`]);
+    for (let rr = 0; rr < n; rr++) {
+      for (let cc = 0; cc < n; cc++) {
+        if (this.engine.grid[rr][cc] !== 2) continue;
+        const sameRow = rr === r;
+        const sameCol = cc === c;
+        const sameReg = this.engine.regions[rr][cc] === reg;
+        const adj = Math.abs(rr - r) <= 1 && Math.abs(cc - c) <= 1;
+        if (sameRow || sameCol || sameReg || adj) {
+          hitKeys.add(`${rr},${cc}`);
+        }
+      }
+    }
+    this.el.boardGrid.querySelectorAll('.wood-tile').forEach((tile) => {
+      if (hitKeys.has(`${tile.dataset.r},${tile.dataset.c}`)) {
+        tile.classList.add('conflict-flash');
+      }
+    });
   }
 
   flashRowCol(r, c) {
@@ -1375,6 +1643,20 @@ class DokuApp {
     } else {
       this.clearedIds.add(PUZZLES[this.stageIdx].id);
     }
+    this.stageElapsedMs = Math.max(500, Date.now() - this.stageStartTime);
+    const speedBonus = Math.max(0, Math.round(500 - this.stageElapsedMs / 300));
+    const stageScore = Math.max(300, this.engine.score + speedBonus + (this.engine.mistakes === 0 ? 400 : 0));
+    this.lastClearScore = stageScore;
+
+    // Supabase 실시간 클라우드 랭킹에 전체 점수 + 매판 최단 시간 자동 기록!
+    this.ranking.submitStageClear({
+      stageId: this.dailyModeKey ? 0 : PUZZLES[this.stageIdx].id,
+      timeMs: this.stageElapsedMs,
+      scoreAdd: stageScore,
+      starsAdd: earnedStars,
+      mistakes: this.engine.mistakes,
+    });
+
     this.saveProgress();
     this.renderItemBadges();
     this.playClearCelebration();
@@ -1388,6 +1670,7 @@ class DokuApp {
 
   onTileDown(r, c) {
     if (this.engine.cleared || this.engine.gameOver) return;
+    this.resetIdleNudge();
     if (this.engine.isBlocked(r, c)) {
       this.audio.playButtonClick();
       this.showToast(this.t('knotTip'));
@@ -1442,7 +1725,7 @@ class DokuApp {
           : this.t('clearTitle').replace('{n}', pz.id);
       this.el.clearSub.textContent = isLast
         ? this.t('allClearSub')
-        : this.t('clearSub').replace('{stars}', stars).replace('{streak}', this.lastStreakBonus ? 5 : this.winStreak);
+        : `${this.t('clearTimeLabel').replace('{time}', formatTimeMs(this.stageElapsedMs)).replace('{score}', (this.lastClearScore || 500).toLocaleString())} · ${this.t('clearSub').replace('{stars}', stars).replace('{streak}', this.lastStreakBonus ? 5 : this.winStreak)}`;
 
       this.el.giftBadge.style.display = isGift ? 'inline-block' : 'none';
       this.el.streakBadge.style.display = this.lastStreakBonus ? 'inline-block' : 'none';

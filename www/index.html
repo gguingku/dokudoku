@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>도쿠도쿠 (DokuDoku) — 북유럽 원목 논리 퍼즐</title>
-  <link rel="stylesheet" href="css/styles.css?v=150" />
+  <link rel="stylesheet" href="css/styles.css?v=050" />
 </head>
 <body>
   <div class="viewport">
@@ -51,9 +51,12 @@
         </button>
       </div>
 
-      <!-- 상단 1줄 원목 HUD: 현재 레벨 + 달력·공방·리그 원목 아이콘 3종 -->
+      <!-- 상단 1줄 원목 HUD: 현재 레벨 · 실시간 타이머 + 달력·공방·랭킹 원목 아이콘 3종 -->
       <header class="top-table-bar">
-        <button type="button" class="level-picker-btn" id="btnLevelPicker">Lv.1 ▾</button>
+        <div class="top-left-group">
+          <button type="button" class="level-picker-btn" id="btnLevelPicker">Lv.1 ▾</button>
+          <span class="stage-timer-pill" id="stageTimer">0:00</span>
+        </div>
         <div class="top-icon-group">
           <button type="button" class="wood-icon-btn" id="btnNavDaily" aria-label="오늘의 달력">
             <img src="assets/ico_calendar.png" alt="" />
@@ -66,6 +69,15 @@
           </button>
         </div>
       </header>
+
+      <!-- 스포트라이트 논리 힌트 오버레이 + [적용] 버튼 -->
+      <div class="hint-spotlight" id="hintSpotlight">
+        <div class="hint-bubble" id="hintBubble"></div>
+        <div class="hint-spot-actions">
+          <button type="button" class="btn-wood-primary hint-apply-btn" id="btnHintApply">적용</button>
+          <button type="button" class="btn-wood-secondary hint-cancel-btn" id="btnHintCancel">닫기</button>
+        </div>
+      </div>
 
       <!-- 플로팅 알림 · 1단계 코치 · 콤보 배너 · 상용급 클리어 꽃가루 레이어 -->
       <div class="toast" id="toast"></div>
@@ -183,6 +195,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/app.js?v=150"></script>
+  <script type="module" src="js/app.js?v=050"></script>
 </body>
 </html>

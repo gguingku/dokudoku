@@ -68,6 +68,24 @@ html, body {
   gap: 8px;
 }
 
+.top-left-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage-timer-pill {
+  background: rgba(252, 247, 239, 0.88);
+  border: 1px solid rgba(92, 68, 44, 0.22);
+  color: #5A422B;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 9px;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(74, 57, 40, 0.12);
+}
+
 .top-icon-group {
   display: flex;
   align-items: center;
@@ -1006,6 +1024,147 @@ html, body {
   18% { opacity: 1; transform: translate(-50%, 0) scale(1.08); }
   75% { opacity: 1; transform: translate(-50%, -2px) scale(1); }
   100% { opacity: 0; transform: translate(-50%, -10px) scale(0.92); }
+}
+
+.wood-tile.conflict-flash {
+  animation: conflictPulse 0.55s ease 2 !important;
+  box-shadow: 0 0 0 3px #D6453A, 0 0 14px rgba(214, 69, 58, 0.65) !important;
+  z-index: 6;
+}
+
+@keyframes conflictPulse {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+.wood-key.nudge-bounce {
+  animation: hintNudge 1.15s ease-in-out infinite;
+}
+
+@keyframes hintNudge {
+  0%, 60%, 100% { transform: translateY(0) scale(1); }
+  72% { transform: translateY(-6px) scale(1.1); filter: drop-shadow(3px 8px 6px rgba(217, 122, 84, 0.55)); }
+  85% { transform: translateY(0) scale(0.97); }
+}
+
+/* 스포트라이트 논리 힌트 오버레이 + [적용] 버튼 */
+.hint-spotlight {
+  position: absolute;
+  inset: 0;
+  z-index: 23;
+  background: rgba(28, 20, 12, 0.54);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15% 18px 18%;
+  pointer-events: auto;
+}
+
+.hint-spotlight.open {
+  display: flex;
+}
+
+.hint-bubble {
+  width: 92%;
+  max-width: 310px;
+  background: #FFFBF3;
+  border: 2px solid #D49A52;
+  border-radius: 18px;
+  padding: 14px 16px;
+  color: #4A3928;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  box-shadow: 0 12px 28px rgba(24, 15, 8, 0.38);
+}
+
+.hint-spot-actions {
+  display: flex;
+  gap: 10px;
+  width: 82%;
+  max-width: 270px;
+}
+
+.hint-apply-btn {
+  flex: 2;
+  font-size: 14px;
+  padding: 12px;
+}
+
+.hint-cancel-btn {
+  flex: 1;
+  padding: 12px;
+}
+
+.wood-tile.spot-focus {
+  position: relative;
+  z-index: 24 !important;
+  box-shadow: 0 0 0 3.5px #FFF4CC, 0 0 18px 5px rgba(246, 194, 88, 0.92) !important;
+  animation: woodHint 1s infinite ease-in-out;
+}
+
+/* 클라우드 실시간 랭킹 탭 & 닉네임 입력 */
+.rank-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.rank-tab {
+  border: 1px solid #D5C1A5;
+  background: #EFE4D2;
+  color: #4A3928;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 7px 6px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.rank-tab.active {
+  background: #4A3928;
+  color: #FCF7EF;
+  border-color: transparent;
+}
+
+.nick-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.nick-input {
+  flex: 1;
+  border: 1.5px solid #D5C1A5;
+  background: #FFFDF9;
+  color: #4A3928;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.nick-save-btn {
+  border: none;
+  border-radius: 10px;
+  background: #C97654;
+  color: #FFFDF9;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.cal-day.past-locked {
+  background: #EFE7D9;
+  border-style: dashed;
 }
 
 .wood-tile.hint-pulse {
