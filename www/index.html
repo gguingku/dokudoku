@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>도쿠도쿠 (DokuDoku) — 북유럽 원목 논리 퍼즐</title>
-  <link rel="stylesheet" href="css/styles.css?v=140" />
+  <link rel="stylesheet" href="css/styles.css?v=150" />
 </head>
 <body>
   <div class="viewport">
@@ -67,10 +67,11 @@
         </div>
       </header>
 
-      <!-- 플로팅 알림 · 1단계 코치 · 콤보 배너 -->
+      <!-- 플로팅 알림 · 1단계 코치 · 콤보 배너 · 상용급 클리어 꽃가루 레이어 -->
       <div class="toast" id="toast"></div>
       <div class="coach-bar" id="coachBar"></div>
       <div class="combo-banner" id="comboBanner" aria-hidden="true"></div>
+      <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
 
       <!-- 처음 실행 시 아이콘 기능 안내 풍선 도움말 오버레이 -->
       <div class="balloon-overlay" id="balloonOverlay">
@@ -149,6 +150,20 @@
         </div>
       </div>
 
+      <!-- 보상 획득 축포 팝업 + 원터치 바로 장착 모달 (옵션 D) -->
+      <div class="modal" id="rewardModal">
+        <div class="modal-card reward-modal-card">
+          <div class="reward-shine"></div>
+          <img class="reward-preview-img" id="rewardPreviewImg" src="assets/token_mushroom.png" alt="" />
+          <h2 id="rewardTitle">🎉 새 원목 공방 보상 획득!</h2>
+          <p id="rewardSub"></p>
+          <div class="modal-actions">
+            <button type="button" class="btn-wood-primary" id="btnRewardEquip">지금 바로 장착하기</button>
+            <button type="button" class="btn-wood-secondary" id="btnRewardLater">나중에 바꾸기</button>
+          </div>
+        </div>
+      </div>
+
       <!-- 설정 모달 -->
       <div class="modal" id="settingsModal">
         <div class="modal-card">
@@ -157,6 +172,8 @@
             <button type="button" class="btn-wood-secondary" id="btnToggleSound"></button>
             <button type="button" class="btn-wood-secondary" id="btnToggleBgm"></button>
             <button type="button" class="btn-wood-secondary" id="btnTogglePattern"></button>
+            <button type="button" class="btn-wood-secondary" id="btnToggleHaptic"></button>
+            <button type="button" class="btn-wood-secondary" id="btnToggleRewardPop"></button>
             <button type="button" class="btn-wood-secondary" id="btnToggleLang"></button>
             <button type="button" class="btn-wood-secondary" id="btnGuideAgain"></button>
             <button type="button" class="btn-wood-primary" id="btnCloseSettings">닫기</button>
@@ -166,6 +183,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/app.js?v=140"></script>
+  <script type="module" src="js/app.js?v=150"></script>
 </body>
 </html>

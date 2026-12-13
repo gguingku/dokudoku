@@ -4,12 +4,48 @@ export class WoodAudio {
   constructor() {
     this.enabled = true;
     this.bgmEnabled = true;
+    this.isBackgrounded = false;
     this.ctx = null;
     this.bgmTimer = null;
     this.bgmStep = 0;
+    this._bindLifecycle();
+  }
+
+  _bindLifecycle() {
+    const onHide = () => this.pauseAll();
+    const onShow = () => this.resumeAll();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) onHide();
+      else onShow();
+    });
+    window.addEventListener('pagehide', onHide);
+    window.addEventListener('blur', onHide);
+    window.addEventListener('focus', onShow);
+    // 안드로이드 네이티브 onPause / onStop / onResume에서 직접 호출하는 전역 훅
+    window.__onAppPause = onHide;
+    window.__onAppResume = onShow;
+  }
+
+  pauseAll() {
+    this.isBackgrounded = true;
+    this.stopBgm();
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  resumeAll() {
+    this.isBackgrounded = false;
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    if (this.bgmEnabled && this.ctx) {
+      this.startBgmIfNeeded();
+    }
   }
 
   ensureCtx() {
+    if (this.isBackgrounded) return null;
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC) this.ctx = new AC();
@@ -22,7 +58,7 @@ export class WoodAudio {
 
   // 첫 사용자 터치 후 잔잔한 칼림바/피아노 오르골 BGM 자동 시작
   startBgmIfNeeded() {
-    if (!this.bgmEnabled || this.bgmTimer) return;
+    if (!this.bgmEnabled || this.isBackgrounded || this.bgmTimer) return;
     const melody = [
       261.63, 329.63, 392.0, 523.25,
       293.66, 349.23, 440.0, 523.25,
@@ -30,7 +66,7 @@ export class WoodAudio {
       220.0, 261.63, 329.63, 392.0,
     ];
     this.bgmTimer = setInterval(() => {
-      if (!this.bgmEnabled || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this.bgmEnabled || this.isBackgrounded || document.hidden || !this.ctx || this.ctx.state !== 'running') return;
       const freq = melody[this.bgmStep % melody.length];
       this.bgmStep++;
       const now = this.ctx.currentTime;

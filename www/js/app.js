@@ -26,6 +26,7 @@ function getCarvedPattern(regIdx) {
     '<path d="M8 15L12 8L16 15Z" />',
     '<path d="M8 9.5Q12 13 16 9.5M8 14.5Q12 18 16 14.5" />',
     '<path d="M12 7L13.5 10.5L17 12L13.5 13.5L12 17L10.5 13.5L7 12L10.5 10.5Z" />',
+    '<path d="M9 9L15 15M15 9L9 15" /><circle cx="12" cy="12" r="5" />',
   ];
   return `<svg class="carved-pat" viewBox="0 0 24 24" aria-hidden="true">${shapes[regIdx % shapes.length]}</svg>`;
 }
@@ -102,7 +103,13 @@ class DokuApp {
     this.winStreak = 0;
 
     this.placeMode = false;
-    this.patternAid = false;
+    this.patternAid = true; // 옵션 B: 10색 음각 무늬 (설정에서 ON/OFF)
+    this.hapticEnabled = true; // 옵션 C: 손끝 촉각 진동 (설정에서 ON/OFF)
+    this.rewardPopupEnabled = true; // 옵션 D: 보상 획득 축하 팝업 (설정에서 ON/OFF)
+    this.selectedTray = 'birch';
+    this.selectedToken = 'acorn';
+    this.claimedRewards = new Set(['tray:birch', 'token:acorn']);
+    this.pendingReward = null;
     this.justLoaded = true;
     this.lastStreakBonus = false;
 
@@ -169,6 +176,11 @@ class DokuApp {
       if (typeof d.sound === 'boolean') this.audio.enabled = d.sound;
       if (typeof d.bgm === 'boolean') this.audio.bgmEnabled = d.bgm;
       if (typeof d.patternAid === 'boolean') this.patternAid = d.patternAid;
+      if (typeof d.hapticEnabled === 'boolean') this.hapticEnabled = d.hapticEnabled;
+      if (typeof d.rewardPopupEnabled === 'boolean') this.rewardPopupEnabled = d.rewardPopupEnabled;
+      if (typeof d.selectedTray === 'string') this.selectedTray = d.selectedTray;
+      if (typeof d.selectedToken === 'string') this.selectedToken = d.selectedToken;
+      if (Array.isArray(d.claimedRewards)) this.claimedRewards = new Set(d.claimedRewards);
     } catch {
       // 기본값 사용
     }
@@ -197,11 +209,64 @@ class DokuApp {
           sound: this.audio.enabled,
           bgm: this.audio.bgmEnabled,
           patternAid: this.patternAid,
+          hapticEnabled: this.hapticEnabled,
+          rewardPopupEnabled: this.rewardPopupEnabled,
+          selectedTray: this.selectedTray,
+          selectedToken: this.selectedToken,
+          claimedRewards: Array.from(this.claimedRewards),
         })
       );
     } catch {
       // 무시
     }
+  }
+
+  // 옵션 C: 안드로이드 네이티브 햅틱 진동 + 웹 폴백 (ON/OFF 지원)
+  vibrate(kind = 'tap') {
+    if (!this.hapticEnabled) return;
+    try {
+      if (window.AndroidHaptics && typeof window.AndroidHaptics.pulse === 'function') {
+        window.AndroidHaptics.pulse(kind);
+        return;
+      }
+      if (navigator.vibrate) {
+        if (kind === 'place') navigator.vibrate(22);
+        else if (kind === 'error') navigator.vibrate([35, 45, 55]);
+        else if (kind === 'clear') navigator.vibrate([25, 40, 25, 40, 60]);
+        else navigator.vibrate(10);
+      }
+    } catch {
+      // 무시
+    }
+  }
+
+  getHighestClearedStage() {
+    let maxId = 0;
+    for (const id of this.clearedIds) {
+      if (id > maxId) maxId = id;
+    }
+    return Math.max(maxId, this.stageIdx);
+  }
+
+  isTrayUnlocked(tr) {
+    if (tr.comingSoon) return false;
+    return this.getHighestClearedStage() >= (tr.unlockStage || 1);
+  }
+
+  isTokenUnlocked(tk) {
+    if (tk.comingSoon) return false;
+    if (tk.unlockDaily) return this.dailyCleared.size >= tk.unlockDaily;
+    return this.getHighestClearedStage() >= (tk.unlockStage || 1);
+  }
+
+  getActiveTrayImg() {
+    const tr = ATELIER_TRAYS.find((x) => x.id === this.selectedTray) || ATELIER_TRAYS[0];
+    return tr.img;
+  }
+
+  getActiveTokenImg() {
+    const tk = ATELIER_TOKENS.find((x) => x.id === this.selectedToken && x.img) || ATELIER_TOKENS[0];
+    return tk.img;
   }
 
   t(key) {
@@ -214,9 +279,11 @@ class DokuApp {
       btnNavAtelier: document.getElementById('btnNavAtelier'),
       btnNavLeague: document.getElementById('btnNavLeague'),
       btnLevelPicker: document.getElementById('btnLevelPicker'),
+      trayImg: document.getElementById('trayImg'),
       regionBar: document.getElementById('regionBar'),
       boardGrid: document.getElementById('boardGrid'),
       fxLayer: document.getElementById('fxLayer'),
+      confettiLayer: document.getElementById('confettiLayer'),
       comboBanner: document.getElementById('comboBanner'),
       beads: [
         document.getElementById('woodBead0'),
@@ -261,9 +328,18 @@ class DokuApp {
       btnToggleSound: document.getElementById('btnToggleSound'),
       btnToggleBgm: document.getElementById('btnToggleBgm'),
       btnTogglePattern: document.getElementById('btnTogglePattern'),
+      btnToggleHaptic: document.getElementById('btnToggleHaptic'),
+      btnToggleRewardPop: document.getElementById('btnToggleRewardPop'),
       btnToggleLang: document.getElementById('btnToggleLang'),
       btnGuideAgain: document.getElementById('btnGuideAgain'),
       btnCloseSettings: document.getElementById('btnCloseSettings'),
+
+      rewardModal: document.getElementById('rewardModal'),
+      rewardPreviewImg: document.getElementById('rewardPreviewImg'),
+      rewardTitle: document.getElementById('rewardTitle'),
+      rewardSub: document.getElementById('rewardSub'),
+      btnRewardEquip: document.getElementById('btnRewardEquip'),
+      btnRewardLater: document.getElementById('btnRewardLater'),
 
       guideModal: document.getElementById('guideModal'),
       guideTitle: document.getElementById('guideTitle'),
@@ -460,9 +536,40 @@ class DokuApp {
     });
     this.el.btnTogglePattern.addEventListener('click', () => {
       this.patternAid = !this.patternAid;
+      this.vibrate('tap');
       this.saveProgress();
       this.renderSettings();
       this.renderBoard();
+    });
+    this.el.btnToggleHaptic.addEventListener('click', () => {
+      this.hapticEnabled = !this.hapticEnabled;
+      this.vibrate('place');
+      this.saveProgress();
+      this.renderSettings();
+    });
+    this.el.btnToggleRewardPop.addEventListener('click', () => {
+      this.rewardPopupEnabled = !this.rewardPopupEnabled;
+      this.vibrate('tap');
+      this.saveProgress();
+      this.renderSettings();
+    });
+    this.el.btnRewardEquip.addEventListener('click', () => {
+      this.audio.playClear();
+      this.vibrate('place');
+      if (this.pendingReward) {
+        if (this.pendingReward.kind === 'tray') this.selectedTray = this.pendingReward.id;
+        else this.selectedToken = this.pendingReward.id;
+        this.saveProgress();
+        this.showToast(this.t('equippedToast').replace('{name}', this.pendingReward.name[this.lang]));
+      }
+      this.pendingReward = null;
+      this.el.rewardModal.classList.remove('open');
+      this.renderAll();
+    });
+    this.el.btnRewardLater.addEventListener('click', () => {
+      this.audio.playButtonClick();
+      this.pendingReward = null;
+      this.el.rewardModal.classList.remove('open');
     });
     this.el.btnToggleLang.addEventListener('click', () => {
       this.lang = this.lang === 'ko' ? 'en' : 'ko';
@@ -723,25 +830,43 @@ class DokuApp {
     this.el.metaModal.classList.add('open');
   }
 
-  // 2) 계절별 원목 공방 진열장 모달
+  // 2) 계절별 원목 공방 진열장 모달 (실제 나노바나나 원목판·소품 말 썸네일 + 즉시 장착)
   openAtelier() {
     this.el.metaTitle.textContent = this.t('atelierTitle');
-    const traysHtml = ATELIER_TRAYS.map(
-      (tr) => `
-      <div class="col-card ${tr.unlocked ? 'unlocked' : 'locked'}">
-        <span class="col-swatch" style="background:${tr.swatch}"></span>
+    const traysHtml = ATELIER_TRAYS.map((tr) => {
+      const unlocked = this.isTrayUnlocked(tr);
+      const equipped = this.selectedTray === tr.id;
+      const statusText = equipped
+        ? `<span class="col-badge-eq">${this.t('equippedTag')}</span>`
+        : unlocked
+          ? `<small>${this.t('equipBtn')}</small>`
+          : `<small>🔒 ${tr.cond[this.lang]}</small>`;
+      return `
+      <div class="col-card ${unlocked ? 'unlocked' : 'locked'} ${equipped ? 'equipped' : ''}" data-kind="tray" data-id="${tr.id}" data-unlocked="${unlocked ? '1' : '0'}">
+        <img class="col-thumb-tray" src="${tr.thumb}" alt="${tr.name[this.lang]}" />
         <strong>${tr.name[this.lang]}</strong>
-        <small>${tr.cond[this.lang]}</small>
-      </div>`
-    ).join('');
-    const tokensHtml = ATELIER_TOKENS.map(
-      (tk) => `
-      <div class="col-card ${tk.unlocked ? 'unlocked' : 'locked'}">
-        <span class="col-emoji">${tk.icon}</span>
+        ${statusText}
+      </div>`;
+    }).join('');
+
+    const tokensHtml = ATELIER_TOKENS.map((tk) => {
+      const unlocked = this.isTokenUnlocked(tk);
+      const equipped = this.selectedToken === tk.id;
+      const statusText = equipped
+        ? `<span class="col-badge-eq">${this.t('equippedTag')}</span>`
+        : unlocked
+          ? `<small>${this.t('equipBtn')}</small>`
+          : `<small>🔒 ${tk.cond[this.lang]}</small>`;
+      const visual = tk.img
+        ? `<img class="col-thumb-token" src="${tk.img}" alt="${tk.name[this.lang]}" />`
+        : `<span class="col-emoji">${tk.icon}</span>`;
+      return `
+      <div class="col-card ${unlocked ? 'unlocked' : 'locked'} ${equipped ? 'equipped' : ''}" data-kind="token" data-id="${tk.id}" data-unlocked="${unlocked ? '1' : '0'}">
+        ${visual}
         <strong>${tk.name[this.lang]}</strong>
-        <small>${tk.cond[this.lang]}</small>
-      </div>`
-    ).join('');
+        ${statusText}
+      </div>`;
+    }).join('');
 
     this.el.metaBody.innerHTML = `
       <div class="meta-sec-title">${this.t('atelierTrays')}</div>
@@ -749,6 +874,33 @@ class DokuApp {
       <div class="meta-sec-title">${this.t('atelierTokens')}</div>
       <div class="col-grid">${tokensHtml}</div>
     `;
+
+    this.el.metaBody.querySelectorAll('.col-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        if (card.dataset.unlocked !== '1') {
+          this.audio.playWoodError();
+          this.vibrate('error');
+          return;
+        }
+        const kind = card.dataset.kind;
+        const id = card.dataset.id;
+        if (kind === 'tray') {
+          this.selectedTray = id;
+          const tr = ATELIER_TRAYS.find((x) => x.id === id);
+          this.showToast(this.t('equippedToast').replace('{name}', tr.name[this.lang]));
+        } else {
+          this.selectedToken = id;
+          const tk = ATELIER_TOKENS.find((x) => x.id === id);
+          this.showToast(this.t('equippedToast').replace('{name}', tk.name[this.lang]));
+        }
+        this.audio.playAcornPlace(2);
+        this.vibrate('place');
+        this.saveProgress();
+        this.renderAll();
+        this.openAtelier();
+      });
+    });
+
     this.el.btnCloseMeta.textContent = this.t('close');
     this.el.metaModal.classList.add('open');
   }
@@ -841,6 +993,12 @@ class DokuApp {
 
   renderAll() {
     this.el.adSlot.textContent = this.t('adSlot');
+    if (this.el.trayImg) {
+      this.el.trayImg.src = this.getActiveTrayImg();
+    }
+    document.querySelectorAll('.modal-acorn').forEach((im) => {
+      im.src = this.getActiveTokenImg();
+    });
 
     const pz = this.getCurrentPuzzle();
     const diffPrefix =
@@ -877,6 +1035,7 @@ class DokuApp {
     const totalIcons = targets.reduce((a, b) => a + b, 0);
     const compact = totalIcons >= 7;
     this.el.regionBar.classList.toggle('compact', compact);
+    const tokenImg = this.getActiveTokenImg();
     let html = '';
     for (let reg = 0; reg < targets.length; reg++) {
       const pal = WOOD_PALETTE[reg % WOOD_PALETTE.length];
@@ -888,7 +1047,7 @@ class DokuApp {
           <div class="reg-badge ${isDone ? 'solved' : ''} ${need === 2 ? 'twin-pip' : ''}" title="${pal.name[this.lang]}">
             ${
               isDone
-                ? `<img class="reg-acorn" src="assets/acorn_token.png" alt="" /><span class="reg-check" style="background:${pal.deep}">✓</span>`
+                ? `<img class="reg-acorn" src="${tokenImg}" alt="" />`
                 : buildAcornSilhouette(pal.fill, pal.edge)
             }
           </div>`;
@@ -950,10 +1109,11 @@ class DokuApp {
     this.el.boardGrid.style.gridTemplateRows = `repeat(${n}, 1fr)`;
     this.el.boardGrid.innerHTML = '';
 
-    const outerPad = isNine ? '1.6px' : isDense ? '2.2px' : '3.2px';
-    const innerPad = isNine ? '0.5px' : isDense ? '0.6px' : '0.8px';
-    const outerRad = isNine ? '5px' : isDense ? '7px' : '10px';
-    const innerRad = isNine ? '1.5px' : isDense ? '2px' : '3px';
+    const outerPad = isNine ? '1.15px' : isDense ? '1.8px' : '2.6px';
+    const innerPad = isNine ? '0.35px' : isDense ? '0.5px' : '0.7px';
+    const outerRad = isNine ? '4.5px' : isDense ? '6.5px' : '9px';
+    const innerRad = isNine ? '1.2px' : isDense ? '1.8px' : '2.8px';
+    const activeTokenImg = this.getActiveTokenImg();
 
     // 각 ×2 쌍둥이 구역의 첫 번째 칸을 찾아 ×2 배지 표시
     const twinAnchor = new Set();
@@ -1039,8 +1199,9 @@ class DokuApp {
           } else if (state === 2) {
             const img = document.createElement('img');
             img.className = 'acorn-img';
-            img.src = 'assets/acorn_token.png';
-            img.alt = '도토리';
+            img.src = activeTokenImg;
+            img.alt = '나무 말';
+            img.style.setProperty('--idle-delay', `${((r * 3 + c * 5) % 7) * 0.45}s`);
             tile.appendChild(img);
           }
         }
@@ -1080,6 +1241,7 @@ class DokuApp {
     if (res.ok) {
       this.hintCell = null;
       this.audio.playAcornPlace(res.combo);
+      this.vibrate('place');
       this.spawnCellFx(r, c, `+${res.gained}`, true);
       if (res.hitHalf) {
         this.showComboBanner(this.t('halfBanner'), true);
@@ -1091,6 +1253,7 @@ class DokuApp {
         setTimeout(() => {
           this.audio.playLineClear();
           this.spawnCellFx(r, c, this.t('clearWord'), false);
+          this.flashRowCol(r, c);
         }, 160);
       }
       this.renderRegionBar();
@@ -1106,6 +1269,7 @@ class DokuApp {
       this.winStreak = 0;
       this.saveProgress();
       this.audio.playWoodError();
+      this.vibrate('error');
       this.renderBeads();
       this.renderBoard();
       this.showToast(this.t(res.reason), true);
@@ -1113,6 +1277,81 @@ class DokuApp {
         setTimeout(() => this.renderModals(), 420);
       }
     }
+  }
+
+  flashRowCol(r, c) {
+    this.el.boardGrid.querySelectorAll('.wood-tile').forEach((tile) => {
+      if (Number(tile.dataset.r) === r || Number(tile.dataset.c) === c) {
+        tile.classList.remove('line-flash');
+        void tile.offsetWidth;
+        tile.classList.add('line-flash');
+      }
+    });
+  }
+
+  playClearCelebration() {
+    this.vibrate('clear');
+    // 1. 보드 위 모든 나무 말이 순서대로 통통 점프!
+    const tokens = this.el.boardGrid.querySelectorAll('.acorn-img');
+    tokens.forEach((im, idx) => {
+      im.style.setProperty('--cel-delay', `${idx * 0.08}s`);
+      im.classList.add('celebrate');
+    });
+    // 2. 상용급 원목 나뭇잎·황금 꽃가루(Confetti) 36개 흩날림!
+    if (this.el.confettiLayer) {
+      this.el.confettiLayer.innerHTML = '';
+      const colors = ['#E8B064', '#C97654', '#8FA386', '#F2D68A', '#E49DA4', '#B2CBE0'];
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement('span');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${4 + Math.random() * 92}%`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.width = `${7 + Math.random() * 6}px`;
+        piece.style.height = `${7 + Math.random() * 8}px`;
+        piece.style.borderRadius = i % 2 === 0 ? '50% 0 50% 0' : '3px';
+        piece.style.setProperty('--dur', `${1.4 + Math.random() * 1.1}s`);
+        piece.style.setProperty('--del', `${Math.random() * 0.45}s`);
+        piece.style.setProperty('--drift', `${(Math.random() - 0.5) * 90}px`);
+        piece.style.setProperty('--rot', `${360 + Math.random() * 540}deg`);
+        this.el.confettiLayer.appendChild(piece);
+      }
+      setTimeout(() => {
+        if (this.el.confettiLayer) this.el.confettiLayer.innerHTML = '';
+      }, 2800);
+    }
+  }
+
+  checkAndShowNewReward() {
+    if (!this.rewardPopupEnabled) return false;
+    for (const tk of ATELIER_TOKENS) {
+      const key = `token:${tk.id}`;
+      if (this.isTokenUnlocked(tk) && !this.claimedRewards.has(key) && tk.img) {
+        this.claimedRewards.add(key);
+        this.saveProgress();
+        this.showRewardPopup({ kind: 'token', id: tk.id, img: tk.img, name: tk.name });
+        return true;
+      }
+    }
+    for (const tr of ATELIER_TRAYS) {
+      const key = `tray:${tr.id}`;
+      if (this.isTrayUnlocked(tr) && !this.claimedRewards.has(key)) {
+        this.claimedRewards.add(key);
+        this.saveProgress();
+        this.showRewardPopup({ kind: 'tray', id: tr.id, img: tr.thumb, name: tr.name });
+        return true;
+      }
+    }
+    return false;
+  }
+
+  showRewardPopup(item) {
+    this.pendingReward = item;
+    this.el.rewardPreviewImg.src = item.img;
+    this.el.rewardTitle.textContent = this.t('rewardUnlockTitle');
+    this.el.rewardSub.textContent = this.t('rewardUnlockSub').replace('{name}', item.name[this.lang]);
+    this.el.btnRewardEquip.textContent = this.t('rewardEquipNow');
+    this.el.btnRewardLater.textContent = this.t('rewardLater');
+    this.el.rewardModal.classList.add('open');
   }
 
   handleStageClear() {
@@ -1138,11 +1377,13 @@ class DokuApp {
     }
     this.saveProgress();
     this.renderItemBadges();
+    this.playClearCelebration();
 
     setTimeout(() => {
       this.audio.playClear();
       this.renderModals();
-    }, 520);
+      this.checkAndShowNewReward();
+    }, 880);
   }
 
   onTileDown(r, c) {
@@ -1171,6 +1412,7 @@ class DokuApp {
       if (res !== null) {
         if (res.next === 1) {
           this.audio.playWoodTick(0);
+          this.vibrate('tap');
           if (res.lineClear) {
             this.audio.playLineClear();
             this.spawnCellFx(r, c, this.t('clearWord'), false);
@@ -1236,6 +1478,8 @@ class DokuApp {
     this.el.btnToggleSound.textContent = `${this.t('soundLabel')} : ${this.audio.enabled ? 'ON' : 'OFF'}`;
     this.el.btnToggleBgm.textContent = `${this.t('bgmLabel')} : ${this.audio.bgmEnabled ? 'ON' : 'OFF'}`;
     this.el.btnTogglePattern.textContent = `${this.t('patternLabel')} : ${this.patternAid ? 'ON' : 'OFF'}`;
+    this.el.btnToggleHaptic.textContent = `${this.t('hapticLabel')} : ${this.hapticEnabled ? 'ON' : 'OFF'}`;
+    this.el.btnToggleRewardPop.textContent = `${this.t('rewardPopLabel')} : ${this.rewardPopupEnabled ? 'ON' : 'OFF'}`;
     this.el.btnToggleLang.textContent = `${this.t('langLabel')} : ${this.lang === 'ko' ? '한국어' : 'English'}`;
     this.el.btnGuideAgain.textContent = this.t('guideAgain');
     this.el.btnCloseSettings.textContent = this.t('close');
