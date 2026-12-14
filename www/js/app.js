@@ -15,7 +15,7 @@ import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.0-beta';
+const APP_VERSION = 'v0.6.1-beta';
 
 // 14-7 스타일: 튀지 않으면서 색 구역을 명확히 구분해 주는 세련된 톤온톤 워터마크 패턴 10종
 function getCarvedPattern(regIdx) {
@@ -1104,23 +1104,37 @@ class DokuApp {
     if (!gridEl) return;
     let lastTapKey = '';
     let lastTapTs = 0;
+    let tutDragStreak = 0;
 
-    const markTutX = (r, c) => {
-      if (this.tutGrid[r][c] === 0) {
-        this.tutGrid[r][c] = 1;
-        this.audio.playMarkX();
-        this.renderPracticeTutorial();
+    const markTutX = (r, c, cellEl) => {
+      if (this.tutGrid[r][c] !== 0) return;
+      this.tutGrid[r][c] = 1;
+      tutDragStreak += 1;
+      this.audio.playWoodTick(tutDragStreak);
+      this.vibrate('tap');
+      const targetCell = cellEl || gridEl.querySelector(`.tut-cell[data-tr="${r}"][data-tc="${c}"]`);
+      if (targetCell) {
+        targetCell.classList.remove('tut-target');
+        targetCell.innerHTML = '<span class="tut-x">×</span>';
+      }
+      // 목표 3칸을 모두 지우면 손가락 숨기고 경쾌한 효과음!
+      if (handMode === 'drag' && targets.every(([tr, tc]) => this.tutGrid[tr][tc] === 1)) {
+        const hand = gridEl.querySelector('.tut-drag-hand');
+        if (hand) hand.remove();
+        this.audio.playLineClear();
       }
     };
 
     gridEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
       const cell = e.target.closest('.tut-cell');
       if (!cell) return;
       const r = Number(cell.dataset.tr);
       const c = Number(cell.dataset.tc);
       if (this.practiceTutStep === 1) {
         this.tutDragging = true;
-        markTutX(r, c);
+        tutDragStreak = 0;
+        markTutX(r, c, cell);
       } else if (this.practiceTutStep === 2 && r === 1 && c === 3) {
         const now = Date.now();
         const key = `${r},${c}`;
@@ -1145,13 +1159,20 @@ class DokuApp {
 
     gridEl.addEventListener('pointermove', (e) => {
       if (!this.tutDragging || this.practiceTutStep !== 1) return;
+      e.preventDefault();
       const el = document.elementFromPoint(e.clientX, e.clientY);
       const cell = el && el.closest ? el.closest('.tut-cell') : null;
       if (!cell) return;
-      markTutX(Number(cell.dataset.tr), Number(cell.dataset.tc));
+      markTutX(Number(cell.dataset.tr), Number(cell.dataset.tc), cell);
     });
 
-    window.addEventListener('pointerup', () => { this.tutDragging = false; }, { once: true });
+    const endTutDrag = () => {
+      this.tutDragging = false;
+      tutDragStreak = 0;
+    };
+    gridEl.addEventListener('pointerup', endTutDrag);
+    gridEl.addEventListener('pointercancel', endTutDrag);
+    gridEl.addEventListener('pointerleave', endTutDrag);
   }
 
   openBalloons() {
