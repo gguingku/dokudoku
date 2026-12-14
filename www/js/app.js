@@ -15,7 +15,7 @@ import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.1-beta';
+const APP_VERSION = 'v0.6.2-beta';
 
 // 14-7 스타일: 튀지 않으면서 색 구역을 명확히 구분해 주는 세련된 톤온톤 워터마크 패턴 10종
 function getCarvedPattern(regIdx) {
