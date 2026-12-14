@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.DokuDoku" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">#3A2C20</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

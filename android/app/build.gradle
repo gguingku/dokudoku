@@ -1,0 +1,75 @@
+plugins {
+    id 'com.android.application'
+}
+
+def releaseKeystorePath = System.getenv('DOKU_RELEASE_KEYSTORE')
+def releaseStorePassword = System.getenv('DOKU_RELEASE_STORE_PASSWORD')
+def releaseKeyAlias = System.getenv('DOKU_RELEASE_KEY_ALIAS')
+def releaseKeyPassword = System.getenv('DOKU_RELEASE_KEY_PASSWORD')
+
+android {
+    namespace 'com.gguingku.dokudoku'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.gguingku.dokudoku'
+        minSdk 26
+        targetSdk 36
+        versionCode 25
+        versionName '0.6.0-beta'
+        manifestPlaceholders = [launcherLabel: '@string/app_name']
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs = ['../../www']
+        }
+    }
+
+    signingConfigs {
+        release {
+            if (releaseKeystorePath && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
+                storeFile file(releaseKeystorePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+            versionNameSuffix '-debug'
+        }
+        preview {
+            initWith debug
+            debuggable true
+            applicationIdSuffix '.preview'
+            versionNameSuffix '-preview'
+            matchingFallbacks = ['debug']
+            manifestPlaceholders = [launcherLabel: '도쿠도쿠 미리보기']
+        }
+        release {
+            if (releaseKeystorePath && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.18.0'
+}
