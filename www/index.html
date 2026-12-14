@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>도쿠도쿠 (DokuDoku) — 북유럽 논리 퍼즐</title>
-  <link rel="stylesheet" href="css/styles.css?v=055" />
+  <link rel="stylesheet" href="css/styles.css?v=060" />
 </head>
 <body>
-  <div class="viewport">
+  <div class="viewport" id="viewport">
     <main class="game-stage" id="gameStage">
-      <!-- 원목 트레이 전체 확대 레이어 (화면 폭에 맞게 14% 크게 · 좌표 100% 정밀 유지) -->
+      <!-- 원목 트레이 전체 확대 레이어 (화면 폭에 맞게 정밀 유지) -->
       <div class="tray-zoom">
         <img class="tray-img" id="trayImg" src="assets/tray_birch.jpg" alt="도쿠도쿠 원목 트레이" />
 
@@ -26,14 +26,14 @@
         <img class="wood-bead wb-1" id="woodBead1" src="assets/wood_bead.png" alt="" />
         <img class="wood-bead wb-2" id="woodBead2" src="assets/wood_bead.png" alt="" />
 
-        <!-- 색상별 도토리 배치 현황바 -->
+        <!-- 보드판 상단 일체형 색상별 도토리 배치 현황바 (겹침 0%) -->
         <div class="region-bar" id="regionBar" aria-label="색상 구역별 도토리 현황"></div>
 
         <!-- 원목 트레이 중앙 퍼즐 보드 & 이펙트 레이어 -->
         <section class="board-bed" id="boardGrid" aria-label="도쿠도쿠 퍼즐판"></section>
         <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
 
-        <!-- 하단 실물 조각 버튼 4종 1줄 정렬 (되돌리기 · 힌트 · 빗자루 · 황금도토리) -->
+        <!-- 하단 실물 조각 버튼 3종 균형 정렬 (되돌리기 · 논리 힌트 · 황금 도토리 / 빗자루 제거) -->
         <button type="button" class="wood-key wk-b0" id="btnUndo" aria-label="되돌리기">
           <img src="assets/btn_undo.png" alt="" />
         </button>
@@ -41,17 +41,13 @@
           <img src="assets/btn_hint.png" alt="" />
           <span class="hint-badge" id="hintBadge">5</span>
         </button>
-        <button type="button" class="wood-key wk-b2" id="btnBroom" aria-label="원목 빗자루">
-          <img src="assets/ico_broom.png" alt="" />
-          <span class="hint-badge broom-badge" id="broomBadge">3</span>
-        </button>
         <button type="button" class="wood-key wk-b3" id="btnGold" aria-label="황금 도토리">
           <img src="assets/ico_gold.png" alt="" />
           <span class="hint-badge gold-badge" id="goldBadge">2</span>
         </button>
       </div>
 
-      <!-- 상단 1줄 원목 HUD: 현재 레벨 · 실시간 타이머 + 달력·공방·랭킹 원목 아이콘 3종 -->
+      <!-- 상단 편의성 개선 원목 HUD: 레벨·타이머 + 라벨이 붙은 달력·공방·랭킹 버튼 -->
       <header class="top-table-bar">
         <div class="top-left-group">
           <button type="button" class="level-picker-btn" id="btnLevelPicker">Lv.1 ▾</button>
@@ -61,12 +57,15 @@
         <div class="top-icon-group">
           <button type="button" class="wood-icon-btn" id="btnNavDaily" aria-label="오늘의 달력">
             <img src="assets/ico_calendar.png" alt="" />
+            <span class="top-icon-label" id="lblNavDaily">달력</span>
           </button>
           <button type="button" class="wood-icon-btn" id="btnNavAtelier" aria-label="공방 진열장">
             <img src="assets/ico_atelier.png" alt="" />
+            <span class="top-icon-label" id="lblNavAtelier">공방</span>
           </button>
           <button type="button" class="wood-icon-btn" id="btnNavLeague" aria-label="주간 리그">
             <img src="assets/ico_league.png" alt="" />
+            <span class="top-icon-label" id="lblNavLeague">랭킹</span>
           </button>
         </div>
       </header>
@@ -80,18 +79,11 @@
         </div>
       </div>
 
-      <!-- 플로팅 알림 · 1단계 코치 · 콤보 배너 · 상용급 클리어 꽃가루 레이어 -->
+      <!-- 플로팅 알림 · 코치 · 콤보 배너 · 클리어 꽃가루 레이어 -->
       <div class="toast" id="toast"></div>
       <div class="coach-bar" id="coachBar"></div>
       <div class="combo-banner" id="comboBanner" aria-hidden="true"></div>
       <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
-
-      <!-- 처음 실행 시 아이콘 기능 안내 풍선 도움말 오버레이 -->
-      <div class="balloon-overlay" id="balloonOverlay">
-        <div class="balloon-bubble balloon-top" id="balloonTop"></div>
-        <div class="balloon-bubble balloon-bottom" id="balloonBottom"></div>
-        <button type="button" class="balloon-ok" id="btnBalloonOk">확인했어요</button>
-      </div>
 
       <!-- 하단 테이블 여백: 깔끔한 조작 팁 + 배너 광고 안전 영역 -->
       <footer class="bottom-table-area">
@@ -112,11 +104,29 @@
         </div>
       </div>
 
-      <!-- 첫판 / 신규 단계 가이드 모달 -->
+      <!-- 전용 4×4 임시맵 인터랙티브 최초 튜토리얼 모달 -->
+      <div class="modal" id="tutModal">
+        <div class="modal-card tut-modal-card">
+          <div class="tut-step-pills" id="tutStepPills">
+            <span class="tut-dot active"></span>
+            <span class="tut-dot"></span>
+            <span class="tut-dot"></span>
+          </div>
+          <h2 id="tutModalTitle">도쿠도쿠 10초 체험 가이드</h2>
+          <p class="tut-modal-desc" id="tutModalDesc"></p>
+          <div class="tut-stage-box" id="tutStageBox"></div>
+          <div class="modal-actions">
+            <button type="button" class="btn-wood-primary" id="btnTutNext">다음으로</button>
+            <button type="button" class="btn-wood-secondary" id="btnTutSkip">건너뛰고 바로 시작</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 신규 기믹 가이드 모달 -->
       <div class="modal" id="guideModal">
         <div class="modal-card">
           <img class="modal-acorn" src="assets/acorn_token.png" alt="도토리" />
-          <h2 id="guideTitle">도쿠도쿠 첫판 가이드</h2>
+          <h2 id="guideTitle">도쿠도쿠 가이드</h2>
           <div id="guideBody"></div>
           <div class="modal-actions">
             <button type="button" class="btn-wood-primary" id="btnGuideOk">시작하기</button>
@@ -124,12 +134,12 @@
         </div>
       </div>
 
-      <!-- 클리어 모달 (+5단계 선물 상자) -->
+      <!-- 클리어 모달 (+5단계 선물 상자 · 깔끔한 2줄 스탯 정렬) -->
       <div class="modal" id="clearModal">
         <div class="modal-card">
           <img class="modal-acorn" src="assets/acorn_token.png" alt="도토리" />
           <h2 id="clearTitle">완벽하게 맞췄어요!</h2>
-          <p id="clearSub"></p>
+          <div class="clear-stats-box" id="clearSub"></div>
           <div class="gift-badge" id="giftBadge" style="display:none"></div>
           <div class="gift-badge" id="streakBadge" style="display:none"></div>
           <div class="modal-actions">
@@ -176,7 +186,7 @@
         </div>
       </div>
 
-      <!-- 보상 획득 축포 팝업 + 원터치 바로 장착 모달 (옵션 D) -->
+      <!-- 보상 획득 축포 팝업 + 원터치 바로 장착 모달 -->
       <div class="modal" id="rewardModal">
         <div class="modal-card reward-modal-card">
           <div class="reward-shine"></div>
@@ -204,12 +214,12 @@
             <button type="button" class="btn-wood-secondary" id="btnGuideAgain"></button>
             <button type="button" class="btn-wood-primary" id="btnCloseSettings">닫기</button>
           </div>
-          <div class="app-version-tag" id="appVersionTag">v0.5.6-beta</div>
+          <div class="app-version-tag" id="appVersionTag">v0.6.0-beta</div>
         </div>
       </div>
     </main>
   </div>
 
-  <script type="module" src="js/app.js?v=055"></script>
+  <script type="module" src="js/app.js?v=060"></script>
 </body>
 </html>

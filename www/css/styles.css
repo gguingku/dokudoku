@@ -1850,11 +1850,11 @@ html, body {
 /* 실제 스마트폰 화면(19.5:9 / 20:9 등 긴 비율)에서도 트레이와 버튼·보드가 1px도 어긋나지 않도록 9:16 정밀 유지 */
 @media (max-width: 520px) {
   html, body {
-    background: #DFD2BE;
+    background: #3B2D21;
   }
   .viewport {
     padding: 0;
-    background: linear-gradient(90deg, #E8DAC4 0%, #E8DAC4 50%, #D2CBC0 50%, #D2CBC0 100%);
+    background: transparent;
   }
   .game-stage {
     width: min(100vw, calc(100dvh * 756 / 1344));
@@ -1865,6 +1865,305 @@ html, body {
     box-shadow: none;
   }
   .top-table-bar {
-    top: max(2%, env(safe-area-inset-top, 8px));
+    top: max(1.6%, env(safe-area-inset-top, 6px));
   }
+}
+
+/* =========================================================================
+   v0.6.0 전면 UI/UX 폴리싱 (14-1 ~ 14-7 피드백 전량 반영)
+   ========================================================================= */
+
+/* 14-4: 보드 테마별 위·아래 자연스러운 풀스크린 배경 확장 (이질감 띠 제거) */
+.viewport {
+  position: relative;
+  overflow: hidden;
+  background-color: #3A2C20;
+}
+.viewport::before {
+  content: '';
+  position: fixed;
+  inset: -24px;
+  z-index: 0;
+  background-image: var(--tray-bg-url, url('../assets/tray_birch.jpg'));
+  background-size: cover;
+  background-position: center;
+  filter: blur(12px) saturate(0.95) brightness(0.94);
+  transform: scale(1.06);
+  pointer-events: none;
+}
+.game-stage {
+  position: relative;
+  z-index: 1;
+}
+
+/* 상단 메뉴 편의성 개선: 아이콘 아래 명확한 미니 라벨 */
+.wood-icon-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: auto;
+  gap: 1px;
+}
+.wood-icon-btn img {
+  width: 34px;
+  height: 34px;
+}
+.top-icon-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #FFFDF8;
+  text-shadow: 0 1px 3px rgba(38, 22, 10, 0.85);
+  line-height: 1.1;
+  letter-spacing: -0.2px;
+}
+
+/* 14-1: 색상별 남은 말 현황바를 보드판 상단과 일체형 탭으로 통합 (겹침 0%) */
+.region-bar {
+  top: 28.45%;
+  padding: 2.5px 9px 3px;
+  border-radius: 11px 11px 3px 3px;
+  background: rgba(253, 248, 238, 0.94);
+  border: 1px solid rgba(112, 86, 58, 0.24);
+  border-bottom: 1.5px solid rgba(112, 86, 58, 0.34);
+  box-shadow: 0 -1px 4px rgba(74, 57, 40, 0.08), 0 2px 4px rgba(58, 38, 20, 0.14);
+}
+.region-bar.compact {
+  padding: 2px 7px 2.5px;
+  gap: 2px;
+}
+.board-bed {
+  top: 31.65%;
+  height: 38.0%;
+}
+
+/* 하단 빗자루 제거 후 3버튼 균형 중앙 정렬 (되돌리기 · 힌트 · 황금 도토리) */
+.wk-b0 { left: 24.5%; top: 71.0%; width: 9.2%; height: 5.1%; }
+.wk-b1 { left: 45.4%; top: 71.0%; width: 9.2%; height: 5.1%; }
+.wk-b3 { left: 66.3%; top: 71.0%; width: 9.2%; height: 5.1%; }
+
+/* 14-2 -> 14-7 스타일: 튀지 않으면서 명확하고 세련된 톤온톤 워터마크 패턴 */
+.carved-pat {
+  width: 64%;
+  height: 64%;
+  color: var(--tile-carve);
+  opacity: 0.26;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* 14-5: 세련된 원목 감성 닉네임 변경 바 (세로 줄바꿈 완전 방지) */
+.nick-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #FFFDF9;
+  border: 1.5px solid #D5BEA0;
+  border-radius: 14px;
+  padding: 4px 4px 4px 12px;
+  margin-bottom: 10px;
+  box-shadow: inset 0 1px 3px rgba(74, 57, 40, 0.08);
+}
+.nick-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 6px 4px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #443120;
+  outline: none;
+}
+.nick-save-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #D27B52 0%, #B45C36 100%);
+  color: #FFFDF9;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 7px 13px;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(180, 92, 54, 0.3);
+}
+.nick-save-btn:active {
+  transform: scale(0.96);
+}
+
+/* 랭킹 목록 내부 스크롤 (15등 이상 길어져도 카드 안에서 쾌적하게 스크롤) */
+.league-list {
+  max-height: 290px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 3px;
+  margin-bottom: 8px;
+}
+
+/* 14-6: 클리어 결과창 깔끔한 2줄 정렬 스탯 카드 */
+.clear-stats-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 12px;
+  align-items: center;
+}
+.clear-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+.clear-stat-pill {
+  white-space: nowrap;
+  background: #F4E9D6;
+  border: 1px solid #DEC8A8;
+  color: #4A3928;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+.clear-stat-pill.accent {
+  background: #FBF0D7;
+  border-color: #D8AD64;
+  color: #6B4214;
+}
+
+/* 전용 4×4 임시맵 최초 튜토리얼 모달 스타일 */
+.tut-modal-card {
+  max-width: 344px;
+  padding: 16px 16px 14px;
+}
+.tut-step-pills {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.tut-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #DFCEB8;
+  transition: all 0.2s ease;
+}
+.tut-dot.active {
+  width: 22px;
+  background: #C97654;
+}
+.tut-modal-desc {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #543F2C;
+  margin-bottom: 10px;
+  word-break: keep-all;
+}
+.tut-stage-box {
+  position: relative;
+  margin: 0 auto 12px;
+}
+.tut-mini-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  width: 216px;
+  height: 216px;
+  margin: 0 auto;
+  padding: 7px;
+  background: #D9B78C;
+  border-radius: 14px;
+  border: 2px solid #B68A58;
+  box-shadow: inset 0 2px 6px rgba(68, 42, 18, 0.25);
+  touch-action: none;
+}
+.tut-cell {
+  position: relative;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-bottom: 3px solid rgba(72, 52, 34, 0.22);
+  font-weight: 900;
+  transition: transform 0.1s ease;
+}
+.tut-cell.tut-target {
+  box-shadow: 0 0 0 2.5px #E06D3E, 0 0 10px rgba(224, 109, 62, 0.55);
+  z-index: 2;
+}
+.tut-cell img {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.tut-x {
+  font-size: 20px;
+  font-weight: 900;
+  color: rgba(68, 45, 24, 0.72);
+  line-height: 1;
+  pointer-events: none;
+}
+.tut-drag-hand {
+  position: absolute;
+  top: 22px;
+  left: 62px;
+  font-size: 24px;
+  pointer-events: none;
+  z-index: 6;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
+  animation: tutDragSlide 1.8s ease-in-out infinite;
+}
+@keyframes tutDragSlide {
+  0% { transform: translate(0, 0) scale(1); opacity: 0; }
+  15% { transform: translate(0, 0) scale(0.92); opacity: 1; }
+  75% { transform: translate(112px, 0) scale(0.92); opacity: 1; }
+  100% { transform: translate(112px, 0) scale(1); opacity: 0; }
+}
+.tut-dbl-hand {
+  position: absolute;
+  top: 76px;
+  left: 162px;
+  font-size: 24px;
+  pointer-events: none;
+  z-index: 6;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
+  animation: handDoubleTap 1.4s ease-in-out infinite;
+}
+.tut-rules-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 4px 0;
+}
+.tut-rule-card {
+  background: #F6ECDC;
+  border: 1.5px solid #DEC8A8;
+  border-radius: 12px;
+  padding: 9px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.tut-rule-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+.tut-rule-txt {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #4A3928;
+  line-height: 1.3;
+  word-break: keep-all;
 }

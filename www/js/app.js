@@ -15,20 +15,31 @@ import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.5.5-beta';
+const APP_VERSION = 'v0.6.0-beta';
 
+// 14-7 스타일: 튀지 않으면서 색 구역을 명확히 구분해 주는 세련된 톤온톤 워터마크 패턴 10종
 function getCarvedPattern(regIdx) {
   const shapes = [
-    '<circle cx="12" cy="12" r="3.2" />',
-    '<path d="M12 7.5L16.5 12L12 16.5L7.5 12Z" />',
-    '<path d="M8 14.5Q12 8.5 16 14.5" />',
-    '<rect x="9" y="9" width="6" height="6" rx="1.2" />',
-    '<path d="M12 7.5V16.5M7.5 12H16.5" />',
-    '<circle cx="9.5" cy="12" r="1.5" /><circle cx="14.5" cy="12" r="1.5" />',
-    '<path d="M8 15L12 8L16 15Z" />',
-    '<path d="M8 9.5Q12 13 16 9.5M8 14.5Q12 18 16 14.5" />',
-    '<path d="M12 7L13.5 10.5L17 12L13.5 13.5L12 17L10.5 13.5L7 12L10.5 10.5Z" />',
-    '<path d="M9 9L15 15M15 9L9 15" /><circle cx="12" cy="12" r="5" />',
+    // 0: 쌍둥이 새싹 잎
+    '<path d="M12 18V11M12 12C12 8.2 8.5 7 6.5 7.5C6.8 10.5 9 12.2 12 12ZM12 12C12 8.2 15.5 7 17.5 7.5C17.2 10.5 15 12.2 12 12Z" />',
+    // 1: 3x3 미니 도트 격자
+    '<circle cx="7.5" cy="7.5" r="1.4"/><circle cx="12" cy="7.5" r="1.4"/><circle cx="16.5" cy="7.5" r="1.4"/><circle cx="7.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="16.5" cy="12" r="1.4"/><circle cx="7.5" cy="16.5" r="1.4"/><circle cx="12" cy="16.5" r="1.4"/><circle cx="16.5" cy="16.5" r="1.4"/>',
+    // 2: 4잎 네잎꽃
+    '<circle cx="12" cy="8.2" r="2.3"/><circle cx="15.8" cy="12" r="2.3"/><circle cx="12" cy="15.8" r="2.3"/><circle cx="8.2" cy="12" r="2.3"/>',
+    // 3: 부드러운 2단 파도 물결
+    '<path fill="none" stroke-width="2" d="M6.5 9.8Q9.2 7.2 12 9.8T17.5 9.8M6.5 14.8Q9.2 12.2 12 14.8T17.5 14.8" />',
+    // 4: 미니 삼각형 4개 모자이크
+    '<path d="M9 6.5L11.2 10.5H6.8Z M15 6.5L17.2 10.5H12.8Z M9 13.5L11.2 17.5H6.8Z M15 13.5L17.2 17.5H12.8Z" />',
+    // 5: 부드러운 종 실루엣
+    '<path d="M12 6.5C9.2 6.5 7.6 8.8 7.6 11.8V14.5L6.5 15.8H17.5L16.4 14.5V11.8C16.4 8.8 14.8 6.5 12 6.5ZM10.4 16.8A1.7 1.7 0 0 0 13.6 16.8Z" />',
+    // 6: 숲속 풀잎 3가닥
+    '<path fill="none" stroke-width="2" d="M8 17C8 12.5 6.8 9.5 6 8M12 17C12 12 12 8.5 12 7M16 17C16 12.5 17.2 9.5 18 8" />',
+    // 7: 4각 별빛 다이아
+    '<path d="M12 6.2L13.7 10.3L17.8 12L13.7 13.7L12 17.8L10.3 13.7L6.2 12L10.3 10.3Z" />',
+    // 8: 미니 마름모 2x2
+    '<path d="M9 6.8L11.2 9L9 11.2L6.8 9Z M15 6.8L17.2 9L15 11.2L12.8 9Z M9 12.8L11.2 15L9 17.2L6.8 15Z M15 12.8L17.2 15L15 17.2L12.8 15Z" />',
+    // 9: 동심원 나무 나이테
+    '<circle fill="none" stroke-width="1.9" cx="12" cy="12" r="5.6"/><circle cx="12" cy="12" r="2.2"/>',
   ];
   return `<svg class="carved-pat" viewBox="0 0 24 24" aria-hidden="true">${shapes[regIdx % shapes.length]}</svg>`;
 }
@@ -349,14 +360,19 @@ class DokuApp {
       btnUndo: document.getElementById('btnUndo'),
       btnHint: document.getElementById('btnHint'),
       hintBadge: document.getElementById('hintBadge'),
-      broomBadge: document.getElementById('broomBadge'),
       goldBadge: document.getElementById('goldBadge'),
-      btnBroom: document.getElementById('btnBroom'),
       btnGold: document.getElementById('btnGold'),
-      balloonOverlay: document.getElementById('balloonOverlay'),
-      balloonTop: document.getElementById('balloonTop'),
-      balloonBottom: document.getElementById('balloonBottom'),
-      btnBalloonOk: document.getElementById('btnBalloonOk'),
+      viewport: document.getElementById('viewport'),
+      lblNavDaily: document.getElementById('lblNavDaily'),
+      lblNavAtelier: document.getElementById('lblNavAtelier'),
+      lblNavLeague: document.getElementById('lblNavLeague'),
+      tutModal: document.getElementById('tutModal'),
+      tutStepPills: document.getElementById('tutStepPills'),
+      tutModalTitle: document.getElementById('tutModalTitle'),
+      tutModalDesc: document.getElementById('tutModalDesc'),
+      tutStageBox: document.getElementById('tutStageBox'),
+      btnTutNext: document.getElementById('btnTutNext'),
+      btnTutSkip: document.getElementById('btnTutSkip'),
       toast: document.getElementById('toast'),
       coachBar: document.getElementById('coachBar'),
       tipBar: document.getElementById('tipBar'),
@@ -502,38 +518,24 @@ class DokuApp {
       this.closeSpotlightHint();
     });
 
-    // 원목 빗자루 아이템 (자동 × 정리 · 0개면 보상형 광고로 무료 충전)
-    this.el.btnBroom.addEventListener('click', () => {
-      if (this.engine.cleared || this.engine.gameOver) return;
-      this.resetIdleNudge();
-      if (this.brooms <= 0) {
+    // 하단 빗자루 기능 제거 (v0.6.0) — 3버튼 균형 레이아웃 유지
+    if (this.el.btnTutNext) {
+      this.el.btnTutNext.addEventListener('click', () => {
         this.audio.playButtonClick();
-        if (window.confirm(this.t('adRefillBroom'))) {
-          this.requestRewardedAd('refill_broom', () => {
-            this.brooms += 1;
-            this.saveProgress();
-            this.renderItemBadges();
-            this.audio.playClear();
-            this.showToast(this.t('adRefillDone'));
-          });
+        if (this.practiceTutStep < 3) {
+          this.practiceTutStep += 1;
+          this.renderPracticeTutorial();
+        } else {
+          this.closePracticeTutorial();
         }
-        return;
-      }
-      const cnt = this.engine.applyBroom();
-      if (cnt === 0) {
+      });
+    }
+    if (this.el.btnTutSkip) {
+      this.el.btnTutSkip.addEventListener('click', () => {
         this.audio.playButtonClick();
-        this.showToast(this.t('broomNone'));
-        return;
-      }
-      this.brooms -= 1;
-      this.saveProgress();
-      this.audio.playLineClear();
-      this.vibrate('place');
-      this.renderItemBadges();
-      this.renderBoard();
-      this.renderCoach();
-      this.showToast(this.t('broomUsed').replace('{n}', cnt));
-    });
+        this.closePracticeTutorial();
+      });
+    }
 
     // 황금 도토리 아이템 (확실한 정답 1개 바로 배치 · 0개면 보상형 광고로 무료 충전)
     this.el.btnGold.addEventListener('click', () => {
@@ -564,7 +566,7 @@ class DokuApp {
     this.el.btnDoubleGift.addEventListener('click', () => {
       this.requestRewardedAd('double_gift', () => {
         this.hints += 4;
-        this.brooms += 2;
+        this.goldAcorns += 2;
         this.saveProgress();
         this.audio.playClear();
         this.goAfterClear();
@@ -575,7 +577,7 @@ class DokuApp {
       const stageId = !this.dailyModeKey ? PUZZLES[this.stageIdx].id : 0;
       if (stageId > 0 && stageId % 5 === 0) {
         this.hints += 2;
-        this.brooms += 1;
+        this.goldAcorns += 1;
         this.saveProgress();
       }
       this.audio.playButtonClick();
@@ -676,8 +678,8 @@ class DokuApp {
       this.audio.playBoardReveal();
       this.vibrate('place');
       this.el.welcomeModal.classList.remove('open');
-      if (this.stageIdx === 0 && this.clearedIds.size === 0) {
-        this.startInteractiveTutorial();
+      if (this.stageIdx === 0 && this.clearedIds.size === 0 && !this.seenBalloons) {
+        this.openPracticeTutorial();
       }
     });
     this.el.btnCloseSettings.addEventListener('click', () => {
@@ -691,16 +693,6 @@ class DokuApp {
     this.el.btnGuideOk.addEventListener('click', () => {
       this.audio.playBoardReveal();
       this.el.guideModal.classList.remove('open');
-      if (!this.seenBalloons) {
-        this.openBalloons();
-      }
-    });
-
-    this.el.btnBalloonOk.addEventListener('click', () => {
-      this.audio.playButtonClick();
-      this.seenBalloons = true;
-      this.saveProgress();
-      this.el.balloonOverlay.classList.remove('open');
     });
 
     this.el.boardGrid.addEventListener('pointermove', (e) => {
@@ -1006,18 +998,165 @@ class DokuApp {
   }
 
   openTutorial() {
-    this.el.guideTitle.textContent = this.t('tutTitle');
-    const items = this.t('tutItems');
-    this.el.guideBody.innerHTML = `<ol class="guide-list">${items.map((txt) => `<li>${txt}</li>`).join('')}</ol>`;
-    this.el.btnGuideOk.textContent = this.t('tutStart');
-    this.el.guideModal.classList.add('open');
+    this.openPracticeTutorial();
+  }
+
+  openPracticeTutorial() {
+    this.practiceTutStep = 1;
+    // 전용 4×4 임시 튜토리얼 보드 상태 (0=빈칸, 1=X, 2=도토리)
+    this.tutGrid = [
+      [2, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ];
+    this.tutDragging = false;
+    this.renderPracticeTutorial();
+    if (this.el.tutModal) this.el.tutModal.classList.add('open');
+  }
+
+  closePracticeTutorial() {
+    this.seenBalloons = true;
+    this.saveProgress();
+    if (this.el.tutModal) this.el.tutModal.classList.remove('open');
+  }
+
+  renderPracticeTutorial() {
+    if (!this.el.tutModal) return;
+    const isKo = this.lang === 'ko';
+    const step = this.practiceTutStep || 1;
+    const dots = this.el.tutStepPills.querySelectorAll('.tut-dot');
+    dots.forEach((d, idx) => d.classList.toggle('active', idx === step - 1));
+
+    const regColors = [
+      ['#B6C7AE', '#B6C7AE', '#F0BC91', '#F0BC91'],
+      ['#B6C7AE', '#B2CBE0', '#B2CBE0', '#F0BC91'],
+      ['#E8B2BA', '#E8B2BA', '#B2CBE0', '#F0BC91'],
+      ['#E8B2BA', '#F2E3B3', '#F2E3B3', '#F2E3B3'],
+    ];
+
+    if (step === 1) {
+      this.el.tutModalTitle.textContent = isKo ? '① 한 칸 탭 · 한 줄 드래그 (×)' : '① Tap or Drag a Full Line (×)';
+      this.el.tutModalDesc.textContent = isKo
+        ? '도토리가 놓인 가로줄·세로줄과 주변 한 칸에는 놓을 수 없어요. 빈 칸을 한 번 누르거나 손가락으로 쭉 밀어 한 줄을 한 번에 ×로 지워보세요!'
+        : 'Tap any cell or drag smoothly across a full row/column to mark × in one stroke!';
+      this.el.btnTutNext.textContent = isKo ? '다음 (더블클릭 배치) →' : 'Next (Place Acorn) →';
+      this.el.btnTutSkip.textContent = isKo ? '건너뛰고 바로 시작' : 'Skip Tutorial';
+      this.buildPracticeGrid(regColors, [[0, 1], [0, 2], [0, 3]], 'drag');
+    } else if (step === 2) {
+      this.tutGrid[0][1] = 1; this.tutGrid[0][2] = 1; this.tutGrid[0][3] = 1;
+      this.tutGrid[1][0] = 1; this.tutGrid[1][1] = 1;
+      this.el.tutModalTitle.textContent = isKo ? '② 두 번 탭(더블클릭)으로 도토리 놓기' : '② Double-Tap to Place Acorn';
+      this.el.tutModalDesc.textContent = isKo
+        ? '확실한 정답 칸을 찾았다면 그 칸을 빠르게 두 번 탭(더블클릭)해 보세요! 아래 반짝이는 칸을 두 번 눌러 도토리를 올려볼까요?'
+        : 'Found a sure spot? Double-tap the glowing cell below to place your acorn!';
+      this.el.btnTutNext.textContent = isKo ? '다음 (3가지 핵심 규칙) →' : 'Next (3 Core Rules) →';
+      this.el.btnTutSkip.textContent = isKo ? '건너뛰고 바로 시작' : 'Skip Tutorial';
+      this.buildPracticeGrid(regColors, [[1, 3]], 'double');
+    } else {
+      this.el.tutModalTitle.textContent = isKo ? '③ 이것만 기억하면 끝!' : '③ Just 3 Simple Rules!';
+      this.el.tutModalDesc.textContent = isKo
+        ? '찍기 없이 100% 논리로 푸는 원목 퍼즐이에요. 이제 1단계부터 즐겨보세요!'
+        : '100% pure logic, zero guessing. Ready for Stage 1!';
+      this.el.btnTutNext.textContent = isKo ? '✨ 이해했어요! 1단계 시작' : '✨ Got It! Start Lv.1';
+      this.el.btnTutSkip.style.display = 'none';
+      this.el.tutStageBox.innerHTML = `
+        <div class="tut-rules-3">
+          <div class="tut-rule-card">
+            <div class="tut-rule-icon">🎨</div>
+            <div class="tut-rule-txt">${isKo ? '색깔 구역마다<br/>도토리 1개' : '1 per Color<br/>Region'}</div>
+          </div>
+          <div class="tut-rule-card">
+            <div class="tut-rule-icon">➕</div>
+            <div class="tut-rule-txt">${isKo ? '가로·세로줄마다<br/>도토리 1개' : '1 per Row<br/>& Column'}</div>
+          </div>
+          <div class="tut-rule-card">
+            <div class="tut-rule-icon">🚫</div>
+            <div class="tut-rule-txt">${isKo ? '주변 1칸(대각선)<br/>붙이기 불가' : 'No Adjacent<br/>Touch'}</div>
+          </div>
+        </div>`;
+      return;
+    }
+    this.el.btnTutSkip.style.display = 'block';
+  }
+
+  buildPracticeGrid(regColors, targets, handMode) {
+    const tSet = new Set(targets.map(([r, c]) => `${r},${c}`));
+    const tokenSrc = this.getActiveTokenImg();
+    let html = '<div class="tut-mini-grid" id="tutMiniGrid">';
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const v = this.tutGrid[r][c];
+        const isT = tSet.has(`${r},${c}`) && v === 0;
+        const inner = v === 2 ? `<img src="${tokenSrc}" alt="" />` : v === 1 ? '<span class="tut-x">×</span>' : '';
+        html += `<div class="tut-cell ${isT ? 'tut-target' : ''}" data-tr="${r}" data-tc="${c}" style="background:${regColors[r][c]}">${inner}</div>`;
+      }
+    }
+    if (handMode === 'drag' && targets.some(([r, c]) => this.tutGrid[r][c] === 0)) {
+      html += '<div class="tut-drag-hand">👆</div>';
+    } else if (handMode === 'double' && this.tutGrid[1][3] !== 2) {
+      html += '<div class="tut-dbl-hand">👆</div>';
+    }
+    html += '</div>';
+    this.el.tutStageBox.innerHTML = html;
+
+    const gridEl = document.getElementById('tutMiniGrid');
+    if (!gridEl) return;
+    let lastTapKey = '';
+    let lastTapTs = 0;
+
+    const markTutX = (r, c) => {
+      if (this.tutGrid[r][c] === 0) {
+        this.tutGrid[r][c] = 1;
+        this.audio.playMarkX();
+        this.renderPracticeTutorial();
+      }
+    };
+
+    gridEl.addEventListener('pointerdown', (e) => {
+      const cell = e.target.closest('.tut-cell');
+      if (!cell) return;
+      const r = Number(cell.dataset.tr);
+      const c = Number(cell.dataset.tc);
+      if (this.practiceTutStep === 1) {
+        this.tutDragging = true;
+        markTutX(r, c);
+      } else if (this.practiceTutStep === 2 && r === 1 && c === 3) {
+        const now = Date.now();
+        const key = `${r},${c}`;
+        if (lastTapKey === key && now - lastTapTs < 450) {
+          this.tutGrid[1][3] = 2;
+          this.audio.playAcornPlace(1);
+          this.vibrate('place');
+          this.renderPracticeTutorial();
+          setTimeout(() => {
+            if (this.practiceTutStep === 2) {
+              this.practiceTutStep = 3;
+              this.renderPracticeTutorial();
+            }
+          }, 550);
+        } else {
+          lastTapKey = key;
+          lastTapTs = now;
+          this.audio.playButtonClick();
+        }
+      }
+    });
+
+    gridEl.addEventListener('pointermove', (e) => {
+      if (!this.tutDragging || this.practiceTutStep !== 1) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const cell = el && el.closest ? el.closest('.tut-cell') : null;
+      if (!cell) return;
+      markTutX(Number(cell.dataset.tr), Number(cell.dataset.tc));
+    });
+
+    window.addEventListener('pointerup', () => { this.tutDragging = false; }, { once: true });
   }
 
   openBalloons() {
-    this.el.balloonTop.innerHTML = this.t('balloonTopText').replace('\n', '<br/>');
-    this.el.balloonBottom.innerHTML = this.t('balloonBottomText').replace('\n', '<br/>');
-    this.el.btnBalloonOk.textContent = this.t('balloonOk');
-    this.el.balloonOverlay.classList.add('open');
+    // v0.6.0: 화살표 가림 풍선 대신 전용 4×4 임시맵 튜토리얼로 통합
+    this.openPracticeTutorial();
   }
 
   openSimpleGuide(title, desc) {
@@ -1345,7 +1484,7 @@ class DokuApp {
     const myStickyEl = document.getElementById('myRankSticky');
 
     if (this.activeRankTab === 'global') {
-      const rows = await this.ranking.fetchGlobalTop(30);
+      const rows = await this.ranking.fetchGlobalTop(50);
       if (!listEl) return;
       if (rows === null) {
         listEl.innerHTML = `<div class="league-row"><span>${this.t('rankOffline')}</span></div>`;
@@ -1458,8 +1597,15 @@ class DokuApp {
   renderAll() {
     this.el.adSlot.textContent = this.t('adSlot');
     if (this.el.trayImg) {
-      this.el.trayImg.src = this.getActiveTrayImg();
+      const traySrc = this.getActiveTrayImg();
+      this.el.trayImg.src = traySrc;
+      if (this.el.viewport) {
+        this.el.viewport.style.setProperty('--tray-bg-url', `url('../${traySrc}')`);
+      }
     }
+    if (this.el.lblNavDaily) this.el.lblNavDaily.textContent = this.t('lblDaily') || (this.lang === 'ko' ? '달력' : 'Daily');
+    if (this.el.lblNavAtelier) this.el.lblNavAtelier.textContent = this.t('lblAtelier') || (this.lang === 'ko' ? '공방' : 'Shop');
+    if (this.el.lblNavLeague) this.el.lblNavLeague.textContent = this.t('lblLeague') || (this.lang === 'ko' ? '랭킹' : 'Rank');
     document.querySelectorAll('.modal-acorn').forEach((im) => {
       im.src = this.getActiveTokenImg();
     });
@@ -1498,7 +1644,6 @@ class DokuApp {
 
   renderItemBadges() {
     this.el.hintBadge.textContent = String(this.hints);
-    this.el.broomBadge.textContent = String(this.brooms);
     this.el.goldBadge.textContent = String(this.goldAcorns);
   }
 
@@ -1996,9 +2141,23 @@ class DokuApp {
         : isLast
           ? this.t('allClearTitle')
           : this.t('clearTitle').replace('{n}', pz.id);
-      this.el.clearSub.textContent = isLast
-        ? this.t('allClearSub')
-        : `${this.t('clearTimeLabel').replace('{time}', formatTimeMs(this.stageElapsedMs)).replace('{score}', (this.lastClearScore || 500).toLocaleString())} · ${this.t('clearSub').replace('{stars}', stars).replace('{streak}', this.lastStreakBonus ? 5 : this.winStreak)}`;
+      if (isLast) {
+        this.el.clearSub.innerHTML = `<div class="clear-stat-row"><span class="clear-stat-pill">${this.t('allClearSub')}</span></div>`;
+      } else {
+        const tStr = formatTimeMs(this.stageElapsedMs);
+        const sStr = (this.lastClearScore || 500).toLocaleString();
+        const stNum = this.lastStreakBonus ? 5 : this.winStreak;
+        const isKo = this.lang === 'ko';
+        this.el.clearSub.innerHTML = `
+          <div class="clear-stat-row">
+            <span class="clear-stat-pill">⏱️ ${isKo ? '시간' : 'Time'} ${tStr}</span>
+            <span class="clear-stat-pill accent">🏆 +${sStr}${isKo ? '점' : 'pt'}</span>
+          </div>
+          <div class="clear-stat-row">
+            <span class="clear-stat-pill accent">⭐ ${isKo ? `별 +${stars}★ 획득` : `+${stars}★ Stars`}</span>
+            <span class="clear-stat-pill">🔥 ${isKo ? `연승 ${stNum}/5` : `Streak ${stNum}/5`}</span>
+          </div>`;
+      }
 
       this.el.giftBadge.style.display = isGift ? 'inline-block' : 'none';
       this.el.streakBadge.style.display = this.lastStreakBonus ? 'inline-block' : 'none';
