@@ -409,10 +409,9 @@ html, body {
   font-weight: 800;
 }
 
-/* 랭킹 하단 내 순위 고정 바 */
+/* 랭킹 하단 내 순위 고정 바 (닫기 버튼 바로 위에 항상 고정!) */
 .my-rank-sticky {
-  position: sticky;
-  bottom: 0;
+  flex-shrink: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -423,8 +422,48 @@ html, body {
   padding: 8px 12px;
   font-size: 12px;
   font-weight: 800;
-  margin: 8px 0;
-  box-shadow: 0 4px 12px rgba(45, 28, 12, 0.32);
+  margin: 0 0 8px;
+  box-shadow: 0 4px 12px rgba(45, 28, 12, 0.28);
+}
+
+.league-summary-compact {
+  background: linear-gradient(135deg, #F6E9D2 0%, #EFE0C4 100%);
+  border: 1.5px solid #D9B47E;
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.league-summary-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #4A3928;
+}
+
+.league-summary-streak {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #6E5236;
+}
+
+.league-summary-streak .streak-pips {
+  gap: 4px;
+}
+
+.league-summary-streak .streak-pip {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
 }
 
 .challenge-stage-btn {

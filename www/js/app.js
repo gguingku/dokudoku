@@ -432,6 +432,7 @@ class DokuApp {
       metaModal: document.getElementById('metaModal'),
       metaTitle: document.getElementById('metaTitle'),
       metaBody: document.getElementById('metaBody'),
+      myRankSticky: document.getElementById('myRankSticky'),
       btnCloseMeta: document.getElementById('btnCloseMeta'),
     };
   }
@@ -1269,6 +1270,7 @@ class DokuApp {
     }
 
     this.el.metaTitle.textContent = this.t('dailyTitle');
+    if (this.el.myRankSticky) this.el.myRankSticky.style.display = 'none';
     const pct = Math.min(100, Math.round((doneThisMonth / 20) * 100));
     this.el.metaBody.innerHTML = `
       <div class="cal-progress-wrap">
@@ -1302,6 +1304,7 @@ class DokuApp {
   // 2) 계절별 원목 공방 진열장 모달 (실제 나노바나나 원목판·소품 말 썸네일 + 즉시 장착)
   openAtelier() {
     this.el.metaTitle.textContent = this.t('atelierTitle');
+    if (this.el.myRankSticky) this.el.myRankSticky.style.display = 'none';
     const traysHtml = ATELIER_TRAYS.map((tr) => {
       const unlocked = this.isTrayUnlocked(tr);
       const equipped = this.selectedTray === tr.id;
@@ -1441,17 +1444,24 @@ class DokuApp {
         <button type="button" class="rank-tab ${this.activeRankTab === 'global' ? 'active' : ''}" data-rtab="global">${this.t('rankGlobalTab')}</button>
         <button type="button" class="rank-tab ${this.activeRankTab === 'stage' ? 'active' : ''}" data-rtab="stage">${this.t('rankStageTab')}</button>
       </div>
+      <div class="league-summary-compact">
+        <div class="league-summary-top">
+          <span>${curLeague.badge} ${curLeague.name[this.lang]}</span>
+          <span>${this.t('leagueStars').replace('{stars}', this.weeklyStars)}</span>
+        </div>
+        <div class="league-summary-streak">
+          <span>🔥 ${this.t('streakTitle')} (${this.winStreak}/5)</span>
+          <div class="streak-pips">${pips}</div>
+        </div>
+      </div>
       ${stageNavHtml}
       <div id="podiumSlot"></div>
       <div class="league-list" id="cloudRankList"><div class="league-row"><span>${this.t('rankLoading')}</span></div></div>
-      <div class="my-rank-sticky" id="myRankSticky"><span>${this.t('myRankLabel')}</span><span>...</span></div>
-      <div class="league-hero">${curLeague.badge} ${curLeague.name[this.lang]} · ${this.t('leagueStars').replace('{stars}', this.weeklyStars)}</div>
-      <div class="streak-box">
-        <strong>🔥 ${this.t('streakTitle')} (${this.winStreak}/5)</strong>
-        <p>${this.t('streakDesc')}</p>
-        <div class="streak-pips">${pips}</div>
-      </div>
     `;
+    if (this.el.myRankSticky) {
+      this.el.myRankSticky.style.display = 'flex';
+      this.el.myRankSticky.innerHTML = `<span>${this.t('myRankLabel')}</span><span>...</span>`;
+    }
     this.el.btnCloseMeta.textContent = this.t('close');
 
     this.el.metaBody.querySelectorAll('.rank-tab').forEach((btn) => {
