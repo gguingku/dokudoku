@@ -18,7 +18,7 @@ export const WOOD_PALETTE = [
 
 // 계절별 원목 공방 진열장 — 실제 나노바나나 원목판 & 나무 소품 말 컬렉션 (단계 달성 시 즉시 해금 및 장착)
 export const ATELIER_TRAYS = [
-  { id: 'birch', img: 'assets/tray_birch.jpg', thumb: 'assets/thumb_birch.jpg', name: { ko: '자작나무', en: 'Sunlit Birch' }, unlockStage: 1, cond: { ko: '기본 지급', en: 'Default' } },
+  { id: 'birch', img: 'assets/tray_birch.jpg?v=061', thumb: 'assets/thumb_birch.jpg', name: { ko: '자작나무', en: 'Sunlit Birch' }, unlockStage: 1, cond: { ko: '기본 지급', en: 'Default' } },
   { id: 'walnut', img: 'assets/tray_walnut.jpg', thumb: 'assets/thumb_walnut.jpg', name: { ko: '호두나무', en: 'Walnut' }, unlockStage: 30, cond: { ko: '30단계 달성', en: 'Clear Lv.30' } },
   { id: 'cherry', img: 'assets/tray_cherry.jpg', thumb: 'assets/thumb_cherry.jpg', name: { ko: '체리우드', en: 'Cherry Wood' }, unlockStage: 70, cond: { ko: '70단계 달성', en: 'Clear Lv.70' } },
   { id: 'hinoki', img: 'assets/tray_hinoki.jpg', thumb: 'assets/thumb_hinoki.jpg', name: { ko: '편백나무', en: 'Hinoki' }, unlockStage: 120, cond: { ko: '120단계 달성', en: 'Clear Lv.120' } },
