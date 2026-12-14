@@ -39,12 +39,13 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
       - name: Decode Optional Release Keystore
-        if: ${{ secrets.DOKU_RELEASE_KEYSTORE_B64 != '' }}
         env:
           KEY_B64: ${{ secrets.DOKU_RELEASE_KEYSTORE_B64 }}
         run: |
-          echo "$KEY_B64" | base64 -d > /tmp/doku-release.jks
-          echo "DOKU_RELEASE_KEYSTORE=/tmp/doku-release.jks" >> "$GITHUB_ENV"
+          if [ -n "$KEY_B64" ]; then
+            echo "$KEY_B64" | base64 -d > /tmp/doku-release.jks
+            echo "DOKU_RELEASE_KEYSTORE=/tmp/doku-release.jks" >> "$GITHUB_ENV"
+          fi
       - name: Build Side-by-Side Preview APK and Release AAB
         working-directory: android
         env:
