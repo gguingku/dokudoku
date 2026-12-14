@@ -15,7 +15,9 @@ import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.2-beta';
+const APP_VERSION = 'v0.6.3-beta';
+// 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
+const CLOSED_TEST_BANNER_ONLY = true;
 
 // 14-7 스타일: 튀지 않으면서 색 구역을 명확히 구분해 주는 세련된 톤온톤 워터마크 패턴 10종
 function getCarvedPattern(regIdx) {
@@ -582,8 +584,8 @@ class DokuApp {
         this.saveProgress();
       }
       this.audio.playButtonClick();
-      // 전면 광고 완화: 처음 10판까지 광고 없음 -> 11단계 이후 7판마다 1번 (17, 24, 31, 38...)
-      if (stageId > 10 && (stageId - 10) % 7 === 0 && window.AndroidAds && window.AndroidAds.showInterstitial) {
+      // 전면 광고 완화: 처음 10판까지 광고 없음 -> 11단계 이후 7판마다 1번 (비공개 테스트 기간에는 하단 배너만 유지)
+      if (!CLOSED_TEST_BANNER_ONLY && stageId > 10 && (stageId - 10) % 7 === 0 && window.AndroidAds && window.AndroidAds.showInterstitial) {
         window.AndroidAds.showInterstitial();
       }
       this.goAfterClear();
@@ -731,9 +733,9 @@ class DokuApp {
     });
   }
 
-  // 안드로이드 네이티브 AdMob 보상형 시험광고 브릿지 (웹에서는 즉시 보상 체험)
+  // 안드로이드 네이티브 AdMob 보상형 시험광고 브릿지 (비공개 테스트 기간에는 하단 배너만 유지하고 즉시 보상 지급)
   requestRewardedAd(tag, onReward) {
-    if (window.AndroidAds && typeof window.AndroidAds.showRewarded === 'function') {
+    if (!CLOSED_TEST_BANNER_ONLY && window.AndroidAds && typeof window.AndroidAds.showRewarded === 'function') {
       window.__onAdReward = () => {
         window.__onAdReward = null;
         onReward();
