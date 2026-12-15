@@ -2304,6 +2304,161 @@ html, body {
   color: #7D6A54;
 }
 
+/* ===== v0.6.6-beta: 화려한 오늘의 데일리 초대 모달 + 월 이동/5일 마감 달력 ===== */
+.daily-invite-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #FFFDF7 0%, #FBF1DE 100%);
+  border: 2.5px solid #DFBA78;
+  box-shadow: 0 18px 40px rgba(74, 48, 22, 0.34), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+}
+.daily-invite-glow {
+  position: absolute;
+  top: -42px;
+  left: 50%;
+  width: 260px;
+  height: 220px;
+  margin-left: -130px;
+  background: radial-gradient(circle, rgba(255, 212, 102, 0.52) 0%, rgba(255, 212, 102, 0) 70%);
+  pointer-events: none;
+  animation: rewardGlow 2.4s ease-in-out infinite;
+}
+.daily-invite-badge {
+  position: relative;
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #E2973D 0%, #C76D2C 100%);
+  color: #FFFDF8;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  box-shadow: 0 3px 10px rgba(199, 109, 44, 0.32);
+  margin-bottom: 10px;
+}
+.daily-invite-hero {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.daily-invite-ico {
+  width: 74px;
+  height: 74px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(92, 60, 26, 0.28));
+  animation: inviteFloat 2.2s ease-in-out infinite;
+}
+@keyframes inviteFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(1.04); }
+}
+.daily-invite-date {
+  position: absolute;
+  bottom: -2px;
+  right: -8px;
+  background: #4E3420;
+  color: #FFE7A8;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 2px solid #FFF7E8;
+}
+.daily-invite-sub {
+  font-size: 12.5px;
+  color: #6B533B;
+  margin: 4px 0 10px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.daily-invite-reward-box {
+  background: linear-gradient(135deg, #FFF5DC 0%, #FDE7B6 100%);
+  border: 1.8px solid #E5B964;
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #704114;
+  white-space: pre-line;
+  line-height: 1.5;
+  margin-bottom: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.daily-invite-month-box {
+  background: #F5EAD6;
+  border: 1px solid #DEC8A4;
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin-bottom: 14px;
+}
+.daily-invite-month-txt {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #5A432D;
+  margin-bottom: 5px;
+}
+.daily-invite-cta {
+  background: linear-gradient(135deg, #DC8838 0%, #BD6324 100%) !important;
+  box-shadow: 0 4px 14px rgba(189, 99, 36, 0.38) !important;
+}
+
+/* 달력 월 이동 바 & 5일 마감 안내 */
+.cal-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.cal-nav-btn {
+  width: 34px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1.5px solid #D7BE9A;
+  background: #FFF9EE;
+  color: #563F29;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.cal-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.cal-nav-label {
+  font-size: 14px;
+  font-weight: 900;
+  color: #4A3524;
+}
+.cal-deadline-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 6px 10px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  text-align: center;
+  word-break: keep-all;
+}
+.cal-deadline-pill.open {
+  background: #FFF3D4;
+  border: 1px solid #E4BA66;
+  color: #7D4A14;
+}
+.cal-deadline-pill.closed {
+  background: #EFE7DA;
+  border: 1px solid #D3C3A8;
+  color: #7A6754;
+}
+.cal-day.expired {
+  opacity: 0.45;
+  background: #EAE2D3;
+  color: #8D7C69;
+}
+
 /* 귀여운 도토리 팔다리·눈웃음 만세 오버레이 (클리어 시 뿅!) */
 .acorn-cheer-svg {
   position: absolute;

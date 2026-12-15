@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>도쿠도쿠 (DokuDoku) — 북유럽 논리 퍼즐</title>
-  <link rel="stylesheet" href="css/styles.css?v=065" />
+  <link rel="stylesheet" href="css/styles.css?v=066" />
 </head>
 <body>
   <div class="viewport" id="viewport">
@@ -201,6 +201,29 @@
         </div>
       </div>
 
+      <!-- 그날 첫 실행 시 화려한 '오늘의 데일리 풀이' 초대 모달 -->
+      <div class="modal" id="dailyInviteModal">
+        <div class="modal-card daily-invite-card">
+          <div class="daily-invite-glow"></div>
+          <div class="daily-invite-badge" id="dailyInviteBadge">✨ 오늘의 특별 챌린지</div>
+          <div class="daily-invite-hero">
+            <img src="assets/ico_calendar.png" alt="" class="daily-invite-ico" />
+            <span class="daily-invite-date" id="dailyInviteDate">12.16</span>
+          </div>
+          <h2 id="dailyInviteTitle">오늘의 데일리 퍼즐이 열렸어요!</h2>
+          <p class="daily-invite-sub" id="dailyInviteSub"></p>
+          <div class="daily-invite-reward-box" id="dailyInviteReward"></div>
+          <div class="daily-invite-month-box">
+            <div class="daily-invite-month-txt" id="dailyInviteMonthly"></div>
+            <div class="cal-progress-bar"><div class="cal-progress-fill" id="dailyInviteBar" style="width:0%"></div></div>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-wood-primary daily-invite-cta" id="btnDailyInviteGo">🌟 지금 바로 도전하기</button>
+            <button type="button" class="btn-wood-secondary" id="btnDailyInviteLater">나중에 할게요</button>
+          </div>
+        </div>
+      </div>
+
       <!-- 설정 모달 -->
       <div class="modal" id="settingsModal">
         <div class="modal-card">
@@ -210,19 +233,19 @@
             <button type="button" class="btn-wood-secondary" id="btnToggleBgm"></button>
             <button type="button" class="btn-wood-secondary" id="btnTogglePattern"></button>
             <button type="button" class="btn-wood-secondary" id="btnToggleHaptic"></button>
-            <button type="button" class="btn-wood-secondary" id="btnToggleAutoCross"></button>
             <button type="button" class="btn-wood-secondary" id="btnToggleSingleGlow"></button>
+            <button type="button" class="btn-wood-secondary" id="btnToggleAutoCross"></button>
             <button type="button" class="btn-wood-secondary" id="btnToggleRewardPop"></button>
             <button type="button" class="btn-wood-secondary" id="btnToggleLang"></button>
             <button type="button" class="btn-wood-secondary" id="btnGuideAgain"></button>
             <button type="button" class="btn-wood-primary" id="btnCloseSettings">닫기</button>
           </div>
-          <div class="app-version-tag" id="appVersionTag">v0.6.5-beta</div>
+          <div class="app-version-tag" id="appVersionTag">v0.6.6-beta</div>
         </div>
       </div>
     </main>
   </div>
 
-  <script type="module" src="js/app.js?v=065"></script>
+  <script type="module" src="js/app.js?v=066"></script>
 </body>
 </html>

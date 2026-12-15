@@ -15,7 +15,7 @@ import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.5-beta';
+const APP_VERSION = 'v0.6.6-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -148,9 +148,12 @@ class DokuApp {
     this.patternAid = true; // 옵션 B: 10색 음각 무늬 (설정에서 ON/OFF)
     this.hapticEnabled = true; // 옵션 C: 손끝 촉각 진동 (설정에서 ON/OFF)
     this.rewardPopupEnabled = true; // 옵션 D: 보상 획득 축하 팝업 (설정에서 ON/OFF)
-    this.autoCrossEnabled = false; // 30단계 해금: 가로·세로 자동 × (기본 OFF)
-    this.singleGlowEnabled = false; // 50단계 해금: 1칸 남음 반짝임 (기본 OFF)
+    this.autoCrossEnabled = false; // 50단계 해금: 가로·세로 자동 × (기본 OFF)
+    this.singleGlowEnabled = false; // 30단계 해금: 1칸 남음 반짝임 (기본 OFF)
     this.autoWaveMap = new Map(); // 도미노 파도 자동 × 연출용 좌표 -> 거리 맵
+    this.lastDailyInviteDate = ''; // 그날 첫 실행 시 데일리 초대 팝업 노출 기록 (YYYY-MM-DD)
+    this.completedMonths = new Set(); // 완주한 월 기록 (예: '2026-12')
+    this.lastDailyRewardGranted = false;
     this.selectedTray = 'birch';
     this.selectedToken = 'acorn';
     this.claimedRewards = new Set(['tray:birch', 'token:acorn']);
@@ -191,6 +194,9 @@ class DokuApp {
       this.openWelcomeNickname();
     } else if (this.stageIdx === 0 && this.clearedIds.size === 0) {
       this.startInteractiveTutorial();
+    } else {
+      // 그날 첫 실행 시 오늘의 데일리를 아직 안 풀었다면 화려한 데일리 초대 팝업 표시!
+      this.maybeShowDailyInvite();
     }
   }
 
@@ -202,11 +208,11 @@ class DokuApp {
     return Math.min(PUZZLES.length, maxCleared + 1);
   }
 
-  isAutoCrossUnlocked() {
+  isSingleGlowUnlocked() {
     return this.getMaxUnlockedId() >= 30 || this.clearedIds.size >= 30;
   }
 
-  isSingleGlowUnlocked() {
+  isAutoCrossUnlocked() {
     return this.getMaxUnlockedId() >= 50 || this.clearedIds.size >= 50;
   }
 
@@ -249,6 +255,8 @@ class DokuApp {
       if (typeof d.rewardPopupEnabled === 'boolean') this.rewardPopupEnabled = d.rewardPopupEnabled;
       if (typeof d.autoCrossEnabled === 'boolean') this.autoCrossEnabled = d.autoCrossEnabled;
       if (typeof d.singleGlowEnabled === 'boolean') this.singleGlowEnabled = d.singleGlowEnabled;
+      if (typeof d.lastDailyInviteDate === 'string') this.lastDailyInviteDate = d.lastDailyInviteDate;
+      if (Array.isArray(d.completedMonths)) this.completedMonths = new Set(d.completedMonths);
       if (typeof d.selectedTray === 'string') this.selectedTray = d.selectedTray;
       if (typeof d.selectedToken === 'string') this.selectedToken = d.selectedToken;
       if (Array.isArray(d.claimedRewards)) this.claimedRewards = new Set(d.claimedRewards);
@@ -286,6 +294,8 @@ class DokuApp {
           rewardPopupEnabled: this.rewardPopupEnabled,
           autoCrossEnabled: this.autoCrossEnabled,
           singleGlowEnabled: this.singleGlowEnabled,
+          lastDailyInviteDate: this.lastDailyInviteDate,
+          completedMonths: Array.from(this.completedMonths),
           selectedTray: this.selectedTray,
           selectedToken: this.selectedToken,
           claimedRewards: Array.from(this.claimedRewards),
@@ -331,8 +341,61 @@ class DokuApp {
 
   isTokenUnlocked(tk) {
     if (tk.comingSoon) return false;
+    if (tk.unlockMonth) {
+      const mStr = String(tk.unlockMonth).padStart(2, '0');
+      for (const ym of this.completedMonths) {
+        if (ym.endsWith(`-${mStr}`)) return true;
+      }
+      return false;
+    }
     if (tk.unlockDaily) return this.dailyCleared.size >= tk.unlockDaily;
     return this.getHighestClearedStage() >= (tk.unlockStage || 1);
+  }
+
+  getMonthProgress(year, monthIdx) {
+    const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+    const ym = `${year}-${String(monthIdx + 1).padStart(2, '0')}`;
+    let done = 0;
+    for (let d = 1; d <= daysInMonth; d++) {
+      if (this.dailyCleared.has(`${ym}-${String(d).padStart(2, '0')}`)) done++;
+    }
+    return { done, total: daysInMonth, ym };
+  }
+
+  maybeShowDailyInvite() {
+    const now = new Date();
+    const todayKey = formatDateKey(now);
+    if (this.dailyCleared.has(todayKey)) return;
+    if (this.lastDailyInviteDate === todayKey) return;
+    this.lastDailyInviteDate = todayKey;
+    this.saveProgress();
+    setTimeout(() => this.openDailyInviteModal(now), 520);
+  }
+
+  openDailyInviteModal(now = new Date()) {
+    if (!this.el.dailyInviteModal) return;
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const day = now.getDate();
+    const { done, total } = this.getMonthProgress(year, month);
+    const mr = MONTHLY_REWARDS[month];
+    const pct = Math.min(100, Math.round((done / total) * 100));
+
+    this.el.dailyInviteBadge.textContent = this.t('dailyInviteBadge');
+    this.el.dailyInviteDate.textContent = `${month + 1}.${String(day).padStart(2, '0')}`;
+    this.el.dailyInviteTitle.textContent = this.t('dailyInviteTitle');
+    this.el.dailyInviteSub.textContent = this.t('dailyInviteSub');
+    this.el.dailyInviteReward.textContent = this.t('dailyInviteReward');
+    this.el.dailyInviteMonthly.textContent = this.t('dailyInviteMonthly')
+      .replace('{month}', month + 1)
+      .replace('{icon}', mr.icon)
+      .replace('{reward}', mr[this.lang])
+      .replace('{done}', done)
+      .replace('{total}', total);
+    this.el.dailyInviteBar.style.width = `${pct}%`;
+    this.el.btnDailyInviteGo.textContent = this.t('dailyInviteBtn');
+    this.el.btnDailyInviteLater.textContent = this.t('dailyInviteLater');
+    this.el.dailyInviteModal.classList.add('open');
   }
 
   getActiveTrayImg() {
@@ -440,6 +503,17 @@ class DokuApp {
       welcomeSub: document.getElementById('welcomeSub'),
       welcomeNickInput: document.getElementById('welcomeNickInput'),
       btnWelcomeStart: document.getElementById('btnWelcomeStart'),
+
+      dailyInviteModal: document.getElementById('dailyInviteModal'),
+      dailyInviteBadge: document.getElementById('dailyInviteBadge'),
+      dailyInviteDate: document.getElementById('dailyInviteDate'),
+      dailyInviteTitle: document.getElementById('dailyInviteTitle'),
+      dailyInviteSub: document.getElementById('dailyInviteSub'),
+      dailyInviteReward: document.getElementById('dailyInviteReward'),
+      dailyInviteMonthly: document.getElementById('dailyInviteMonthly'),
+      dailyInviteBar: document.getElementById('dailyInviteBar'),
+      btnDailyInviteGo: document.getElementById('btnDailyInviteGo'),
+      btnDailyInviteLater: document.getElementById('btnDailyInviteLater'),
 
       levelModal: document.getElementById('levelModal'),
       levelPickerTitle: document.getElementById('levelPickerTitle'),
@@ -652,7 +726,7 @@ class DokuApp {
     this.el.btnToggleAutoCross.addEventListener('click', () => {
       if (!this.isAutoCrossUnlocked()) {
         this.audio.playButtonClick();
-        this.showToast(this.t('featLockedToast').replace('{lv}', '30'));
+        this.showToast(this.t('featLockedToast').replace('{lv}', '50'));
         return;
       }
       this.autoCrossEnabled = !this.autoCrossEnabled;
@@ -664,7 +738,7 @@ class DokuApp {
     this.el.btnToggleSingleGlow.addEventListener('click', () => {
       if (!this.isSingleGlowUnlocked()) {
         this.audio.playButtonClick();
-        this.showToast(this.t('featLockedToast').replace('{lv}', '50'));
+        this.showToast(this.t('featLockedToast').replace('{lv}', '30'));
         return;
       }
       this.singleGlowEnabled = !this.singleGlowEnabled;
@@ -674,6 +748,20 @@ class DokuApp {
       this.renderSettings();
       this.renderBoard();
     });
+    if (this.el.btnDailyInviteGo) {
+      this.el.btnDailyInviteGo.addEventListener('click', () => {
+        this.audio.playBoardReveal();
+        this.vibrate('place');
+        this.el.dailyInviteModal.classList.remove('open');
+        this.startDailyPuzzle(formatDateKey(new Date()));
+      });
+    }
+    if (this.el.btnDailyInviteLater) {
+      this.el.btnDailyInviteLater.addEventListener('click', () => {
+        this.audio.playButtonClick();
+        this.el.dailyInviteModal.classList.remove('open');
+      });
+    }
     this.el.btnToggleRewardPop.addEventListener('click', () => {
       this.rewardPopupEnabled = !this.rewardPopupEnabled;
       this.vibrate('tap');
@@ -1300,14 +1388,24 @@ class DokuApp {
     });
   }
 
-  // 1) 365일 오늘의 원목 달력 모달
-  openDailyCalendar() {
+  // 1) 365일 오늘의 달력 모달 (월 이동 + 놓친 날짜 광고 해금 + 다음달 5일 마감 + 월 완주 소품 말)
+  openDailyCalendar(viewYear = null, viewMonth = null) {
     const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth();
-    const today = now.getDate();
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth();
+    const curDay = now.getDate();
+
+    const year = viewYear !== null ? viewYear : curYear;
+    const month = viewMonth !== null ? viewMonth : curMonth;
     const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const reward = MONTHLY_REWARDS[month][this.lang];
+    const mr = MONTHLY_REWARDS[month];
+
+    const monthsDiff = (curYear - year) * 12 + (curMonth - month);
+    const isCurrentMonth = monthsDiff === 0;
+    const isPrevMonth = monthsDiff === 1;
+    // 전달은 다음달 5일까지만 광고 보고 도전 가능 (6일 이후 마감!)
+    const prevMonthOpen = isPrevMonth && curDay <= 5;
+    const canChallengePast = isCurrentMonth || prevMonthOpen;
 
     let doneThisMonth = 0;
     let cells = '';
@@ -1315,26 +1413,59 @@ class DokuApp {
       const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const done = this.dailyCleared.has(key);
       if (done) doneThisMonth++;
-      const future = d > today;
-      const isToday = d === today;
-      const pastLocked = !done && d < today;
-      cells += `<button type="button" class="cal-day ${done ? 'done' : ''} ${isToday ? 'today' : ''} ${future ? 'future' : ''} ${pastLocked ? 'past-locked' : ''}" data-date="${key}" data-past="${pastLocked ? '1' : '0'}" ${future ? 'disabled' : ''}>
-        <span>${d}</span>${done ? '<small>🌰</small>' : pastLocked ? '<small>🎬</small>' : ''}
+      const future = isCurrentMonth && d > curDay;
+      const isToday = isCurrentMonth && d === curDay;
+      const pastUnfinished = !done && !isToday && !future;
+      const expired = pastUnfinished && !canChallengePast;
+      const pastAdLocked = pastUnfinished && canChallengePast;
+      const disabledAttr = future || expired ? 'disabled' : '';
+      cells += `<button type="button" class="cal-day ${done ? 'done' : ''} ${isToday ? 'today' : ''} ${future ? 'future' : ''} ${pastAdLocked ? 'past-locked' : ''} ${expired ? 'expired' : ''}" data-date="${key}" data-past="${pastAdLocked ? '1' : '0'}" ${disabledAttr}>
+        <span>${d}</span>${done ? '<small>🌰</small>' : pastAdLocked ? '<small>🎬</small>' : expired ? '<small>🔒</small>' : ''}
       </button>`;
+    }
+
+    let deadlineHtml = '';
+    if (isPrevMonth) {
+      if (prevMonthOpen) {
+        const left = 5 - curDay + 1;
+        deadlineHtml = `<div class="cal-deadline-pill open">${this.t('dailyPrevDeadline').replace('{month}', month + 1).replace('{left}', left)}</div>`;
+      } else {
+        deadlineHtml = `<div class="cal-deadline-pill closed">${this.t('dailyPrevClosed').replace('{month}', month + 1)}</div>`;
+      }
+    } else if (monthsDiff >= 2) {
+      deadlineHtml = `<div class="cal-deadline-pill closed">${this.t('dailyPrevClosed').replace('{month}', month + 1)}</div>`;
     }
 
     this.el.metaTitle.textContent = this.t('dailyTitle');
     if (this.el.myRankSticky) this.el.myRankSticky.style.display = 'none';
-    const pct = Math.min(100, Math.round((doneThisMonth / 20) * 100));
+    const pct = Math.min(100, Math.round((doneThisMonth / daysInMonth) * 100));
+    const navLabel = this.lang === 'ko' ? `${year}년 ${month + 1}월` : `${year}-${String(month + 1).padStart(2, '0')}`;
     this.el.metaBody.innerHTML = `
+      <div class="cal-nav-row">
+        <button type="button" class="cal-nav-btn" id="btnCalPrev" ${monthsDiff >= 11 ? 'disabled' : ''}>◀</button>
+        <span class="cal-nav-label">${navLabel}</span>
+        <button type="button" class="cal-nav-btn" id="btnCalNext" ${isCurrentMonth ? 'disabled' : ''}>▶</button>
+      </div>
+      ${deadlineHtml}
       <div class="cal-progress-wrap">
-        <p class="meta-sub" style="margin-bottom:0">${this.t('dailySub').replace('{month}', month + 1).replace('{reward}', reward).replace('{done}', doneThisMonth)}</p>
+        <p class="meta-sub" style="margin-bottom:0">${this.t('dailySubFull').replace('{month}', month + 1).replace('{icon}', mr.icon).replace('{reward}', mr[this.lang]).replace('{done}', doneThisMonth).replace('{total}', daysInMonth)}</p>
         <div class="cal-progress-bar"><div class="cal-progress-fill" style="width:${pct}%"></div></div>
       </div>
       <div class="cal-grid">${cells}</div>
       <button type="button" class="btn-wood-primary full-w" id="btnPlayToday">${this.t('dailyPlayToday')}</button>
     `;
     this.el.btnCloseMeta.textContent = this.t('close');
+
+    document.getElementById('btnCalPrev').addEventListener('click', () => {
+      this.audio.playButtonClick();
+      const prevDate = new Date(year, month - 1, 1);
+      this.openDailyCalendar(prevDate.getFullYear(), prevDate.getMonth());
+    });
+    document.getElementById('btnCalNext').addEventListener('click', () => {
+      this.audio.playButtonClick();
+      const nextDate = new Date(year, month + 1, 1);
+      this.openDailyCalendar(nextDate.getFullYear(), nextDate.getMonth());
+    });
 
     this.el.metaBody.querySelectorAll('.cal-day:not([disabled])').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2124,19 +2255,7 @@ class DokuApp {
   }
 
   checkAndShowNewReward() {
-    // (B) 30단계 · 50단계 편의 기능 해금 축포 팝업 (원터치 바로 켜기)
-    if (this.isAutoCrossUnlocked() && !this.claimedRewards.has('feature:autoCross')) {
-      this.claimedRewards.add('feature:autoCross');
-      this.saveProgress();
-      this.showFeatureUnlockPopup({
-        kind: 'feature',
-        id: 'autoCross',
-        img: 'assets/ico_broom.png',
-        name: { ko: '가로·세로 자동 ×', en: 'Auto × Row & Col' },
-        subKey: 'featAutoCrossSub',
-      });
-      return true;
-    }
+    // (B) 30단계(1칸 남음 반짝임) · 50단계(가로·세로 자동 ×) 편의 기능 해금 축포 팝업
     if (this.isSingleGlowUnlocked() && !this.claimedRewards.has('feature:singleGlow')) {
       this.claimedRewards.add('feature:singleGlow');
       this.saveProgress();
@@ -2146,6 +2265,18 @@ class DokuApp {
         img: 'assets/ico_gold.png',
         name: { ko: '1칸 남음 반짝임', en: 'Last-Spot Glow' },
         subKey: 'featSingleGlowSub',
+      });
+      return true;
+    }
+    if (this.isAutoCrossUnlocked() && !this.claimedRewards.has('feature:autoCross')) {
+      this.claimedRewards.add('feature:autoCross');
+      this.saveProgress();
+      this.showFeatureUnlockPopup({
+        kind: 'feature',
+        id: 'autoCross',
+        img: 'assets/ico_broom.png',
+        name: { ko: '가로·세로 자동 ×', en: 'Auto × Row & Col' },
+        subKey: 'featAutoCrossSub',
       });
       return true;
     }
@@ -2207,8 +2338,34 @@ class DokuApp {
       this.winStreak = 0;
     }
 
+    this.lastDailyRewardGranted = false;
     if (this.dailyModeKey) {
+      const firstDailyClear = !this.dailyCleared.has(this.dailyModeKey);
       this.dailyCleared.add(this.dailyModeKey);
+      if (firstDailyClear) {
+        // 데일리 전용 한정 보상 지급! (힌트 +2, 빗자루 +1, 황금 도토리 +1)
+        this.hints += 2;
+        this.brooms += 1;
+        this.goldAcorns += 1;
+        this.lastDailyRewardGranted = true;
+      }
+      // 해당 월 모든 날짜 완주 여부 체크 → 월별 계절 한정 소품 말 해금!
+      const [yStr, mStr] = this.dailyModeKey.split('-');
+      const yNum = Number(yStr);
+      const mIdx = Number(mStr) - 1;
+      const mp = this.getMonthProgress(yNum, mIdx);
+      if (mp.done >= mp.total && !this.completedMonths.has(mp.ym)) {
+        this.completedMonths.add(mp.ym);
+        const mr = MONTHLY_REWARDS[mIdx];
+        setTimeout(() => {
+          this.showToast(
+            this.t('dailyMonthComplete')
+              .replace('{month}', mIdx + 1)
+              .replace('{icon}', mr.icon)
+              .replace('{reward}', mr[this.lang])
+          );
+        }, 1200);
+      }
     } else {
       this.clearedIds.add(PUZZLES[this.stageIdx].id);
     }
@@ -2325,12 +2482,16 @@ class DokuApp {
           </div>`;
       }
 
-      this.el.giftBadge.style.display = isGift ? 'inline-block' : 'none';
+      const showDailyReward = isDaily && this.lastDailyRewardGranted;
+      this.el.giftBadge.style.display = isGift || showDailyReward ? 'inline-block' : 'none';
       this.el.streakBadge.style.display = this.lastStreakBonus ? 'inline-block' : 'none';
       this.el.btnDoubleGift.style.display = isGift ? 'block' : 'none';
 
       if (this.lastStreakBonus) this.el.streakBadge.textContent = this.t('streakBonusBadge');
-      if (isGift) {
+      if (showDailyReward) {
+        this.el.giftBadge.textContent = this.t('dailyClearRewardBadge');
+        this.el.btnNext.textContent = this.t('backToMain');
+      } else if (isGift) {
         this.el.giftBadge.textContent = this.t('giftBadge').replace('{n}', pz.id);
         this.el.btnDoubleGift.textContent = this.t('giftDouble');
         this.el.btnNext.textContent = this.t('giftClaim');
