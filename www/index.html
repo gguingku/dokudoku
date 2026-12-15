@@ -224,6 +224,18 @@
         </div>
       </div>
 
+      <!-- 안드로이드·아이폰 공통 나무 감성 확인 모달 (window.confirm 대체) -->
+      <div class="modal" id="confirmModal" style="z-index:96">
+        <div class="modal-card">
+          <h2 id="confirmTitle">확인</h2>
+          <p id="confirmBody" style="line-height:1.5;word-break:keep-all;"></p>
+          <div class="modal-actions">
+            <button type="button" class="btn-wood-primary" id="btnConfirmOk">확인</button>
+            <button type="button" class="btn-wood-secondary" id="btnConfirmCancel">취소</button>
+          </div>
+        </div>
+      </div>
+
       <!-- 설정 모달 -->
       <div class="modal" id="settingsModal">
         <div class="modal-card">
@@ -233,7 +245,6 @@
             <button type="button" class="btn-wood-secondary" id="btnToggleBgm"></button>
             <button type="button" class="btn-wood-secondary" id="btnTogglePattern"></button>
             <button type="button" class="btn-wood-secondary" id="btnToggleHaptic"></button>
-            <button type="button" class="btn-wood-secondary" id="btnToggleSingleGlow"></button>
             <button type="button" class="btn-wood-secondary" id="btnToggleAutoCross"></button>
             <button type="button" class="btn-wood-secondary" id="btnToggleRewardPop"></button>
             <button type="button" class="btn-wood-secondary" id="btnToggleLang"></button>

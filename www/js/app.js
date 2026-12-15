@@ -149,7 +149,6 @@ class DokuApp {
     this.hapticEnabled = true; // 옵션 C: 손끝 촉각 진동 (설정에서 ON/OFF)
     this.rewardPopupEnabled = true; // 옵션 D: 보상 획득 축하 팝업 (설정에서 ON/OFF)
     this.autoCrossEnabled = false; // 50단계 해금: 가로·세로 자동 × (기본 OFF)
-    this.singleGlowEnabled = false; // 30단계 해금: 1칸 남음 반짝임 (기본 OFF)
     this.autoWaveMap = new Map(); // 도미노 파도 자동 × 연출용 좌표 -> 거리 맵
     this.lastDailyInviteDate = ''; // 그날 첫 실행 시 데일리 초대 팝업 노출 기록 (YYYY-MM-DD)
     this.completedMonths = new Set(); // 완주한 월 기록 (예: '2026-12')
@@ -206,10 +205,6 @@ class DokuApp {
       if (id > maxCleared) maxCleared = id;
     }
     return Math.min(PUZZLES.length, maxCleared + 1);
-  }
-
-  isSingleGlowUnlocked() {
-    return this.getMaxUnlockedId() >= 30 || this.clearedIds.size >= 30;
   }
 
   isAutoCrossUnlocked() {
@@ -480,7 +475,6 @@ class DokuApp {
       btnTogglePattern: document.getElementById('btnTogglePattern'),
       btnToggleHaptic: document.getElementById('btnToggleHaptic'),
       btnToggleAutoCross: document.getElementById('btnToggleAutoCross'),
-      btnToggleSingleGlow: document.getElementById('btnToggleSingleGlow'),
       btnToggleRewardPop: document.getElementById('btnToggleRewardPop'),
       btnToggleLang: document.getElementById('btnToggleLang'),
       btnGuideAgain: document.getElementById('btnGuideAgain'),
@@ -514,6 +508,12 @@ class DokuApp {
       dailyInviteBar: document.getElementById('dailyInviteBar'),
       btnDailyInviteGo: document.getElementById('btnDailyInviteGo'),
       btnDailyInviteLater: document.getElementById('btnDailyInviteLater'),
+
+      confirmModal: document.getElementById('confirmModal'),
+      confirmTitle: document.getElementById('confirmTitle'),
+      confirmBody: document.getElementById('confirmBody'),
+      btnConfirmOk: document.getElementById('btnConfirmOk'),
+      btnConfirmCancel: document.getElementById('btnConfirmCancel'),
 
       levelModal: document.getElementById('levelModal'),
       levelPickerTitle: document.getElementById('levelPickerTitle'),
@@ -585,12 +585,30 @@ class DokuApp {
       }
     });
 
+    this.pendingConfirmOk = null;
+    if (this.el.btnConfirmOk) {
+      this.el.btnConfirmOk.addEventListener('click', () => {
+        this.audio.playButtonClick();
+        const fn = this.pendingConfirmOk;
+        this.pendingConfirmOk = null;
+        this.el.confirmModal.classList.remove('open');
+        if (typeof fn === 'function') fn();
+      });
+    }
+    if (this.el.btnConfirmCancel) {
+      this.el.btnConfirmCancel.addEventListener('click', () => {
+        this.audio.playButtonClick();
+        this.pendingConfirmOk = null;
+        this.el.confirmModal.classList.remove('open');
+      });
+    }
+
     this.el.btnHint.addEventListener('click', () => {
       if (this.engine.cleared || this.engine.gameOver) return;
       this.resetIdleNudge();
       if (this.hints <= 0) {
         this.audio.playButtonClick();
-        if (window.confirm(this.t('adRefillHint'))) {
+        this.openWoodConfirm(this.t('adRefillHint'), () => {
           this.requestRewardedAd('refill_hint', () => {
             this.hints += 2;
             this.saveProgress();
@@ -598,7 +616,7 @@ class DokuApp {
             this.audio.playClear();
             this.showToast(this.t('adRefillDone'));
           });
-        }
+        });
         return;
       }
       this.openSpotlightHint();
@@ -637,7 +655,7 @@ class DokuApp {
       this.resetIdleNudge();
       if (this.goldAcorns <= 0) {
         this.audio.playButtonClick();
-        if (window.confirm(this.t('adRefillGold'))) {
+        this.openWoodConfirm(this.t('adRefillGold'), () => {
           this.requestRewardedAd('refill_gold', () => {
             this.goldAcorns += 1;
             this.saveProgress();
@@ -645,7 +663,7 @@ class DokuApp {
             this.audio.playClear();
             this.showToast(this.t('adRefillDone'));
           });
-        }
+        });
         return;
       }
       const hint = this.engine.getLogicalHint();
@@ -734,19 +752,6 @@ class DokuApp {
       this.vibrate('tap');
       this.saveProgress();
       this.renderSettings();
-    });
-    this.el.btnToggleSingleGlow.addEventListener('click', () => {
-      if (!this.isSingleGlowUnlocked()) {
-        this.audio.playButtonClick();
-        this.showToast(this.t('featLockedToast').replace('{lv}', '30'));
-        return;
-      }
-      this.singleGlowEnabled = !this.singleGlowEnabled;
-      this.audio.playButtonClick();
-      this.vibrate('tap');
-      this.saveProgress();
-      this.renderSettings();
-      this.renderBoard();
     });
     if (this.el.btnDailyInviteGo) {
       this.el.btnDailyInviteGo.addEventListener('click', () => {
@@ -1323,6 +1328,20 @@ class DokuApp {
     this.openPracticeTutorial();
   }
 
+  openWoodConfirm(message, onOk) {
+    if (!this.el.confirmModal) {
+      if (typeof onOk === 'function') onOk();
+      return;
+    }
+    const isKo = this.lang === 'ko';
+    this.el.confirmTitle.textContent = isKo ? '🎬 놓친 도전 · 충전 안내' : '🎬 Confirm';
+    this.el.confirmBody.textContent = message;
+    this.el.btnConfirmOk.textContent = isKo ? '바로 진행하기' : 'Continue';
+    this.el.btnConfirmCancel.textContent = isKo ? '취소' : 'Cancel';
+    this.pendingConfirmOk = onOk;
+    this.el.confirmModal.classList.add('open');
+  }
+
   openSimpleGuide(title, desc) {
     this.el.guideTitle.textContent = title;
     this.el.guideBody.innerHTML = `<p class="guide-single">${desc}</p>`;
@@ -1471,9 +1490,10 @@ class DokuApp {
       btn.addEventListener('click', () => {
         const dt = btn.dataset.date;
         if (btn.dataset.past === '1') {
-          if (window.confirm(this.t('adPastDaily').replace('{date}', dt))) {
+          this.audio.playButtonClick();
+          this.openWoodConfirm(this.t('adPastDaily').replace('{date}', dt), () => {
             this.requestRewardedAd('past_daily', () => this.startDailyPuzzle(dt));
-          }
+          });
           return;
         }
         this.startDailyPuzzle(dt);
@@ -2003,9 +2023,10 @@ class DokuApp {
     const tutTargets = this.getInteractiveTutTargets();
     const tutKeySet = new Set(tutTargets.map(([tr, tc]) => `${tr},${tc}`));
     const tutHandKey = tutTargets.length > 0 ? `${tutTargets[0][0]},${tutTargets[0][1]}` : '';
-    // (D) 50단계 해금 옵션: 도토리 놓을 자리가 딱 1칸 남은 색 구역 칸 계산
+    // 초보 구간(1~30단계) 전용 자동 도우미: 도토리 놓을 자리가 딱 1칸 남은 색 구역만 은은하게 반짝임 (31단계부터 자동 종료)
+    const curPz = this.getCurrentPuzzle();
     const singletonSet =
-      this.singleGlowEnabled && this.isSingleGlowUnlocked()
+      !this.dailyModeKey && curPz && curPz.id <= 30
         ? this.engine.getSingletonRegionCells()
         : new Set();
 
@@ -2255,19 +2276,7 @@ class DokuApp {
   }
 
   checkAndShowNewReward() {
-    // (B) 30단계(1칸 남음 반짝임) · 50단계(가로·세로 자동 ×) 편의 기능 해금 축포 팝업
-    if (this.isSingleGlowUnlocked() && !this.claimedRewards.has('feature:singleGlow')) {
-      this.claimedRewards.add('feature:singleGlow');
-      this.saveProgress();
-      this.showFeatureUnlockPopup({
-        kind: 'feature',
-        id: 'singleGlow',
-        img: 'assets/ico_gold.png',
-        name: { ko: '1칸 남음 반짝임', en: 'Last-Spot Glow' },
-        subKey: 'featSingleGlowSub',
-      });
-      return true;
-    }
+    // 50단계(가로·세로 자동 ×) 편의 기능 해금 축포 팝업
     if (this.isAutoCrossUnlocked() && !this.claimedRewards.has('feature:autoCross')) {
       this.claimedRewards.add('feature:autoCross');
       this.saveProgress();
@@ -2526,11 +2535,6 @@ class DokuApp {
       ? `${this.t('autoCrossLabel')} : ${this.autoCrossEnabled ? 'ON' : 'OFF'}`
       : this.t('autoCrossLocked');
     this.el.btnToggleAutoCross.classList.toggle('locked-opt', !autoUnlocked);
-    const glowUnlocked = this.isSingleGlowUnlocked();
-    this.el.btnToggleSingleGlow.textContent = glowUnlocked
-      ? `${this.t('singleGlowLabel')} : ${this.singleGlowEnabled ? 'ON' : 'OFF'}`
-      : this.t('singleGlowLocked');
-    this.el.btnToggleSingleGlow.classList.toggle('locked-opt', !glowUnlocked);
     this.el.btnToggleRewardPop.textContent = `${this.t('rewardPopLabel')} : ${this.rewardPopupEnabled ? 'ON' : 'OFF'}`;
     this.el.btnToggleLang.textContent = `${this.t('langLabel')} : ${this.lang === 'ko' ? '한국어' : 'English'}`;
     this.el.btnGuideAgain.textContent = this.t('guideAgain');
