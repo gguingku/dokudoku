@@ -102,27 +102,6 @@ function buildTokenSilhouette(tokenId, fillColor, edgeColor) {
   </svg>`;
 }
 
-// 클리어 시 도토리(나무 말) 위에서 얇은 팔다리가 뿅 나와 웃으며 만세하는 귀여운 오버레이 SVG
-function buildAcornCheerSvg(delayMs = 0) {
-  return `
-  <svg class="acorn-cheer-svg" style="--cheer-delay:${delayMs}ms" viewBox="0 0 64 64" aria-hidden="true">
-    <!-- 얇은 만세 왼팔/오른팔 -->
-    <path d="M19 34 Q10 26 9 15" fill="none" stroke="#4D331E" stroke-width="2.6" stroke-linecap="round"/>
-    <circle cx="9" cy="14" r="2.2" fill="#4D331E"/>
-    <path d="M45 34 Q54 26 55 15" fill="none" stroke="#4D331E" stroke-width="2.6" stroke-linecap="round"/>
-    <circle cx="55" cy="14" r="2.2" fill="#4D331E"/>
-    <!-- 아장아장 얇은 다리 -->
-    <path d="M27 50 L24 58 M24 58 L20 57" fill="none" stroke="#4D331E" stroke-width="2.5" stroke-linecap="round"/>
-    <path d="M37 50 L40 58 M40 58 L44 57" fill="none" stroke="#4D331E" stroke-width="2.5" stroke-linecap="round"/>
-    <!-- 반달 눈웃음 + 발그레 볼터치 + 귀여운 미소 -->
-    <path d="M24 33 Q26.5 29.5 29 33" fill="none" stroke="#3B2514" stroke-width="2.2" stroke-linecap="round"/>
-    <path d="M35 33 Q37.5 29.5 40 33" fill="none" stroke="#3B2514" stroke-width="2.2" stroke-linecap="round"/>
-    <ellipse cx="22.5" cy="36.5" rx="2.7" ry="1.6" fill="#E97D6E" opacity="0.72"/>
-    <ellipse cx="41.5" cy="36.5" rx="2.7" ry="1.6" fill="#E97D6E" opacity="0.72"/>
-    <path d="M29 36.5 Q32 40.5 35 36.5" fill="none" stroke="#3B2514" stroke-width="2.1" stroke-linecap="round"/>
-  </svg>`;
-}
-
 function formatDateKey(date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -1979,9 +1958,6 @@ class DokuApp {
             img.alt = '나무 말';
             img.style.setProperty('--idle-delay', `${((r * 3 + c * 5) % 7) * 0.45}s`);
             tile.appendChild(img);
-            if (this.engine.cleared) {
-              tile.insertAdjacentHTML('beforeend', buildAcornCheerSvg((r + c) * 45));
-            }
           }
         }
 
