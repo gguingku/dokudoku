@@ -2238,3 +2238,84 @@ html, body {
   line-height: 1.3;
   word-break: keep-all;
 }
+
+/* ===== v0.6.5-beta: 도미노 파도 자동 X · 색상 구역 반짝임 · 1칸 남음 반짝임 · 도토리 팔다리 만세 ===== */
+
+/* (A) 가로·세로 자동 × 도미노 파도 애니메이션 */
+.carved-x.x-wave {
+  opacity: 0;
+  transform: scale(0.32);
+  animation: xWavePop 0.34s cubic-bezier(0.22, 1.32, 0.36, 1) var(--wave-delay, 0ms) forwards;
+}
+
+@keyframes xWavePop {
+  0% { opacity: 0; transform: scale(0.32) rotate(-14deg); }
+  60% { opacity: 1; transform: scale(1.18) rotate(4deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+/* (C) 상단 색상 아이콘 터치 → 해당 구역 반짝임 */
+.reg-badge {
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.reg-badge:active {
+  transform: scale(0.84);
+}
+.wood-tile.tile-reg-focus {
+  animation: regFocusPulse 0.55s ease-in-out 2;
+  z-index: 6;
+}
+@keyframes regFocusPulse {
+  0%, 100% {
+    filter: brightness(1);
+    box-shadow: inset 0 0 0 0 rgba(255, 248, 224, 0);
+  }
+  50% {
+    filter: brightness(1.24) saturate(1.18);
+    box-shadow:
+      inset 0 0 0 2.5px rgba(255, 250, 232, 0.92),
+      0 0 12px rgba(255, 236, 178, 0.78);
+  }
+}
+
+/* (D) 50판 해금: 1칸 남음 황금빛 은은한 숨쉬기 테두리 */
+.wood-tile.tile-singleton-glow {
+  animation: singletonGlow 1.75s ease-in-out infinite;
+  z-index: 4;
+}
+@keyframes singletonGlow {
+  0%, 100% {
+    box-shadow: inset 0 0 0 1.5px rgba(235, 178, 62, 0.45);
+    filter: brightness(1);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 2.6px rgba(246, 198, 86, 0.96),
+      0 0 10px rgba(246, 198, 86, 0.62);
+    filter: brightness(1.12);
+  }
+}
+
+/* 잠긴 옵션 버튼 표시 */
+.btn-wood-secondary.locked-opt {
+  opacity: 0.62;
+  background: #EFE7D8;
+  color: #7D6A54;
+}
+
+/* 귀여운 도토리 팔다리·눈웃음 만세 오버레이 (클리어 시 뿅!) */
+.acorn-cheer-svg {
+  position: absolute;
+  inset: -14%;
+  width: 128%;
+  height: 128%;
+  pointer-events: none;
+  z-index: 10;
+  overflow: visible;
+  animation: cheerArmsPop 0.72s cubic-bezier(0.24, 1.38, 0.42, 1) var(--cheer-delay, 0ms) infinite alternate;
+}
+@keyframes cheerArmsPop {
+  0% { transform: translateY(1px) scale(0.96); }
+  100% { transform: translateY(-6px) scale(1.06); }
+}

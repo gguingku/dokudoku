@@ -167,7 +167,7 @@ export class DokuEngine {
     return markedCount;
   }
 
-  placeAcorn(r, c) {
+  placeAcorn(r, c, autoCross = false) {
     if (this.cleared || this.gameOver) return { ok: false };
     if (this.isBlocked(r, c)) return { ok: false, blocked: true };
     const cur = this.grid[r][c];
@@ -183,6 +183,28 @@ export class DokuEngine {
     this.history.push(this.snapshot());
     this.grid[r][c] = 2;
     this.clearNearbyMoss(r, c);
+
+    // 30판 해금 옵션: 도토리 배치 시 가로·세로줄 빈 칸 자동 × 채우기 (되돌리기 완벽 연동)
+    const autoMarked = [];
+    if (autoCross) {
+      const n = this.size;
+      for (let cc = 0; cc < n; cc++) {
+        if (cc !== c && this.grid[r][cc] === 0 && !this.isBlocked(r, cc)) {
+          this.grid[r][cc] = 1;
+          this.mossSet.delete(`${r},${cc}`);
+          autoMarked.push({ r, c: cc, dist: Math.abs(cc - c) });
+        }
+      }
+      for (let rr = 0; rr < n; rr++) {
+        if (rr !== r && this.grid[rr][c] === 0 && !this.isBlocked(rr, c)) {
+          this.grid[rr][c] = 1;
+          this.mossSet.delete(`${rr},${c}`);
+          autoMarked.push({ r: rr, c, dist: Math.abs(rr - r) });
+        }
+      }
+      autoMarked.sort((a, b) => a.dist - b.dist);
+    }
+
     this.combo += 1;
     const gained = 550 + this.combo * 115;
     this.score += gained;
@@ -198,7 +220,30 @@ export class DokuEngine {
       this.cleared = true;
       this.mossSet.clear();
     }
-    return { ok: true, combo: this.combo, gained, placed, lineClear, hitHalf, cleared: this.cleared };
+    return { ok: true, combo: this.combo, gained, placed, lineClear, hitHalf, cleared: this.cleared, autoMarked };
+  }
+
+  // 50판 해금 옵션: 도토리를 놓을 빈 칸이 딱 1칸만 남은 미완료 색 구역 칸 반환
+  getSingletonRegionCells() {
+    const out = new Set();
+    if (this.cleared || this.gameOver) return out;
+    const n = this.size;
+    for (let reg = 0; reg < this.numRegions; reg++) {
+      const need = this.regTargets[reg] - this.getRegionPlacedCount(reg);
+      if (need !== 1) continue;
+      let empties = [];
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (this.regions[r][c] === reg && this.grid[r][c] === 0 && !this.isBlocked(r, c)) {
+            empties.push(`${r},${c}`);
+          }
+        }
+      }
+      if (empties.length === 1) {
+        out.add(empties[0]);
+      }
+    }
+    return out;
   }
 
   applyMistake(r, c, reason) {

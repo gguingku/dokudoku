@@ -15,7 +15,7 @@ import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.4-beta';
+const APP_VERSION = 'v0.6.5-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -102,6 +102,27 @@ function buildTokenSilhouette(tokenId, fillColor, edgeColor) {
   </svg>`;
 }
 
+// 클리어 시 도토리(나무 말) 위에서 얇은 팔다리가 뿅 나와 웃으며 만세하는 귀여운 오버레이 SVG
+function buildAcornCheerSvg(delayMs = 0) {
+  return `
+  <svg class="acorn-cheer-svg" style="--cheer-delay:${delayMs}ms" viewBox="0 0 64 64" aria-hidden="true">
+    <!-- 얇은 만세 왼팔/오른팔 -->
+    <path d="M19 34 Q10 26 9 15" fill="none" stroke="#4D331E" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="9" cy="14" r="2.2" fill="#4D331E"/>
+    <path d="M45 34 Q54 26 55 15" fill="none" stroke="#4D331E" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="55" cy="14" r="2.2" fill="#4D331E"/>
+    <!-- 아장아장 얇은 다리 -->
+    <path d="M27 50 L24 58 M24 58 L20 57" fill="none" stroke="#4D331E" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M37 50 L40 58 M40 58 L44 57" fill="none" stroke="#4D331E" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- 반달 눈웃음 + 발그레 볼터치 + 귀여운 미소 -->
+    <path d="M24 33 Q26.5 29.5 29 33" fill="none" stroke="#3B2514" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M35 33 Q37.5 29.5 40 33" fill="none" stroke="#3B2514" stroke-width="2.2" stroke-linecap="round"/>
+    <ellipse cx="22.5" cy="36.5" rx="2.7" ry="1.6" fill="#E97D6E" opacity="0.72"/>
+    <ellipse cx="41.5" cy="36.5" rx="2.7" ry="1.6" fill="#E97D6E" opacity="0.72"/>
+    <path d="M29 36.5 Q32 40.5 35 36.5" fill="none" stroke="#3B2514" stroke-width="2.1" stroke-linecap="round"/>
+  </svg>`;
+}
+
 function formatDateKey(date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -148,6 +169,9 @@ class DokuApp {
     this.patternAid = true; // 옵션 B: 10색 음각 무늬 (설정에서 ON/OFF)
     this.hapticEnabled = true; // 옵션 C: 손끝 촉각 진동 (설정에서 ON/OFF)
     this.rewardPopupEnabled = true; // 옵션 D: 보상 획득 축하 팝업 (설정에서 ON/OFF)
+    this.autoCrossEnabled = false; // 30단계 해금: 가로·세로 자동 × (기본 OFF)
+    this.singleGlowEnabled = false; // 50단계 해금: 1칸 남음 반짝임 (기본 OFF)
+    this.autoWaveMap = new Map(); // 도미노 파도 자동 × 연출용 좌표 -> 거리 맵
     this.selectedTray = 'birch';
     this.selectedToken = 'acorn';
     this.claimedRewards = new Set(['tray:birch', 'token:acorn']);
@@ -199,6 +223,14 @@ class DokuApp {
     return Math.min(PUZZLES.length, maxCleared + 1);
   }
 
+  isAutoCrossUnlocked() {
+    return this.getMaxUnlockedId() >= 30 || this.clearedIds.size >= 30;
+  }
+
+  isSingleGlowUnlocked() {
+    return this.getMaxUnlockedId() >= 50 || this.clearedIds.size >= 50;
+  }
+
   getCurrentPuzzle() {
     if (this.dailyModeKey) {
       return PUZZLES[hashDateToStageIdx(this.dailyModeKey)];
@@ -236,6 +268,8 @@ class DokuApp {
       if (typeof d.patternAid === 'boolean') this.patternAid = d.patternAid;
       if (typeof d.hapticEnabled === 'boolean') this.hapticEnabled = d.hapticEnabled;
       if (typeof d.rewardPopupEnabled === 'boolean') this.rewardPopupEnabled = d.rewardPopupEnabled;
+      if (typeof d.autoCrossEnabled === 'boolean') this.autoCrossEnabled = d.autoCrossEnabled;
+      if (typeof d.singleGlowEnabled === 'boolean') this.singleGlowEnabled = d.singleGlowEnabled;
       if (typeof d.selectedTray === 'string') this.selectedTray = d.selectedTray;
       if (typeof d.selectedToken === 'string') this.selectedToken = d.selectedToken;
       if (Array.isArray(d.claimedRewards)) this.claimedRewards = new Set(d.claimedRewards);
@@ -271,6 +305,8 @@ class DokuApp {
           patternAid: this.patternAid,
           hapticEnabled: this.hapticEnabled,
           rewardPopupEnabled: this.rewardPopupEnabled,
+          autoCrossEnabled: this.autoCrossEnabled,
+          singleGlowEnabled: this.singleGlowEnabled,
           selectedTray: this.selectedTray,
           selectedToken: this.selectedToken,
           claimedRewards: Array.from(this.claimedRewards),
@@ -401,6 +437,8 @@ class DokuApp {
       btnToggleBgm: document.getElementById('btnToggleBgm'),
       btnTogglePattern: document.getElementById('btnTogglePattern'),
       btnToggleHaptic: document.getElementById('btnToggleHaptic'),
+      btnToggleAutoCross: document.getElementById('btnToggleAutoCross'),
+      btnToggleSingleGlow: document.getElementById('btnToggleSingleGlow'),
       btnToggleRewardPop: document.getElementById('btnToggleRewardPop'),
       btnToggleLang: document.getElementById('btnToggleLang'),
       btnGuideAgain: document.getElementById('btnGuideAgain'),
@@ -632,6 +670,31 @@ class DokuApp {
       this.saveProgress();
       this.renderSettings();
     });
+    this.el.btnToggleAutoCross.addEventListener('click', () => {
+      if (!this.isAutoCrossUnlocked()) {
+        this.audio.playButtonClick();
+        this.showToast(this.t('featLockedToast').replace('{lv}', '30'));
+        return;
+      }
+      this.autoCrossEnabled = !this.autoCrossEnabled;
+      this.audio.playButtonClick();
+      this.vibrate('tap');
+      this.saveProgress();
+      this.renderSettings();
+    });
+    this.el.btnToggleSingleGlow.addEventListener('click', () => {
+      if (!this.isSingleGlowUnlocked()) {
+        this.audio.playButtonClick();
+        this.showToast(this.t('featLockedToast').replace('{lv}', '50'));
+        return;
+      }
+      this.singleGlowEnabled = !this.singleGlowEnabled;
+      this.audio.playButtonClick();
+      this.vibrate('tap');
+      this.saveProgress();
+      this.renderSettings();
+      this.renderBoard();
+    });
     this.el.btnToggleRewardPop.addEventListener('click', () => {
       this.rewardPopupEnabled = !this.rewardPopupEnabled;
       this.vibrate('tap');
@@ -642,10 +705,20 @@ class DokuApp {
       this.audio.playClear();
       this.vibrate('place');
       if (this.pendingReward) {
-        if (this.pendingReward.kind === 'tray') this.selectedTray = this.pendingReward.id;
-        else this.selectedToken = this.pendingReward.id;
-        this.saveProgress();
-        this.showToast(this.t('equippedToast').replace('{name}', this.pendingReward.name[this.lang]));
+        if (this.pendingReward.kind === 'feature') {
+          if (this.pendingReward.id === 'autoCross') this.autoCrossEnabled = true;
+          else if (this.pendingReward.id === 'singleGlow') this.singleGlowEnabled = true;
+          this.saveProgress();
+          this.showToast(this.t('featEnabledToast').replace('{name}', this.pendingReward.name[this.lang]));
+        } else if (this.pendingReward.kind === 'tray') {
+          this.selectedTray = this.pendingReward.id;
+          this.saveProgress();
+          this.showToast(this.t('equippedToast').replace('{name}', this.pendingReward.name[this.lang]));
+        } else {
+          this.selectedToken = this.pendingReward.id;
+          this.saveProgress();
+          this.showToast(this.t('equippedToast').replace('{name}', this.pendingReward.name[this.lang]));
+        }
       }
       this.pendingReward = null;
       this.el.rewardModal.classList.remove('open');
@@ -1695,7 +1768,7 @@ class DokuApp {
       for (let k = 0; k < need; k++) {
         const isDone = k < have;
         html += `
-          <div class="reg-badge ${isDone ? 'solved' : ''} ${need === 2 ? 'twin-pip' : ''}" title="${pal.name[this.lang]}">
+          <div class="reg-badge ${isDone ? 'solved' : ''} ${need === 2 ? 'twin-pip' : ''}" data-reg="${reg}" title="${pal.name[this.lang]}">
             ${
               isDone
                 ? `<img class="reg-acorn" src="${tokenImg}" alt="" />`
@@ -1705,6 +1778,28 @@ class DokuApp {
       }
     }
     this.el.regionBar.innerHTML = html;
+    // (C) 상단 색상 아이콘 터치 → 보드판에서 해당 색 구역 반짝임
+    this.el.regionBar.querySelectorAll('.reg-badge').forEach((badge) => {
+      badge.addEventListener('click', () => {
+        const regIdx = Number(badge.dataset.reg);
+        this.audio.playWoodTick(1);
+        this.vibrate('tap');
+        this.flashRegion(regIdx);
+      });
+    });
+  }
+
+  flashRegion(regIdx) {
+    const tiles = this.el.boardGrid.querySelectorAll('.wood-tile');
+    tiles.forEach((tile) => {
+      const r = Number(tile.dataset.r);
+      const c = Number(tile.dataset.c);
+      if (this.engine.regions[r] && this.engine.regions[r][c] === regIdx) {
+        tile.classList.remove('tile-reg-focus');
+        void tile.offsetWidth;
+        tile.classList.add('tile-reg-focus');
+      }
+    });
   }
 
   renderCoach() {
@@ -1798,6 +1893,11 @@ class DokuApp {
     const tutTargets = this.getInteractiveTutTargets();
     const tutKeySet = new Set(tutTargets.map(([tr, tc]) => `${tr},${tc}`));
     const tutHandKey = tutTargets.length > 0 ? `${tutTargets[0][0]},${tutTargets[0][1]}` : '';
+    // (D) 50단계 해금 옵션: 도토리 놓을 자리가 딱 1칸 남은 색 구역 칸 계산
+    const singletonSet =
+      this.singleGlowEnabled && this.isSingleGlowUnlocked()
+        ? this.engine.getSingletonRegionCells()
+        : new Set();
 
     for (let r = 0; r < n; r++) {
       for (let c = 0; c < n; c++) {
@@ -1844,6 +1944,7 @@ class DokuApp {
         if (mossed) tile.classList.add('moss-tile');
         if (isHint && state !== 2) tile.classList.add('hint-pulse');
         if (tutKeySet.has(`${r},${c}`)) tile.classList.add('tut-glow');
+        if (state === 0 && singletonSet.has(`${r},${c}`)) tile.classList.add('tile-singleton-glow');
         if (state === 2) tile.classList.add('has-acorn');
 
         if (twinAnchor.has(`${r},${c}`) && !mossed) {
@@ -1863,6 +1964,11 @@ class DokuApp {
           }
           if (state === 1) {
             tile.insertAdjacentHTML('beforeend', buildCarvedXSvg(pal.carve));
+            const wDist = this.autoWaveMap.get(`${r},${c}`);
+            if (wDist !== undefined && tile.lastElementChild) {
+              tile.lastElementChild.classList.add('x-wave');
+              tile.lastElementChild.style.setProperty('--wave-delay', `${wDist * 36}ms`);
+            }
           } else if (state === 3) {
             tile.insertAdjacentHTML('beforeend', buildCarvedXSvg('#B84B3C'));
             tile.lastElementChild.classList.add('is-error');
@@ -1873,6 +1979,9 @@ class DokuApp {
             img.alt = '나무 말';
             img.style.setProperty('--idle-delay', `${((r * 3 + c * 5) % 7) * 0.45}s`);
             tile.appendChild(img);
+            if (this.engine.cleared) {
+              tile.insertAdjacentHTML('beforeend', buildAcornCheerSvg((r + c) * 45));
+            }
           }
         }
 
@@ -1915,9 +2024,22 @@ class DokuApp {
   }
 
   executePlaceAcorn(r, c) {
-    const res = this.engine.placeAcorn(r, c);
+    const useAutoCross = this.autoCrossEnabled && this.isAutoCrossUnlocked();
+    const res = this.engine.placeAcorn(r, c, useAutoCross);
     if (res.ok) {
       this.hintCell = null;
+      this.autoWaveMap.clear();
+      if (res.autoMarked && res.autoMarked.length > 0) {
+        const seenDists = new Set();
+        for (const item of res.autoMarked) {
+          this.autoWaveMap.set(`${item.r},${item.c}`, item.dist);
+          if (!seenDists.has(item.dist)) {
+            seenDists.add(item.dist);
+            setTimeout(() => this.audio.playWoodTick(item.dist), item.dist * 36);
+          }
+        }
+        setTimeout(() => this.autoWaveMap.clear(), 650);
+      }
       this.audio.playAcornPlace(res.combo);
       this.vibrate('place');
       this.spawnCellFx(r, c, `+${res.gained}`, true);
@@ -2026,6 +2148,31 @@ class DokuApp {
   }
 
   checkAndShowNewReward() {
+    // (B) 30단계 · 50단계 편의 기능 해금 축포 팝업 (원터치 바로 켜기)
+    if (this.isAutoCrossUnlocked() && !this.claimedRewards.has('feature:autoCross')) {
+      this.claimedRewards.add('feature:autoCross');
+      this.saveProgress();
+      this.showFeatureUnlockPopup({
+        kind: 'feature',
+        id: 'autoCross',
+        img: 'assets/ico_broom.png',
+        name: { ko: '가로·세로 자동 ×', en: 'Auto × Row & Col' },
+        subKey: 'featAutoCrossSub',
+      });
+      return true;
+    }
+    if (this.isSingleGlowUnlocked() && !this.claimedRewards.has('feature:singleGlow')) {
+      this.claimedRewards.add('feature:singleGlow');
+      this.saveProgress();
+      this.showFeatureUnlockPopup({
+        kind: 'feature',
+        id: 'singleGlow',
+        img: 'assets/ico_gold.png',
+        name: { ko: '1칸 남음 반짝임', en: 'Last-Spot Glow' },
+        subKey: 'featSingleGlowSub',
+      });
+      return true;
+    }
     if (!this.rewardPopupEnabled) return false;
     for (const tk of ATELIER_TOKENS) {
       const key = `token:${tk.id}`;
@@ -2046,6 +2193,16 @@ class DokuApp {
       }
     }
     return false;
+  }
+
+  showFeatureUnlockPopup(item) {
+    this.pendingReward = item;
+    this.el.rewardPreviewImg.src = item.img;
+    this.el.rewardTitle.textContent = this.t('featUnlockTitle');
+    this.el.rewardSub.textContent = this.t(item.subKey);
+    this.el.btnRewardEquip.textContent = this.t('featEnableNow');
+    this.el.btnRewardLater.textContent = this.t('featEnableLater');
+    this.el.rewardModal.classList.add('open');
   }
 
   showRewardPopup(item) {
@@ -2227,6 +2384,16 @@ class DokuApp {
     this.el.btnToggleBgm.textContent = `${this.t('bgmLabel')} : ${this.audio.bgmEnabled ? 'ON' : 'OFF'}`;
     this.el.btnTogglePattern.textContent = `${this.t('patternLabel')} : ${this.patternAid ? 'ON' : 'OFF'}`;
     this.el.btnToggleHaptic.textContent = `${this.t('hapticLabel')} : ${this.hapticEnabled ? 'ON' : 'OFF'}`;
+    const autoUnlocked = this.isAutoCrossUnlocked();
+    this.el.btnToggleAutoCross.textContent = autoUnlocked
+      ? `${this.t('autoCrossLabel')} : ${this.autoCrossEnabled ? 'ON' : 'OFF'}`
+      : this.t('autoCrossLocked');
+    this.el.btnToggleAutoCross.classList.toggle('locked-opt', !autoUnlocked);
+    const glowUnlocked = this.isSingleGlowUnlocked();
+    this.el.btnToggleSingleGlow.textContent = glowUnlocked
+      ? `${this.t('singleGlowLabel')} : ${this.singleGlowEnabled ? 'ON' : 'OFF'}`
+      : this.t('singleGlowLocked');
+    this.el.btnToggleSingleGlow.classList.toggle('locked-opt', !glowUnlocked);
     this.el.btnToggleRewardPop.textContent = `${this.t('rewardPopLabel')} : ${this.rewardPopupEnabled ? 'ON' : 'OFF'}`;
     this.el.btnToggleLang.textContent = `${this.t('langLabel')} : ${this.lang === 'ko' ? '한국어' : 'English'}`;
     this.el.btnGuideAgain.textContent = this.t('guideAgain');
