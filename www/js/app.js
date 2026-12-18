@@ -54,8 +54,8 @@ const ACORN_MOTIONS = {
     ],
   },
   hint: {
-    baseMs: 165,
-    seq: [0, 1, 2, 1, 0, 3, 4, 5, 4, 5, 4],
+    baseMs: 175,
+    seq: [0, 1, 2, 3, 4, 5, 5],
     frames: [
       { src: 'assets/acorn_hint_0.png', y: -2, x: -2, s: 1.0 },
       { src: 'assets/acorn_hint_1.png', y: 0, x: 0, s: 1.0 },
