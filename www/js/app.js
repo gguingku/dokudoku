@@ -15,73 +15,9 @@ import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.8-beta';
+const APP_VERSION = 'v0.6.9-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
-
-// 새 아이콘 스타일 통일 3D 도토리 5종(총 30컷) 실물 애니메이션 정의 (기본 도토리 장착 시 자동 적용)
-const ACORN_MOTIONS = {
-  cheer: {
-    baseMs: 112,
-    seq: [0, 1, 2, 3, 4, 5, 6, 7, 8],
-    frames: [
-      { src: 'assets/acorn_cheer_0.png?v=068', y: 0, x: 0, s: 0.99 },
-      { src: 'assets/acorn_cheer_1.png?v=068', y: 1, x: 0, s: 0.98 },
-      { src: 'assets/acorn_cheer_2.png?v=068', y: -2, x: 0, s: 1.0 },
-      { src: 'assets/acorn_cheer_3.png?v=068', y: -4, x: 0, s: 1.01 },
-      { src: 'assets/acorn_cheer_4.png?v=068', y: -6, x: 0, s: 1.02 },
-      { src: 'assets/acorn_cheer_5.png?v=068', y: -3, x: 0, s: 1.01 },
-      { src: 'assets/acorn_cheer_6.png?v=068', y: 1, x: 0, s: 0.98 },
-      { src: 'assets/acorn_cheer_7.png?v=068', y: -1, x: 0, s: 1.0 },
-      { src: 'assets/acorn_cheer_8.png?v=068', y: 0, x: 0, s: 0.99 },
-    ],
-  },
-  oops: {
-    baseMs: 190,
-    seq: [0, 1, 2, 1, 2, 3, 3],
-    frames: [
-      { src: 'assets/acorn_oops_0.png?v=068', y: -2, x: 0, s: 1.0 },
-      { src: 'assets/acorn_oops_1.png?v=068', y: 0, x: -2, s: 0.99 },
-      { src: 'assets/acorn_oops_2.png?v=068', y: 0, x: 2, s: 0.99 },
-      { src: 'assets/acorn_oops_3.png?v=068', y: 0, x: 0, s: 1.0 },
-    ],
-  },
-  hint: {
-    baseMs: 250,
-    seq: [0, 1, 2, 2, 3, 0],
-    frames: [
-      { src: 'assets/acorn_hint_0.png?v=068', y: 0, x: 0, s: 1.0 },
-      { src: 'assets/acorn_hint_1.png?v=068', y: -1, x: 0, s: 1.01 },
-      { src: 'assets/acorn_hint_2.png?v=068', y: -2, x: 0, s: 1.02 },
-      { src: 'assets/acorn_hint_3.png?v=068', y: 0, x: 0, s: 1.0 },
-    ],
-  },
-  combo: {
-    baseMs: 135,
-    seq: [0, 1, 2, 3, 3, 3],
-    frames: [
-      { src: 'assets/acorn_combo_0.png?v=068', y: 0, x: 0, s: 0.99 },
-      { src: 'assets/acorn_combo_1.png?v=068', y: -2, x: 0, s: 1.0 },
-      { src: 'assets/acorn_combo_2.png?v=068', y: -3, x: 0, s: 1.01 },
-      { src: 'assets/acorn_combo_3.png?v=068', y: -2, x: 0, s: 1.03 },
-    ],
-  },
-  trophy: {
-    baseMs: 155,
-    seq: [0, 1, 2, 3, 4, 5, 6, 7, 8],
-    frames: [
-      { src: 'assets/acorn_trophy_0.png?v=068', y: 0, x: 0, s: 1.0 },
-      { src: 'assets/acorn_trophy_1.png?v=068', y: 0, x: -2, s: 1.0 },
-      { src: 'assets/acorn_trophy_2.png?v=068', y: 0, x: 0, s: 1.0 },
-      { src: 'assets/acorn_trophy_3.png?v=068', y: 0, x: 2, s: 1.0 },
-      { src: 'assets/acorn_trophy_4.png?v=068', y: 1, x: 0, s: 0.99 },
-      { src: 'assets/acorn_trophy_5.png?v=068', y: -6, x: 0, s: 1.04 },
-      { src: 'assets/acorn_trophy_6.png?v=068', y: -3, x: 1, s: 1.02 },
-      { src: 'assets/acorn_trophy_7.png?v=068', y: 1, x: 0, s: 1.0 },
-      { src: 'assets/acorn_trophy_8.png?v=068', y: 0, x: 0, s: 1.0 },
-    ],
-  },
-};
 
 // 14-7 스타일: 튀지 않으면서 색 구역을 명확히 구분해 주는 세련된 톤온톤 워터마크 패턴 10종
 function getCarvedPattern(regIdx) {
@@ -216,10 +152,6 @@ class DokuApp {
     this.autoCrossUses = 5; // 남은 무료/충전 판수 (클리어 시 1차감, 0이면 광고 후 5판 충전)
     this.pendingAutoCrossRefill = false;
     this.autoWaveMap = new Map(); // 도미노 파도 자동 × 연출용 좌표 -> 거리 맵
-    this.activeTileMotions = new Map(); // 좌표 -> 진행 중인 일회성 3D 모션 { motionId, step }
-    this.motionIntervals = [];
-    this.mascotIntervals = [];
-    this.idleMotionTimer = null;
     this.lastDailyInviteDate = ''; // 그날 첫 실행 시 데일리 초대 팝업 노출 기록 (YYYY-MM-DD)
     this.completedMonths = new Set(); // 완주한 월 기록 (예: '2026-12')
     this.lastDailyRewardGranted = false;
@@ -255,7 +187,6 @@ class DokuApp {
 
     this.bindEls();
     this.bindEvents();
-    this.preloadAcornMotions();
     this.startStageTimer();
     this.resetIdleNudge();
     this.renderAll();
@@ -1045,8 +976,6 @@ class DokuApp {
   }
 
   resetStage() {
-    this.stopAllBoardMotions();
-    this.stopMascotLoops();
     this.hintCell = null;
     this.closeSpotlightHint();
     this.justLoaded = true;
@@ -1056,126 +985,6 @@ class DokuApp {
     this.resetIdleNudge();
     this.audio.playBoardReveal();
     this.renderAll();
-  }
-
-  preloadAcornMotions() {
-    try {
-      Object.values(ACORN_MOTIONS).forEach((m) => {
-        m.frames.forEach((f) => {
-          const im = new Image();
-          im.src = f.src;
-        });
-      });
-    } catch {
-      // 무시
-    }
-  }
-
-  stopAllBoardMotions() {
-    this.motionIntervals.forEach(clearInterval);
-    this.motionIntervals = [];
-    this.activeTileMotions.clear();
-  }
-
-  stopMascotLoops() {
-    this.mascotIntervals.forEach(clearInterval);
-    this.mascotIntervals = [];
-  }
-
-  startMascotLoop(imgEl, motionId, extraCls = '') {
-    if (!imgEl || this.selectedToken !== 'acorn') return;
-    const m = ACORN_MOTIONS[motionId];
-    if (!m) return;
-    if (extraCls) imgEl.classList.add(extraCls);
-    let step = 0;
-    const apply = () => {
-      const fIdx = m.seq[step % m.seq.length];
-      const f = m.frames[fIdx];
-      imgEl.src = f.src;
-      imgEl.style.transform = `translate(${f.x}px, ${f.y}px) scale(${f.s})`;
-    };
-    apply();
-    const id = setInterval(() => {
-      step = (step + 1) % m.seq.length;
-      apply();
-    }, m.baseMs);
-    this.mascotIntervals.push(id);
-  }
-
-  getTileAcornImg(r, c) {
-    const tile = this.el.boardGrid.querySelector(`.wood-tile[data-r="${r}"][data-c="${c}"]`);
-    return tile ? tile.querySelector('.acorn-img') : null;
-  }
-
-  playTileMotionOnce(r, c, motionId, startDelayMs = 0) {
-    if (this.selectedToken !== 'acorn') return;
-    const m = ACORN_MOTIONS[motionId];
-    if (!m) return;
-    const key = `${r},${c}`;
-    this.activeTileMotions.set(key, { motionId, step: 0, startAt: Date.now() + startDelayMs });
-
-    const trigger = () => {
-      let step = 0;
-      const tick = () => {
-        const cur = this.activeTileMotions.get(key);
-        if (!cur || cur.motionId !== motionId || this.engine.cleared || this.engine.gameOver) return;
-        const im = this.getTileAcornImg(r, c);
-        if (im) {
-          const f = m.frames[m.seq[step]];
-          im.classList.add('motion-active');
-          im.src = f.src;
-          im.style.transform = `translate(${f.x}px, ${f.y}px) scale(${f.s})`;
-        }
-        step++;
-        if (step >= m.seq.length) {
-          clearInterval(id);
-          this.activeTileMotions.delete(key);
-          const endIm = this.getTileAcornImg(r, c);
-          if (endIm && !this.engine.cleared) {
-            endIm.classList.remove('motion-active');
-            endIm.src = this.getActiveTokenImg();
-            endIm.style.transform = '';
-          }
-        }
-      };
-      tick();
-      const id = setInterval(tick, m.baseMs);
-      this.motionIntervals.push(id);
-    };
-
-    if (startDelayMs > 0) setTimeout(trigger, startDelayMs);
-    else trigger();
-  }
-
-  syncPersistentBoardMotions() {
-    this.motionIntervals.forEach(clearInterval);
-    this.motionIntervals = [];
-    if (this.selectedToken !== 'acorn') return;
-
-    // 1) 클리어 순간: 보드 위 모든 도토리가 시차를 두고 9컷 아담한 만세 점프 반복!
-    if (this.engine.cleared) {
-      const m = ACORN_MOTIONS.cheer;
-      const tokens = Array.from(this.el.boardGrid.querySelectorAll('.acorn-img'));
-      tokens.forEach((im, idx) => {
-        let step = 0;
-        const delay = idx * 80;
-        const startAnim = () => {
-          im.classList.add('motion-active');
-          const apply = () => {
-            const f = m.frames[m.seq[step % m.seq.length]];
-            im.src = f.src;
-            im.style.transform = `translate(${f.x}px, ${f.y}px) scale(${f.s})`;
-          };
-          apply();
-          const id = setInterval(() => {
-            step = (step + 1) % m.seq.length;
-            apply();
-          }, m.baseMs);
-          this.motionIntervals.push(id);
-        };
-        setTimeout(startAnim, delay);
-      });
-    }
   }
 
   startStageTimer() {
@@ -1263,25 +1072,8 @@ class DokuApp {
   }
 
   startHintMascot() {
-    this.stopMascotLoops();
     if (this.el.hintMascot) {
-      if (this.selectedToken === 'acorn') {
-        this.el.hintMascot.style.display = 'block';
-        this.startMascotLoop(this.el.hintMascot, 'hint');
-      } else {
-        this.el.hintMascot.style.display = 'none';
-      }
-    }
-    // 보드 위 도토리도 함께 힌트 윙크 콕! 모션
-    if (this.selectedToken === 'acorn') {
-      for (let r = 0; r < this.engine.size; r++) {
-        for (let c = 0; c < this.engine.size; c++) {
-          if (this.engine.grid[r][c] === 2) {
-            this.playTileMotionOnce(r, c, 'hint');
-            return;
-          }
-        }
-      }
+      this.el.hintMascot.style.display = 'none';
     }
   }
 
@@ -1294,7 +1086,6 @@ class DokuApp {
 
   closeSpotlightHint() {
     this.activeHintAction = null;
-    this.stopMascotLoops();
     if (this.el && this.el.hintMascot) {
       this.el.hintMascot.style.display = 'none';
     }
@@ -2404,7 +2195,6 @@ class DokuApp {
         this.el.boardGrid.appendChild(cellWrap);
       }
     }
-    this.syncPersistentBoardMotions();
   }
 
   executePlaceAcorn(r, c) {
@@ -2444,10 +2234,6 @@ class DokuApp {
       this.renderRegionBar();
       this.renderCoach();
       this.renderBoard();
-      // 5번 모션: 3연속 콤보 이상이면 방금 놓은 도토리가 360° 별빛 회전!
-      if (!res.cleared && res.combo >= 3) {
-        this.playTileMotionOnce(r, c, 'combo');
-      }
       if (res.cleared) {
         this.handleStageClear();
       }
@@ -2461,26 +2247,7 @@ class DokuApp {
       this.vibrate('error');
       this.renderBeads();
       this.renderBoard();
-      const conflictTargets = this.flashConflicts(r, c);
-      // 3번 모션: 충돌한 도토리(없으면 보드 위 첫 도토리)가 빨간 X 팻말 들고 도리도리!
-      if (this.selectedToken === 'acorn') {
-        const oopsPick = conflictTargets && conflictTargets.length > 0 ? conflictTargets[0] : null;
-        if (oopsPick) {
-          this.playTileMotionOnce(oopsPick[0], oopsPick[1], 'oops');
-        } else {
-          for (let rr = 0; rr < this.engine.size; rr++) {
-            let found = false;
-            for (let cc = 0; cc < this.engine.size; cc++) {
-              if (this.engine.grid[rr][cc] === 2) {
-                this.playTileMotionOnce(rr, cc, 'oops');
-                found = true;
-                break;
-              }
-            }
-            if (found) break;
-          }
-        }
-      }
+      this.flashConflicts(r, c);
       this.showToast(this.t(res.reason), true);
       if (res.gameOver) {
         setTimeout(() => this.renderModals(), 420);
@@ -2527,14 +2294,12 @@ class DokuApp {
 
   playClearCelebration() {
     this.vibrate('clear');
-    // 1. 기본 도토리는 6컷 만세 점프(syncPersistentBoardMotions에서 실행), 그 외 소품 말은 기존 통통 점프!
-    if (this.selectedToken !== 'acorn') {
-      const tokens = this.el.boardGrid.querySelectorAll('.acorn-img');
-      tokens.forEach((im, idx) => {
-        im.style.setProperty('--cel-delay', `${idx * 0.08}s`);
-        im.classList.add('celebrate');
-      });
-    }
+    // 1. 클리어 시 보드 위 모든 말이 기분 좋게 통통 점프!
+    const tokens = this.el.boardGrid.querySelectorAll('.acorn-img');
+    tokens.forEach((im, idx) => {
+      im.style.setProperty('--cel-delay', `${idx * 0.08}s`);
+      im.classList.add('celebrate');
+    });
     // 2. 상용급 원목 나뭇잎·황금 꽃가루(Confetti) 36개 흩날림!
     if (this.el.confettiLayer) {
       this.el.confettiLayer.innerHTML = '';
@@ -2754,16 +2519,10 @@ class DokuApp {
   renderModals() {
     this.el.clearModal.classList.toggle('open', this.engine.cleared);
     if (this.engine.cleared) {
-      // 7번 모션: 클리어 결과창 마스코트 황금 트로피 덩실춤 (기본 도토리일 때)
       if (this.el.clearMascot) {
-        this.stopMascotLoops();
-        if (this.selectedToken === 'acorn') {
-          this.startMascotLoop(this.el.clearMascot, 'trophy', 'trophy-dancing');
-        } else {
-          this.el.clearMascot.classList.remove('trophy-dancing');
-          this.el.clearMascot.src = this.getActiveTokenImg();
-          this.el.clearMascot.style.transform = '';
-        }
+        this.el.clearMascot.classList.remove('trophy-dancing');
+        this.el.clearMascot.src = this.getActiveTokenImg();
+        this.el.clearMascot.style.transform = '';
       }
       const pz = this.getCurrentPuzzle();
       const stars = this.engine.mistakes === 0 ? 3 : 1;
