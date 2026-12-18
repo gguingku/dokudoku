@@ -15,9 +15,89 @@ import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.6-beta';
+const APP_VERSION = 'v0.6.7-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
+
+// 3D 도토리 7종(총 34컷) 실물 애니메이션 정의 (기본 도토리 장착 시 자동 적용)
+const ACORN_MOTIONS = {
+  cheer: {
+    baseMs: 128,
+    seq: [0, 1, 2, 3, 3, 4, 5, 5],
+    frames: [
+      { src: 'assets/acorn_cheer_0.png', y: 3, x: 0, s: 0.96 },
+      { src: 'assets/acorn_cheer_1.png', y: 0, x: 0, s: 0.99 },
+      { src: 'assets/acorn_cheer_2.png', y: -7, x: 0, s: 1.04 },
+      { src: 'assets/acorn_cheer_3.png', y: -11, x: 0, s: 1.08 },
+      { src: 'assets/acorn_cheer_4.png', y: -6, x: 0, s: 1.03 },
+      { src: 'assets/acorn_cheer_5.png', y: 2, x: 0, s: 0.98 },
+    ],
+  },
+  idle: {
+    baseMs: 780,
+    seq: [0, 1, 2, 3],
+    frames: [
+      { src: 'assets/acorn_idle_0.png', y: 0, x: 0, s: 1.0 },
+      { src: 'assets/acorn_idle_1.png', y: -1, x: 0, s: 1.01 },
+      { src: 'assets/acorn_idle_2.png', y: 0, x: 0, s: 0.99 },
+      { src: 'assets/acorn_idle_3.png', y: 2, x: 0, s: 0.98 },
+    ],
+  },
+  oops: {
+    baseMs: 215,
+    seq: [0, 1, 2, 1, 2, 3, 3],
+    frames: [
+      { src: 'assets/acorn_oops_0.png', y: -7, x: 0, s: 1.04 },
+      { src: 'assets/acorn_oops_1.png', y: 1, x: -2, s: 1.0 },
+      { src: 'assets/acorn_oops_2.png', y: 1, x: 2, s: 1.0 },
+      { src: 'assets/acorn_oops_3.png', y: 0, x: 0, s: 1.0 },
+    ],
+  },
+  hint: {
+    baseMs: 165,
+    seq: [0, 1, 2, 1, 0, 3, 4, 5, 4, 5, 4],
+    frames: [
+      { src: 'assets/acorn_hint_0.png', y: -2, x: -2, s: 1.0 },
+      { src: 'assets/acorn_hint_1.png', y: 0, x: 0, s: 1.0 },
+      { src: 'assets/acorn_hint_2.png', y: -2, x: 2, s: 1.0 },
+      { src: 'assets/acorn_hint_3.png', y: 0, x: 0, s: 1.0 },
+      { src: 'assets/acorn_hint_4.png', y: -1, x: 1, s: 1.02 },
+      { src: 'assets/acorn_hint_5.png', y: -2, x: 3, s: 1.04 },
+    ],
+  },
+  combo: {
+    baseMs: 122,
+    seq: [0, 1, 2, 3, 4, 5, 5, 5],
+    frames: [
+      { src: 'assets/acorn_combo_0.png', y: 1, x: 0, s: 0.98 },
+      { src: 'assets/acorn_combo_1.png', y: -7, x: 0, s: 1.03 },
+      { src: 'assets/acorn_combo_2.png', y: -9, x: 0, s: 1.03 },
+      { src: 'assets/acorn_combo_3.png', y: -9, x: 0, s: 1.03 },
+      { src: 'assets/acorn_combo_4.png', y: -5, x: 0, s: 1.02 },
+      { src: 'assets/acorn_combo_5.png', y: -2, x: 0, s: 1.08 },
+    ],
+  },
+  nervous: {
+    baseMs: 225,
+    seq: [0, 1, 2, 1, 2, 0],
+    frames: [
+      { src: 'assets/acorn_nervous_0.png', y: 0, x: 0, s: 1.0 },
+      { src: 'assets/acorn_nervous_1.png', y: 1, x: -2, s: 0.99 },
+      { src: 'assets/acorn_nervous_2.png', y: 1, x: 2, s: 0.99 },
+      { src: 'assets/acorn_nervous_3.png', y: -1, x: 0, s: 1.02 },
+    ],
+  },
+  trophy: {
+    baseMs: 230,
+    seq: [0, 1, 0, 1, 2, 3, 3],
+    frames: [
+      { src: 'assets/acorn_trophy_0.png', y: 0, x: -2, s: 1.0 },
+      { src: 'assets/acorn_trophy_1.png', y: 0, x: 2, s: 1.0 },
+      { src: 'assets/acorn_trophy_2.png', y: -8, x: 0, s: 1.05 },
+      { src: 'assets/acorn_trophy_3.png', y: 1, x: 0, s: 1.01 },
+    ],
+  },
+};
 
 // 14-7 스타일: 튀지 않으면서 색 구역을 명확히 구분해 주는 세련된 톤온톤 워터마크 패턴 10종
 function getCarvedPattern(regIdx) {
@@ -148,8 +228,14 @@ class DokuApp {
     this.patternAid = true; // 옵션 B: 10색 음각 무늬 (설정에서 ON/OFF)
     this.hapticEnabled = true; // 옵션 C: 손끝 촉각 진동 (설정에서 ON/OFF)
     this.rewardPopupEnabled = true; // 옵션 D: 보상 획득 축하 팝업 (설정에서 ON/OFF)
-    this.autoCrossEnabled = false; // 50단계 해금: 가로·세로 자동 × (기본 OFF)
+    this.autoCrossEnabled = false; // 30단계 해금: 가로·세로 자동 × (기본 OFF, 최초 5판 무료)
+    this.autoCrossUses = 5; // 남은 무료/충전 판수 (클리어 시 1차감, 0이면 광고 후 5판 충전)
+    this.pendingAutoCrossRefill = false;
     this.autoWaveMap = new Map(); // 도미노 파도 자동 × 연출용 좌표 -> 거리 맵
+    this.activeTileMotions = new Map(); // 좌표 -> 진행 중인 일회성 3D 모션 { motionId, step }
+    this.motionIntervals = [];
+    this.mascotIntervals = [];
+    this.idleMotionTimer = null;
     this.lastDailyInviteDate = ''; // 그날 첫 실행 시 데일리 초대 팝업 노출 기록 (YYYY-MM-DD)
     this.completedMonths = new Set(); // 완주한 월 기록 (예: '2026-12')
     this.lastDailyRewardGranted = false;
@@ -185,6 +271,7 @@ class DokuApp {
 
     this.bindEls();
     this.bindEvents();
+    this.preloadAcornMotions();
     this.startStageTimer();
     this.resetIdleNudge();
     this.renderAll();
@@ -208,7 +295,7 @@ class DokuApp {
   }
 
   isAutoCrossUnlocked() {
-    return this.getMaxUnlockedId() >= 50 || this.clearedIds.size >= 50;
+    return this.getMaxUnlockedId() >= 30 || this.clearedIds.size >= 30;
   }
 
   getCurrentPuzzle() {
@@ -249,7 +336,7 @@ class DokuApp {
       if (typeof d.hapticEnabled === 'boolean') this.hapticEnabled = d.hapticEnabled;
       if (typeof d.rewardPopupEnabled === 'boolean') this.rewardPopupEnabled = d.rewardPopupEnabled;
       if (typeof d.autoCrossEnabled === 'boolean') this.autoCrossEnabled = d.autoCrossEnabled;
-      if (typeof d.singleGlowEnabled === 'boolean') this.singleGlowEnabled = d.singleGlowEnabled;
+      if (typeof d.autoCrossUses === 'number') this.autoCrossUses = Math.max(0, d.autoCrossUses);
       if (typeof d.lastDailyInviteDate === 'string') this.lastDailyInviteDate = d.lastDailyInviteDate;
       if (Array.isArray(d.completedMonths)) this.completedMonths = new Set(d.completedMonths);
       if (typeof d.selectedTray === 'string') this.selectedTray = d.selectedTray;
@@ -288,7 +375,7 @@ class DokuApp {
           hapticEnabled: this.hapticEnabled,
           rewardPopupEnabled: this.rewardPopupEnabled,
           autoCrossEnabled: this.autoCrossEnabled,
-          singleGlowEnabled: this.singleGlowEnabled,
+          autoCrossUses: this.autoCrossUses,
           lastDailyInviteDate: this.lastDailyInviteDate,
           completedMonths: Array.from(this.completedMonths),
           selectedTray: this.selectedTray,
@@ -422,6 +509,7 @@ class DokuApp {
       confettiLayer: document.getElementById('confettiLayer'),
       comboBanner: document.getElementById('comboBanner'),
       hintSpotlight: document.getElementById('hintSpotlight'),
+      hintMascot: document.getElementById('hintMascot'),
       hintBubble: document.getElementById('hintBubble'),
       btnHintApply: document.getElementById('btnHintApply'),
       btnHintCancel: document.getElementById('btnHintCancel'),
@@ -454,6 +542,7 @@ class DokuApp {
       adSlot: document.getElementById('adSlot'),
 
       clearModal: document.getElementById('clearModal'),
+      clearMascot: document.getElementById('clearMascot'),
       clearTitle: document.getElementById('clearTitle'),
       clearSub: document.getElementById('clearSub'),
       giftBadge: document.getElementById('giftBadge'),
@@ -744,7 +833,12 @@ class DokuApp {
     this.el.btnToggleAutoCross.addEventListener('click', () => {
       if (!this.isAutoCrossUnlocked()) {
         this.audio.playButtonClick();
-        this.showToast(this.t('featLockedToast').replace('{lv}', '50'));
+        this.showToast(this.t('featLockedToast').replace('{lv}', '30'));
+        return;
+      }
+      if (!this.autoCrossEnabled && this.autoCrossUses <= 0) {
+        this.audio.playButtonClick();
+        this.openAutoCrossRefillPrompt();
         return;
       }
       this.autoCrossEnabled = !this.autoCrossEnabled;
@@ -778,8 +872,10 @@ class DokuApp {
       this.vibrate('place');
       if (this.pendingReward) {
         if (this.pendingReward.kind === 'feature') {
-          if (this.pendingReward.id === 'autoCross') this.autoCrossEnabled = true;
-          else if (this.pendingReward.id === 'singleGlow') this.singleGlowEnabled = true;
+          if (this.pendingReward.id === 'autoCross') {
+            if (this.autoCrossUses <= 0) this.autoCrossUses = 5;
+            this.autoCrossEnabled = true;
+          }
           this.saveProgress();
           this.showToast(this.t('featEnabledToast').replace('{name}', this.pendingReward.name[this.lang]));
         } else if (this.pendingReward.kind === 'tray') {
@@ -895,6 +991,10 @@ class DokuApp {
     if (this.dailyModeKey) {
       this.dailyModeKey = null;
       this.resetStage();
+      if (this.pendingAutoCrossRefill) {
+        this.pendingAutoCrossRefill = false;
+        setTimeout(() => this.openAutoCrossRefillPrompt(), 360);
+      }
       return;
     }
     const nextIdx = this.stageIdx + 1 < PUZZLES.length ? this.stageIdx + 1 : 0;
@@ -934,6 +1034,24 @@ class DokuApp {
       this.saveProgress();
       this.openSimpleGuide(this.t('blankGuideTitle'), this.t('blankGuideDesc'));
     }
+
+    if (this.pendingAutoCrossRefill) {
+      this.pendingAutoCrossRefill = false;
+      setTimeout(() => this.openAutoCrossRefillPrompt(), 360);
+    }
+  }
+
+  openAutoCrossRefillPrompt() {
+    this.openWoodConfirm(this.t('autoCrossRefillPrompt'), () => {
+      this.requestRewardedAd('refill_autocross', () => {
+        this.autoCrossUses = 5;
+        this.autoCrossEnabled = true;
+        this.saveProgress();
+        this.renderSettings();
+        this.audio.playClear();
+        this.showToast(this.t('autoCrossRefillDone'));
+      });
+    });
   }
 
   startDailyPuzzle(dateKey) {
@@ -943,6 +1061,8 @@ class DokuApp {
   }
 
   resetStage() {
+    this.stopAllBoardMotions();
+    this.stopMascotLoops();
     this.hintCell = null;
     this.closeSpotlightHint();
     this.justLoaded = true;
@@ -952,6 +1072,152 @@ class DokuApp {
     this.resetIdleNudge();
     this.audio.playBoardReveal();
     this.renderAll();
+  }
+
+  preloadAcornMotions() {
+    try {
+      Object.values(ACORN_MOTIONS).forEach((m) => {
+        m.frames.forEach((f) => {
+          const im = new Image();
+          im.src = f.src;
+        });
+      });
+    } catch {
+      // 무시
+    }
+  }
+
+  stopAllBoardMotions() {
+    this.motionIntervals.forEach(clearInterval);
+    this.motionIntervals = [];
+    this.activeTileMotions.clear();
+  }
+
+  stopMascotLoops() {
+    this.mascotIntervals.forEach(clearInterval);
+    this.mascotIntervals = [];
+  }
+
+  startMascotLoop(imgEl, motionId, extraCls = '') {
+    if (!imgEl || this.selectedToken !== 'acorn') return;
+    const m = ACORN_MOTIONS[motionId];
+    if (!m) return;
+    if (extraCls) imgEl.classList.add(extraCls);
+    let step = 0;
+    const apply = () => {
+      const fIdx = m.seq[step % m.seq.length];
+      const f = m.frames[fIdx];
+      imgEl.src = f.src;
+      imgEl.style.transform = `translate(${f.x}px, ${f.y}px) scale(${f.s})`;
+    };
+    apply();
+    const id = setInterval(() => {
+      step = (step + 1) % m.seq.length;
+      apply();
+    }, m.baseMs);
+    this.mascotIntervals.push(id);
+  }
+
+  getTileAcornImg(r, c) {
+    const tile = this.el.boardGrid.querySelector(`.wood-tile[data-r="${r}"][data-c="${c}"]`);
+    return tile ? tile.querySelector('.acorn-img') : null;
+  }
+
+  playTileMotionOnce(r, c, motionId, startDelayMs = 0) {
+    if (this.selectedToken !== 'acorn') return;
+    const m = ACORN_MOTIONS[motionId];
+    if (!m) return;
+    const key = `${r},${c}`;
+    this.activeTileMotions.set(key, { motionId, step: 0, startAt: Date.now() + startDelayMs });
+
+    const trigger = () => {
+      let step = 0;
+      const tick = () => {
+        const cur = this.activeTileMotions.get(key);
+        if (!cur || cur.motionId !== motionId || this.engine.cleared || this.engine.gameOver) return;
+        const im = this.getTileAcornImg(r, c);
+        if (im) {
+          const f = m.frames[m.seq[step]];
+          im.classList.add('motion-active');
+          im.src = f.src;
+          im.style.transform = `translate(${f.x}px, ${f.y}px) scale(${f.s})`;
+        }
+        step++;
+        if (step >= m.seq.length) {
+          clearInterval(id);
+          this.activeTileMotions.delete(key);
+          const endIm = this.getTileAcornImg(r, c);
+          if (endIm && !this.engine.cleared) {
+            endIm.classList.remove('motion-active');
+            endIm.src = this.getActiveTokenImg();
+            endIm.style.transform = '';
+          }
+        }
+      };
+      tick();
+      const id = setInterval(tick, m.baseMs);
+      this.motionIntervals.push(id);
+    };
+
+    if (startDelayMs > 0) setTimeout(trigger, startDelayMs);
+    else trigger();
+  }
+
+  syncPersistentBoardMotions() {
+    this.motionIntervals.forEach(clearInterval);
+    this.motionIntervals = [];
+    if (this.selectedToken !== 'acorn') return;
+
+    // 1) 클리어 순간: 보드 위 모든 도토리가 시차를 두고 6컷 만세 점프 반복!
+    if (this.engine.cleared) {
+      const m = ACORN_MOTIONS.cheer;
+      const tokens = Array.from(this.el.boardGrid.querySelectorAll('.acorn-img'));
+      tokens.forEach((im, idx) => {
+        let step = 0;
+        const delay = idx * 90;
+        const startAnim = () => {
+          im.classList.add('motion-active');
+          const apply = () => {
+            const f = m.frames[m.seq[step % m.seq.length]];
+            im.src = f.src;
+            im.style.transform = `translate(${f.x}px, ${f.y}px) scale(${f.s})`;
+          };
+          apply();
+          const id = setInterval(() => {
+            step = (step + 1) % m.seq.length;
+            apply();
+          }, m.baseMs);
+          this.motionIntervals.push(id);
+        };
+        setTimeout(startAnim, delay);
+      });
+      return;
+    }
+
+    // 2) 구슬 1개만 남았을 때: 도토리들이 조마조마 식은땀!
+    if (this.engine.lives === 1 && !this.engine.gameOver) {
+      const m = ACORN_MOTIONS.nervous;
+      const tokens = Array.from(this.el.boardGrid.querySelectorAll('.acorn-img'));
+      tokens.forEach((im, idx) => {
+        const parentTile = im.closest('.wood-tile');
+        const key = parentTile ? `${parentTile.dataset.r},${parentTile.dataset.c}` : '';
+        if (this.activeTileMotions.has(key)) return;
+        let step = idx % m.seq.length;
+        im.classList.add('motion-active');
+        const apply = () => {
+          if (this.activeTileMotions.has(key)) return;
+          const f = m.frames[m.seq[step % m.seq.length]];
+          im.src = f.src;
+          im.style.transform = `translate(${f.x}px, ${f.y}px) scale(${f.s})`;
+        };
+        apply();
+        const id = setInterval(() => {
+          step = (step + 1) % m.seq.length;
+          apply();
+        }, m.baseMs);
+        this.motionIntervals.push(id);
+      });
+    }
   }
 
   startStageTimer() {
@@ -974,9 +1240,26 @@ class DokuApp {
 
   resetIdleNudge() {
     clearTimeout(this.idleNudgeTimer);
+    clearTimeout(this.idleMotionTimer);
     if (this.el && this.el.btnHint) {
       this.el.btnHint.classList.remove('nudge-bounce');
     }
+    // 10초 무입력 시: 보드 위 도토리 한 마리가 두리번·하품하며 눈치보는 2번 모션 재생!
+    this.idleMotionTimer = setTimeout(() => {
+      if (!this.engine || this.engine.cleared || this.engine.gameOver || this.selectedToken !== 'acorn') return;
+      if (this.engine.lives === 1) return;
+      const placed = [];
+      for (let r = 0; r < this.engine.size; r++) {
+        for (let c = 0; c < this.engine.size; c++) {
+          if (this.engine.grid[r][c] === 2) placed.push([r, c]);
+        }
+      }
+      if (placed.length > 0) {
+        const pick = placed[Math.floor(Math.random() * placed.length)];
+        this.playTileMotionOnce(pick[0], pick[1], 'idle');
+      }
+    }, 10000);
+    // 15초 무입력 시: 힌트 버튼 살랑 알림
     this.idleNudgeTimer = setTimeout(() => {
       if (this.engine && !this.engine.cleared && !this.engine.gameOver && this.el && this.el.btnHint) {
         this.el.btnHint.classList.add('nudge-bounce');
@@ -1007,6 +1290,7 @@ class DokuApp {
       this.el.hintBubble.textContent = this.t('hintWrongX');
       this.el.btnHintApply.textContent = this.t('hintApply');
       this.el.btnHintCancel.textContent = this.t('close');
+      this.startHintMascot();
       this.el.hintSpotlight.classList.add('open');
       return;
     }
@@ -1031,7 +1315,31 @@ class DokuApp {
     this.el.hintBubble.textContent = msg;
     this.el.btnHintApply.textContent = this.t('hintApply');
     this.el.btnHintCancel.textContent = this.t('close');
+    this.startHintMascot();
     this.el.hintSpotlight.classList.add('open');
+  }
+
+  startHintMascot() {
+    this.stopMascotLoops();
+    if (this.el.hintMascot) {
+      if (this.selectedToken === 'acorn') {
+        this.el.hintMascot.style.display = 'block';
+        this.startMascotLoop(this.el.hintMascot, 'hint');
+      } else {
+        this.el.hintMascot.style.display = 'none';
+      }
+    }
+    // 보드 위 도토리도 함께 힌트 윙크 콕! 모션
+    if (this.selectedToken === 'acorn') {
+      for (let r = 0; r < this.engine.size; r++) {
+        for (let c = 0; c < this.engine.size; c++) {
+          if (this.engine.grid[r][c] === 2) {
+            this.playTileMotionOnce(r, c, 'hint');
+            return;
+          }
+        }
+      }
+    }
   }
 
   highlightSpotTile(r, c) {
@@ -1043,6 +1351,10 @@ class DokuApp {
 
   closeSpotlightHint() {
     this.activeHintAction = null;
+    this.stopMascotLoops();
+    if (this.el && this.el.hintMascot) {
+      this.el.hintMascot.style.display = 'none';
+    }
     if (this.el && this.el.hintSpotlight) {
       this.el.hintSpotlight.classList.remove('open');
     }
@@ -2149,10 +2461,11 @@ class DokuApp {
         this.el.boardGrid.appendChild(cellWrap);
       }
     }
+    this.syncPersistentBoardMotions();
   }
 
   executePlaceAcorn(r, c) {
-    const useAutoCross = this.autoCrossEnabled && this.isAutoCrossUnlocked();
+    const useAutoCross = this.autoCrossEnabled && this.isAutoCrossUnlocked() && this.autoCrossUses > 0;
     const res = this.engine.placeAcorn(r, c, useAutoCross);
     if (res.ok) {
       this.hintCell = null;
@@ -2188,6 +2501,10 @@ class DokuApp {
       this.renderRegionBar();
       this.renderCoach();
       this.renderBoard();
+      // 5번 모션: 3연속 콤보 이상이면 방금 놓은 도토리가 360° 별빛 회전!
+      if (!res.cleared && res.combo >= 3) {
+        this.playTileMotionOnce(r, c, 'combo');
+      }
       if (res.cleared) {
         this.handleStageClear();
       }
@@ -2201,7 +2518,26 @@ class DokuApp {
       this.vibrate('error');
       this.renderBeads();
       this.renderBoard();
-      this.flashConflicts(r, c);
+      const conflictTargets = this.flashConflicts(r, c);
+      // 3번 모션: 충돌한 도토리(없으면 보드 위 첫 도토리)가 빨간 X 팻말 들고 도리도리!
+      if (this.selectedToken === 'acorn') {
+        const oopsPick = conflictTargets && conflictTargets.length > 0 ? conflictTargets[0] : null;
+        if (oopsPick) {
+          this.playTileMotionOnce(oopsPick[0], oopsPick[1], 'oops');
+        } else {
+          for (let rr = 0; rr < this.engine.size; rr++) {
+            let found = false;
+            for (let cc = 0; cc < this.engine.size; cc++) {
+              if (this.engine.grid[rr][cc] === 2) {
+                this.playTileMotionOnce(rr, cc, 'oops');
+                found = true;
+                break;
+              }
+            }
+            if (found) break;
+          }
+        }
+      }
       this.showToast(this.t(res.reason), true);
       if (res.gameOver) {
         setTimeout(() => this.renderModals(), 420);
@@ -2214,6 +2550,7 @@ class DokuApp {
     const n = this.engine.size;
     const reg = this.engine.regions[r][c];
     const hitKeys = new Set([`${r},${c}`]);
+    const acornHits = [];
     for (let rr = 0; rr < n; rr++) {
       for (let cc = 0; cc < n; cc++) {
         if (this.engine.grid[rr][cc] !== 2) continue;
@@ -2223,6 +2560,7 @@ class DokuApp {
         const adj = Math.abs(rr - r) <= 1 && Math.abs(cc - c) <= 1;
         if (sameRow || sameCol || sameReg || adj) {
           hitKeys.add(`${rr},${cc}`);
+          acornHits.push([rr, cc]);
         }
       }
     }
@@ -2231,6 +2569,7 @@ class DokuApp {
         tile.classList.add('conflict-flash');
       }
     });
+    return acornHits;
   }
 
   flashRowCol(r, c) {
@@ -2245,12 +2584,14 @@ class DokuApp {
 
   playClearCelebration() {
     this.vibrate('clear');
-    // 1. 보드 위 모든 나무 말이 순서대로 통통 점프!
-    const tokens = this.el.boardGrid.querySelectorAll('.acorn-img');
-    tokens.forEach((im, idx) => {
-      im.style.setProperty('--cel-delay', `${idx * 0.08}s`);
-      im.classList.add('celebrate');
-    });
+    // 1. 기본 도토리는 6컷 만세 점프(syncPersistentBoardMotions에서 실행), 그 외 소품 말은 기존 통통 점프!
+    if (this.selectedToken !== 'acorn') {
+      const tokens = this.el.boardGrid.querySelectorAll('.acorn-img');
+      tokens.forEach((im, idx) => {
+        im.style.setProperty('--cel-delay', `${idx * 0.08}s`);
+        im.classList.add('celebrate');
+      });
+    }
     // 2. 상용급 원목 나뭇잎·황금 꽃가루(Confetti) 36개 흩날림!
     if (this.el.confettiLayer) {
       this.el.confettiLayer.innerHTML = '';
@@ -2276,7 +2617,7 @@ class DokuApp {
   }
 
   checkAndShowNewReward() {
-    // 50단계(가로·세로 자동 ×) 편의 기능 해금 축포 팝업
+    // 30단계(가로·세로 자동 × 5판 무료 이용권) 해금 축포 팝업
     if (this.isAutoCrossUnlocked() && !this.claimedRewards.has('feature:autoCross')) {
       this.claimedRewards.add('feature:autoCross');
       this.saveProgress();
@@ -2378,6 +2719,14 @@ class DokuApp {
     } else {
       this.clearedIds.add(PUZZLES[this.stageIdx].id);
     }
+    // 30단계 해금 가로·세로 자동 ×: 켜고 클리어할 때마다 1판 차감, 5판 소진 시 OFF + 다음 판 시작 시 충전 팝업 안내
+    if (this.autoCrossEnabled && this.isAutoCrossUnlocked() && this.autoCrossUses > 0) {
+      this.autoCrossUses = Math.max(0, this.autoCrossUses - 1);
+      if (this.autoCrossUses === 0) {
+        this.autoCrossEnabled = false;
+        this.pendingAutoCrossRefill = true;
+      }
+    }
     this.stageElapsedMs = Math.max(500, Date.now() - this.stageStartTime);
     const speedBonus = Math.max(0, Math.round(500 - this.stageElapsedMs / 300));
     const stageScore = Math.max(300, this.engine.score + speedBonus + (this.engine.mistakes === 0 ? 400 : 0));
@@ -2462,6 +2811,17 @@ class DokuApp {
   renderModals() {
     this.el.clearModal.classList.toggle('open', this.engine.cleared);
     if (this.engine.cleared) {
+      // 7번 모션: 클리어 결과창 마스코트 황금 트로피 덩실춤 (기본 도토리일 때)
+      if (this.el.clearMascot) {
+        this.stopMascotLoops();
+        if (this.selectedToken === 'acorn') {
+          this.startMascotLoop(this.el.clearMascot, 'trophy', 'trophy-dancing');
+        } else {
+          this.el.clearMascot.classList.remove('trophy-dancing');
+          this.el.clearMascot.src = this.getActiveTokenImg();
+          this.el.clearMascot.style.transform = '';
+        }
+      }
       const pz = this.getCurrentPuzzle();
       const stars = this.engine.mistakes === 0 ? 3 : 1;
       const isDaily = Boolean(this.dailyModeKey);
