@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>도쿠도쿠 — 3D 도토리 만세 점프 시연</title>
+  <title>도쿠도쿠 — 3D 도토리 7종 전체 모션 시연</title>
   <style>
     :root {
       --bg: #F3EAD9;
@@ -16,25 +16,23 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      padding: 20px 14px 48px;
+      padding: 18px 14px 48px;
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
       background: radial-gradient(circle at top, #F9F2E5 0%, #E7D5B8 100%);
       color: var(--ink);
       min-height: 100vh;
     }
     .wrap {
-      max-width: 640px;
+      max-width: 860px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       gap: 18px;
     }
-    header {
-      text-align: center;
-    }
+    header { text-align: center; }
     h1 {
       margin: 0 0 6px;
-      font-size: 21px;
+      font-size: 22px;
       font-weight: 900;
       letter-spacing: -0.02em;
     }
@@ -45,11 +43,12 @@
       line-height: 1.5;
     }
 
-    .panel {
+    /* 상단 속도 & 실시간 보드 테스트 패널 */
+    .board-sim-panel {
       background: var(--card);
       border: 2px solid var(--border);
       border-radius: 24px;
-      padding: 18px 16px 20px;
+      padding: 18px 14px 20px;
       box-shadow: 0 8px 24px rgba(70, 50, 33, 0.09);
       text-align: center;
     }
@@ -61,137 +60,22 @@
       background: #F4E2C5;
       padding: 4px 10px;
       border-radius: 999px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
-    .panel h2 {
+    .board-sim-panel h2 {
       margin: 0 0 4px;
       font-size: 17px;
       font-weight: 900;
     }
-    .panel p {
-      margin: 0 0 16px;
+    .board-sim-panel p {
+      margin: 0 0 14px;
       font-size: 12.5px;
       color: var(--sub);
     }
 
-    /* 대형 클로즈업 무대 */
-    .hero-stage {
-      width: 210px;
-      height: 210px;
-      margin: 0 auto 14px;
-      border-radius: 34px;
-      background: linear-gradient(150deg, #C7D7BE 0%, #ACC2A1 100%);
-      border: 3px solid #93AD86;
-      box-shadow:
-        inset 0 4px 0 rgba(255,255,255,0.48),
-        inset 0 -6px 0 rgba(68, 92, 58, 0.28),
-        0 10px 22px rgba(58, 40, 24, 0.16);
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: visible;
-    }
-    .floor-shadow {
-      position: absolute;
-      bottom: 24px;
-      width: 92px;
-      height: 20px;
-      border-radius: 50%;
-      background: radial-gradient(ellipse, rgba(58, 40, 24, 0.34) 0%, rgba(58, 40, 24, 0) 72%);
-      transition: transform 0.14s ease, opacity 0.14s ease;
-      pointer-events: none;
-    }
-    .hero-sprite {
-      width: 176px;
-      height: 176px;
-      object-fit: contain;
-      position: relative;
-      z-index: 2;
-      transition: transform 0.14s cubic-bezier(0.25, 1.3, 0.4, 1);
-      filter: drop-shadow(0 6px 8px rgba(58, 40, 24, 0.18));
-      user-select: none;
-    }
-
-    /* 황금 반짝이 파티클 */
-    .spark {
-      position: absolute;
-      font-size: 20px;
-      pointer-events: none;
-      z-index: 4;
-      opacity: 0;
-      transition: opacity 0.18s ease, transform 0.25s ease;
-    }
-    .spark.s1 { top: 14px; left: 20px; }
-    .spark.s2 { top: 10px; right: 20px; }
-    .spark.show { opacity: 1; transform: scale(1.18) rotate(12deg); }
-
-    /* 컨트롤 버튼들 */
-    .ctrl-row {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-    .btn {
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 2px solid var(--border);
-      background: #FFF9EF;
-      color: var(--ink);
-      font-size: 12.5px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 3px 0 #D5BC96;
-      transition: transform 0.1s ease;
-    }
-    .btn.active, .btn.primary {
-      background: #D17E43;
-      border-color: #B4632B;
-      color: #FFFDF8;
-      box-shadow: 0 3px 0 #944D1D;
-    }
-    .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #944D1D; }
-
-    /* 4컷 개별 프레임 스트립 */
-    .frame-strip {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .frame-item {
-      background: #F4E9D6;
-      border: 2px solid transparent;
-      border-radius: 14px;
-      padding: 6px 4px;
-      cursor: pointer;
-      transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
-    }
-    .frame-item.on {
-      border-color: var(--accent);
-      background: #FFF7E8;
-      transform: translateY(-2px);
-    }
-    .frame-item img {
-      width: 100%;
-      aspect-ratio: 1;
-      object-fit: contain;
-      display: block;
-    }
-    .frame-item span {
-      display: block;
-      font-size: 10.5px;
-      font-weight: 800;
-      color: var(--sub);
-      margin-top: 2px;
-    }
-
-    /* 실제 게임 4x4 보드 클리어 시뮬레이션 */
     .mini-board {
-      width: 264px;
-      height: 264px;
+      width: 268px;
+      height: 268px;
       margin: 0 auto 14px;
       padding: 10px;
       border-radius: 22px;
@@ -202,6 +86,7 @@
       grid-template-columns: repeat(4, 1fr);
       grid-template-rows: repeat(4, 1fr);
       gap: 4px;
+      position: relative;
     }
     .cell {
       border-radius: 10px;
@@ -228,129 +113,391 @@
       object-fit: contain;
       position: relative;
       z-index: 5;
-      filter: drop-shadow(0 3px 3px rgba(58, 40, 24, 0.25));
-      transition: transform 0.16s cubic-bezier(0.25, 1.35, 0.4, 1);
+      filter: drop-shadow(0 3px 3px rgba(58, 40, 24, 0.24));
+      transition: transform 0.14s cubic-bezier(0.25, 1.35, 0.4, 1);
     }
-    .cell .board-acorn.cheering {
-      width: 118%;
-      height: 118%;
-      z-index: 8;
+    .cell .board-acorn.active-anim {
+      width: 122%;
+      height: 122%;
+      z-index: 10;
+    }
+
+    .trigger-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .btn {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      background: #FFF9EF;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #D5BC96;
+      transition: transform 0.1s ease;
+    }
+    .btn.active {
+      background: #D17E43;
+      border-color: #B4632B;
+      color: #FFFDF8;
+      box-shadow: 0 3px 0 #944D1D;
+    }
+    .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #944D1D; }
+
+    /* 7가지 모션 카드 그리드 */
+    .speed-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .speed-label {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--sub);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 22px;
+      padding: 14px 14px 16px;
+      box-shadow: 0 6px 18px rgba(70, 50, 33, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .card h3 {
+      margin: 0 0 4px;
+      font-size: 15.5px;
+      font-weight: 900;
+    }
+    .card p {
+      margin: 0 0 12px;
+      font-size: 12px;
+      color: var(--sub);
+      line-height: 1.4;
+      min-height: 34px;
+      word-break: keep-all;
+    }
+
+    .stage {
+      width: 154px;
+      height: 154px;
+      border-radius: 26px;
+      background: linear-gradient(150deg, #C7D7BE 0%, #ACC2A1 100%);
+      border: 2.5px solid #93AD86;
+      box-shadow:
+        inset 0 3px 0 rgba(255,255,255,0.48),
+        inset 0 -5px 0 rgba(68, 92, 58, 0.28),
+        0 8px 18px rgba(58, 40, 24, 0.14);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: visible;
+      margin-bottom: 12px;
+    }
+    .stage.warm { background: linear-gradient(150deg, #F5CBAA 0%, #E7B28B 100%); border-color: #D29A70; }
+    .stage.sky { background: linear-gradient(150deg, #C3D8EA 0%, #A6C2DA 100%); border-color: #8CA9C4; }
+    .stage.rose { background: linear-gradient(150deg, #F0C4CB 0%, #DFA7B0 100%); border-color: #C98B95; }
+    .stage.butter { background: linear-gradient(150deg, #F8EBC3 0%, #EBDA9F 100%); border-color: #D4C07E; }
+    .stage.lavender { background: linear-gradient(150deg, #D8C9E8 0%, #C2AEDB 100%); border-color: #A993C4; }
+    .stage.trophy-bg { background: radial-gradient(circle, #FFF7DF 0%, #F1DEC0 100%); border-color: #DCB97D; }
+
+    .floor-shadow {
+      position: absolute;
+      bottom: 16px;
+      width: 72px;
+      height: 15px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(58, 40, 24, 0.30) 0%, rgba(58, 40, 24, 0) 72%);
+      transition: transform 0.14s ease, opacity 0.14s ease;
+      pointer-events: none;
+    }
+    .hero-sprite {
+      width: 132px;
+      height: 132px;
+      object-fit: contain;
+      position: relative;
+      z-index: 2;
+      transition: transform 0.14s cubic-bezier(0.25, 1.3, 0.4, 1);
+      filter: drop-shadow(0 5px 7px rgba(58, 40, 24, 0.16));
+      user-select: none;
+    }
+
+    .frame-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      width: 100%;
+    }
+    .frame-item {
+      background: #F4E9D6;
+      border: 1.5px solid transparent;
+      border-radius: 10px;
+      padding: 4px 2px;
+      cursor: pointer;
+    }
+    .frame-item.on {
+      border-color: var(--accent);
+      background: #FFF7E8;
+    }
+    .frame-item img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: contain;
+      display: block;
+    }
+    .frame-item span {
+      display: block;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: var(--sub);
+      margin-top: 1px;
     }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <h1>🌰 1번. 3D 도토리 만세 점프 (원본 감성 100%)</h1>
-      <p class="subtitle">방금 주신 그림 그대로 배경만 완전 투명화해 4컷을 정밀 연결했습니다.<br>속도 버튼과 아래 <b>실제 보드 클리어 시뮬레이션</b>을 눌러 확인해 보세요!</p>
+      <h1>🌰 도쿠도쿠 3D 도토리 7종 전체 모션 시연</h1>
+      <p class="subtitle">보내주신 6종(24컷) + 만세 점프(4컷) 총 28컷을 투명 정제해 연결했습니다.<br>위쪽 <b>실제 게임 보드</b>에서 상황별 버튼을 눌러 실제 인게임 느낌도 바로 테스트해 보세요!</p>
     </header>
 
-    <!-- 1. 대형 클로즈업 무대 -->
-    <section class="panel">
-      <span class="badge">클로즈업 품질 확인</span>
-      <h2>부드러운 4컷 만세 점프</h2>
-      <p>① 웅크리기 → ② 공중 도약 → ③ 만세 최고점! → ④ 신나는 착지</p>
-
-      <div class="hero-stage">
-        <span class="spark s1" id="spark1">✨</span>
-        <span class="spark s2" id="spark2">✨</span>
-        <div class="floor-shadow" id="floorShadow"></div>
-        <img class="hero-sprite" id="heroSprite" src="assets/acorn_cheer_0.png" alt="3D 도토리 만세 점프" />
-      </div>
-
-      <div class="ctrl-row">
-        <button type="button" class="btn" data-speed="240">느리게</button>
-        <button type="button" class="btn active" data-speed="165">보통 (추천)</button>
-        <button type="button" class="btn" data-speed="115">통통 빠르게</button>
-      </div>
-
-      <div class="frame-strip" id="frameStrip">
-        <div class="frame-item on" data-idx="0"><img src="assets/acorn_cheer_0.png" alt="1컷"><span>① 웅크림</span></div>
-        <div class="frame-item" data-idx="1"><img src="assets/acorn_cheer_1.png" alt="2컷"><span>② 도약</span></div>
-        <div class="frame-item" data-idx="2"><img src="assets/acorn_cheer_2.png" alt="3컷"><span>③ 만세!</span></div>
-        <div class="frame-item" data-idx="3"><img src="assets/acorn_cheer_3.png" alt="4컷"><span>④ 착지</span></div>
-      </div>
-    </section>
-
-    <!-- 2. 실제 게임 보드 클리어 시뮬레이션 -->
-    <section class="panel">
-      <span class="badge">실제 인게임 화면 적용 느낌</span>
-      <h2>클리어 순간 보드 위 4마리 동시 만세!</h2>
-      <p>평소엔 얌전한 나무 도토리였다가, 마지막 칸을 맞추면 팔다리가 뿅 나오며 만세합니다!</p>
+    <!-- 실제 게임 4x4 보드 상황별 테스트 -->
+    <section class="board-sim-panel">
+      <span class="badge">실제 인게임 보드 시뮬레이션</span>
+      <h2>상황별 버튼을 눌러 보드 반응을 확인해 보세요</h2>
+      <p id="simStatus">아래 상황 버튼을 누르면 보드 위 도토리들이 바로 반응합니다!</p>
 
       <div class="mini-board" id="miniBoard"></div>
 
-      <button type="button" class="btn primary" id="btnSimClear">🎉 클리어 순간 다시 시연하기</button>
+      <div class="trigger-row" id="triggerRow">
+        <button type="button" class="btn active" data-sim="cheer">🎉 클리어 만세</button>
+        <button type="button" class="btn" data-sim="idle">💭 10초 고민</button>
+        <button type="button" class="btn" data-sim="oops">❌ 오답 X팻말</button>
+        <button type="button" class="btn" data-sim="hint">💡 힌트 콕!</button>
+        <button type="button" class="btn" data-sim="combo">⭐ 3연속 콤보</button>
+        <button type="button" class="btn" data-sim="nervous">💦 구슬 1개 위기</button>
+        <button type="button" class="btn" data-sim="trophy">🏆 트로피 춤</button>
+      </div>
     </section>
+
+    <div class="speed-bar">
+      <span class="speed-label">전체 재생 속도:</span>
+      <button type="button" class="btn speed-btn" data-mult="1.45">느리게</button>
+      <button type="button" class="btn speed-btn active" data-mult="1.0">보통 (추천)</button>
+      <button type="button" class="btn speed-btn" data-mult="0.72">통통 빠르게</button>
+    </div>
+
+    <div class="grid" id="grid"></div>
   </div>
 
   <script>
-    const FRAMES = [
-      { src: 'assets/acorn_cheer_0.png', y: 4,   scale: 0.96, shScale: 1.08, shOp: 0.95, spark: false },
-      { src: 'assets/acorn_cheer_1.png', y: -14, scale: 1.03, shScale: 0.72, shOp: 0.55, spark: false },
-      { src: 'assets/acorn_cheer_2.png', y: -24, scale: 1.08, shScale: 0.55, shOp: 0.38, spark: true  },
-      { src: 'assets/acorn_cheer_3.png', y: 2,   scale: 1.00, shScale: 1.00, shOp: 0.85, spark: true  },
+    const MOTIONS = [
+      {
+        id: 'cheer',
+        badge: '1. 클리어 순간',
+        title: '만세 점프 & 눈웃음',
+        desc: '판을 깨면 모든 도토리가 팔다리를 꺼내 만세 점프해요!',
+        stageCls: '',
+        baseMs: 165,
+        labels: ['웅크림', '도약', '만세!', '착지'],
+        frames: [
+          { src: 'assets/acorn_cheer_0.png', y: 3, x: 0, s: 0.96, sh: 1.06 },
+          { src: 'assets/acorn_cheer_1.png', y: -11, x: 0, s: 1.03, sh: 0.72 },
+          { src: 'assets/acorn_cheer_2.png', y: -18, x: 0, s: 1.08, sh: 0.54 },
+          { src: 'assets/acorn_cheer_3.png', y: 1, x: 0, s: 1.00, sh: 0.96 },
+        ],
+      },
+      {
+        id: 'idle',
+        badge: '2. 10초 고민할 때',
+        title: '허리손 → 골똘 → 하품 → 꾸벅',
+        desc: '잠시 멈춰 고민하면 턱을 괴고 두리번거리다 꾸벅 졸아요.',
+        stageCls: 'butter',
+        baseMs: 420,
+        labels: ['허리손', '고민', '하품', '꾸벅'],
+        frames: [
+          { src: 'assets/acorn_idle_0.png', y: 0, x: 0, s: 1.0, sh: 1.0 },
+          { src: 'assets/acorn_idle_1.png', y: -1, x: 0, s: 1.01, sh: 0.98 },
+          { src: 'assets/acorn_idle_2.png', y: 0, x: 0, s: 0.99, sh: 1.02 },
+          { src: 'assets/acorn_idle_3.png', y: 2, x: 0, s: 0.98, sh: 1.04 },
+        ],
+      },
+      {
+        id: 'oops',
+        badge: '3. 틀린 칸 눌렀을 때',
+        title: '깜짝! → 빨간 X 팻말 → 머쓱',
+        desc: '충돌하면 깜짝 놀란 뒤 붉은 X 팻말을 들고 안 된다고 알려줘요.',
+        stageCls: 'rose',
+        baseMs: 260,
+        // 1~2번째 X팻말을 살짝 오래 보여주고 마지막 머쓱 표정으로 마무리
+        seq: [0, 1, 2, 1, 2, 3],
+        labels: ['깜짝!', 'X 팻말', '식은땀 X', '머쓱'],
+        frames: [
+          { src: 'assets/acorn_oops_0.png', y: -12, x: 0, s: 1.04, sh: 0.65 },
+          { src: 'assets/acorn_oops_1.png', y: 1, x: -3, s: 1.0, sh: 1.0 },
+          { src: 'assets/acorn_oops_2.png', y: 1, x: 3, s: 1.0, sh: 1.0 },
+          { src: 'assets/acorn_oops_3.png', y: 0, x: 0, s: 1.0, sh: 0.98 },
+        ],
+      },
+      {
+        id: 'hint',
+        badge: '4. 힌트 버튼 눌렀을 때',
+        title: '총총 걷기 → 윙크 & 콕!',
+        desc: '아장아장 걸어나와 윙크하며 정답 칸을 손으로 콕! 짚어줘요.',
+        stageCls: 'sky',
+        baseMs: 230,
+        seq: [0, 1, 0, 1, 2, 3, 2, 3],
+        labels: ['왼발', '오른발', '윙크 콕', '반짝 콕'],
+        frames: [
+          { src: 'assets/acorn_hint_0.png', y: -2, x: -4, s: 1.0, sh: 0.95 },
+          { src: 'assets/acorn_hint_1.png', y: -2, x: 2, s: 1.0, sh: 0.95 },
+          { src: 'assets/acorn_hint_2.png', y: 0, x: 0, s: 1.02, sh: 1.0 },
+          { src: 'assets/acorn_hint_3.png', y: -2, x: 2, s: 1.04, sh: 0.96 },
+        ],
+      },
+      {
+        id: 'combo',
+        badge: '5. 3연속 콤보 이상',
+        title: '360° 빙그르르 별빛 턴',
+        desc: '연속 정답을 맞히면 공중에서 한 바퀴 빙그르르 돌며 별을 띄워요!',
+        stageCls: 'warm',
+        baseMs: 175,
+        seq: [0, 1, 2, 3, 3],
+        labels: ['준비', '도약 턴', '뒤돌기', '별빛 착지'],
+        frames: [
+          { src: 'assets/acorn_combo_0.png', y: 1, x: 0, s: 0.98, sh: 1.02 },
+          { src: 'assets/acorn_combo_1.png', y: -13, x: 0, s: 1.04, sh: 0.68 },
+          { src: 'assets/acorn_combo_2.png', y: -15, x: 0, s: 1.03, sh: 0.64 },
+          { src: 'assets/acorn_combo_3.png', y: -3, x: 0, s: 1.08, sh: 0.95 },
+        ],
+      },
+      {
+        id: 'nervous',
+        badge: '6. 구슬 1개 남았을 때',
+        title: '두 손 모으고 조마조마 식은땀',
+        desc: '마지막 기회만 남으면 두 손을 모으고 바들바들 떨며 응원해요.',
+        stageCls: 'lavender',
+        baseMs: 240,
+        seq: [0, 1, 2, 1, 2, 3],
+        labels: ['조마조마', '식은땀', '긴장', '휴~안도'],
+        frames: [
+          { src: 'assets/acorn_nervous_0.png', y: 0, x: 0, s: 1.0, sh: 1.0 },
+          { src: 'assets/acorn_nervous_1.png', y: 1, x: -3, s: 0.99, sh: 1.02 },
+          { src: 'assets/acorn_nervous_2.png', y: 1, x: 3, s: 0.99, sh: 1.02 },
+          { src: 'assets/acorn_nervous_3.png', y: -2, x: 0, s: 1.02, sh: 0.96 },
+        ],
+      },
+      {
+        id: 'trophy',
+        badge: '7. 클리어 결과창 마스코트',
+        title: '황금 트로피 들고 덩실춤',
+        desc: '결과 팝업 위에서 미니 황금 트로피를 번쩍 들고 신나게 춤춰요.',
+        stageCls: 'trophy-bg',
+        baseMs: 220,
+        labels: ['왼쪽 춤', '오른쪽 춤', '한발 점프', '꼬옥 포옹'],
+        frames: [
+          { src: 'assets/acorn_trophy_0.png', y: 0, x: -3, s: 1.0, sh: 1.0 },
+          { src: 'assets/acorn_trophy_1.png', y: 0, x: 3, s: 1.0, sh: 1.0 },
+          { src: 'assets/acorn_trophy_2.png', y: -12, x: 0, s: 1.05, sh: 0.68 },
+          { src: 'assets/acorn_trophy_3.png', y: 1, x: 0, s: 1.01, sh: 1.02 },
+        ],
+      },
     ];
-    // 4컷 이미지 사전 로딩 (깜빡임 0%)
-    FRAMES.forEach((f) => { const im = new Image(); im.src = f.src; });
 
-    const heroSprite = document.getElementById('heroSprite');
-    const floorShadow = document.getElementById('floorShadow');
-    const spark1 = document.getElementById('spark1');
-    const spark2 = document.getElementById('spark2');
-    const frameItems = Array.from(document.querySelectorAll('.frame-item'));
+    // 모든 28장 이미지 사전 로딩 (깜빡임 0%)
+    MOTIONS.forEach((m) => m.frames.forEach((f) => { const im = new Image(); im.src = f.src; }));
 
-    let curIdx = 0;
-    let speedMs = 165;
-    let timer = null;
+    let speedMult = 1.0;
+    const grid = document.getElementById('grid');
 
-    function showHeroFrame(i) {
-      const f = FRAMES[i];
-      heroSprite.src = f.src;
-      heroSprite.style.transform = `translateY(${f.y}px) scale(${f.scale})`;
-      floorShadow.style.transform = `scale(${f.shScale})`;
-      floorShadow.style.opacity = f.shOp;
-      spark1.classList.toggle('show', f.spark);
-      spark2.classList.toggle('show', f.spark);
-      frameItems.forEach((el, idx) => el.classList.toggle('on', idx === i));
+    grid.innerHTML = MOTIONS.map((m) => `
+      <article class="card" data-id="${m.id}">
+        <span class="badge">${m.badge}</span>
+        <h3>${m.title}</h3>
+        <p>${m.desc}</p>
+        <div class="stage ${m.stageCls}">
+          <div class="floor-shadow"></div>
+          <img class="hero-sprite" src="${m.frames[0].src}" alt="${m.title}" />
+        </div>
+        <div class="frame-strip">
+          ${m.frames.map((f, i) => `
+            <div class="frame-item ${i === 0 ? 'on' : ''}" data-idx="${i}">
+              <img src="${f.src}" alt="${m.labels[i]}">
+              <span>${m.labels[i]}</span>
+            </div>
+          `).join('')}
+        </div>
+      </article>
+    `).join('');
+
+    const cardLoops = [];
+    function startCardLoops() {
+      cardLoops.forEach(clearInterval);
+      cardLoops.length = 0;
+
+      MOTIONS.forEach((m) => {
+        const card = grid.querySelector(`.card[data-id="${m.id}"]`);
+        const img = card.querySelector('.hero-sprite');
+        const sh = card.querySelector('.floor-shadow');
+        const thumbs = Array.from(card.querySelectorAll('.frame-item'));
+        const seq = m.seq || [0, 1, 2, 3];
+        let step = 0;
+        let pausedUntil = 0;
+
+        const applyFrame = (fIdx) => {
+          const f = m.frames[fIdx];
+          img.src = f.src;
+          img.style.transform = `translate(${f.x}px, ${f.y}px) scale(${f.s})`;
+          sh.style.transform = `translateX(${f.x}px) scale(${f.sh})`;
+          sh.style.opacity = Math.max(0.35, f.sh * 0.9);
+          thumbs.forEach((t, i) => t.classList.toggle('on', i === fIdx));
+        };
+
+        thumbs.forEach((t) => {
+          t.addEventListener('click', () => {
+            pausedUntil = Date.now() + 1400;
+            applyFrame(Number(t.dataset.idx));
+          });
+        });
+
+        applyFrame(seq[0]);
+        const id = setInterval(() => {
+          if (Date.now() < pausedUntil) return;
+          step = (step + 1) % seq.length;
+          applyFrame(seq[step]);
+        }, Math.round(m.baseMs * speedMult));
+        cardLoops.push(id);
+      });
     }
 
-    function startHeroLoop() {
-      if (timer) clearInterval(timer);
-      showHeroFrame(curIdx);
-      timer = setInterval(() => {
-        curIdx = (curIdx + 1) % FRAMES.length;
-        showHeroFrame(curIdx);
-      }, speedMs);
-    }
-
-    document.querySelectorAll('[data-speed]').forEach((btn) => {
+    document.querySelectorAll('.speed-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-speed]').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.speed-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        speedMs = Number(btn.dataset.speed);
-        startHeroLoop();
+        speedMult = Number(btn.dataset.mult);
+        startCardLoops();
       });
     });
 
-    frameItems.forEach((el) => {
-      el.addEventListener('click', () => {
-        if (timer) clearInterval(timer);
-        curIdx = Number(el.dataset.idx);
-        showHeroFrame(curIdx);
-        setTimeout(startHeroLoop, 1200);
-      });
-    });
+    startCardLoops();
 
-    startHeroLoop();
-
-    // ===== 실제 4x4 게임 보드 클리어 시뮬레이션 =====
-    const BOARD_REG = [
-      [0,0,1,1],
-      [0,2,2,1],
-      [3,3,2,1],
-      [3,3,2,1],
-    ];
+    // ===== 실제 4x4 게임 보드 상황별 테스트 =====
+    const BOARD_REG = [[0,0,1,1],[0,2,2,1],[3,3,2,1],[3,3,2,1]];
     const ACORNS = new Set(['0,1', '1,3', '2,0', '3,2']);
     const miniBoard = document.getElementById('miniBoard');
     const boardImgs = [];
@@ -363,7 +510,6 @@
           const img = document.createElement('img');
           img.className = 'board-acorn';
           img.src = 'assets/acorn_token.png';
-          img.dataset.order = boardImgs.length;
           cell.appendChild(img);
           boardImgs.push(img);
         } else {
@@ -373,35 +519,63 @@
       }
     }
 
-    let simTimers = [];
-    function runBoardClearSim() {
-      simTimers.forEach(clearTimeout);
-      simTimers = [];
-      // 1) 처음 0.7초: 평소 얌전한 원목 도토리 상태
-      boardImgs.forEach((img) => {
-        img.classList.remove('cheering');
-        img.src = 'assets/acorn_token.png';
-        img.style.transform = 'translateY(0) scale(1)';
+    let simLoopId = null;
+    const simStatus = document.getElementById('simStatus');
+    const SIM_NOTES = {
+      cheer: '🎉 클리어 순간! 4마리 도토리가 시차를 두고 팔다리를 꺼내 만세 점프합니다.',
+      idle: '💭 10초 동안 입력이 없으면 보드 위 도토리 한 마리가 두리번·하품하며 눈치를 봅니다.',
+      oops: '❌ 충돌 시 해당 도토리가 깜짝 놀란 뒤 빨간 X 팻말을 들고 안 된다고 알려줍니다.',
+      hint: '💡 힌트 버튼을 누르면 아장아장 걸어나와 윙크하며 정답 칸을 콕! 짚어줍니다.',
+      combo: '⭐ 3연속 콤보를 맞히면 방금 놓은 도토리가 360° 빙그르르 돌며 별을 띄웁니다.',
+      nervous: '💦 마지막 구슬 1개만 남으면 도토리들이 두 손을 모으고 식은땀을 흘립니다.',
+      trophy: '🏆 클리어 팝업 위에서 황금 트로피를 번쩍 들고 춤추는 마스코트 모습입니다.',
+    };
+
+    function runBoardSim(motionId) {
+      if (simLoopId) clearInterval(simLoopId);
+      const m = MOTIONS.find((x) => x.id === motionId);
+      simStatus.textContent = SIM_NOTES[motionId];
+
+      // 어떤 상황은 전체(cheer/nervous), 어떤 상황은 주인공 1~2마리(idle/oops/hint/combo/trophy)만 반응하도록 현실감 있게 시연!
+      const targets =
+        motionId === 'cheer' || motionId === 'nervous'
+          ? boardImgs
+          : motionId === 'oops'
+            ? [boardImgs[1]]
+            : [boardImgs[2]];
+
+      boardImgs.forEach((im) => {
+        im.classList.remove('active-anim');
+        im.src = 'assets/acorn_token.png';
+        im.style.transform = 'none';
       });
-      // 2) 0.7초 뒤: 클리어 순간! 도토리 4마리가 살짝 시차를 두고 팔다리 뿅 + 3번 만세 점프!
-      boardImgs.forEach((img, idx) => {
-        const baseDelay = 650 + idx * 95;
-        let step = 0;
-        const totalSteps = 12; // 3바퀴 만세 점프
-        for (let s = 0; s < totalSteps; s++) {
-          const t = setTimeout(() => {
-            const f = FRAMES[s % 4];
-            img.classList.add('cheering');
-            img.src = f.src;
-            img.style.transform = `translateY(${f.y * 0.45}px) scale(${f.scale})`;
-          }, baseDelay + s * 155);
-          simTimers.push(t);
-        }
-      });
+
+      const seq = m.seq || [0, 1, 2, 3];
+      let tick = 0;
+
+      const updateTargets = () => {
+        targets.forEach((im, idx) => {
+          const offsetTick = Math.max(0, tick - idx);
+          const f = m.frames[seq[offsetTick % seq.length]];
+          im.classList.add('active-anim');
+          im.src = f.src;
+          im.style.transform = `translate(${f.x * 0.5}px, ${f.y * 0.45}px) scale(${f.s})`;
+        });
+        tick++;
+      };
+      updateTargets();
+      simLoopId = setInterval(updateTargets, Math.round(m.baseMs * speedMult));
     }
 
-    document.getElementById('btnSimClear').addEventListener('click', runBoardClearSim);
-    runBoardClearSim();
+    document.querySelectorAll('[data-sim]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-sim]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        runBoardSim(btn.dataset.sim);
+      });
+    });
+
+    runBoardSim('cheer');
   </script>
 </body>
 </html>
