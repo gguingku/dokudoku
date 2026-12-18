@@ -31,7 +31,7 @@ export const ATELIER_TOKENS = [
   { id: 'mushroom', img: 'assets/token_mushroom.png', name: { ko: '숲속 버섯', en: 'Forest Mushroom' }, unlockStage: 50, cond: { ko: '50단계 보상', en: 'Lv.50 Reward' } },
   { id: 'maple', img: 'assets/token_maple.png', name: { ko: '가을 단풍', en: 'Autumn Maple' }, unlockStage: 100, cond: { ko: '100단계 보상', en: 'Lv.100 Reward' } },
   { id: 'pinecone', img: 'assets/token_pinecone.png', name: { ko: '솔방울', en: 'Pinecone' }, unlockDaily: 1, cond: { ko: '오늘의 달력 1회', en: '1 Daily Clear' } },
-  { id: 'snowman', img: null, icon: '☃️', name: { ko: '12월 눈사람', en: 'Dec Snowman' }, unlockMonth: 12, cond: { ko: '12월 달력 완주', en: 'Complete Dec Calendar' } },
+  { id: 'snowman', img: 'assets/token_snowman.png', icon: '☃️', name: { ko: '12월 눈사람', en: 'Dec Snowman' }, unlockMonth: 12, cond: { ko: '12월 달력 완주', en: 'Complete Dec Calendar' } },
   { id: 'blossom', img: null, icon: '🌸', name: { ko: '4월 봄 벚꽃', en: 'Apr Blossom' }, unlockMonth: 4, cond: { ko: '4월 달력 완주', en: 'Complete Apr Calendar' } },
 ];
 

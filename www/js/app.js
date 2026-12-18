@@ -15,86 +15,70 @@ import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.7-beta';
+const APP_VERSION = 'v0.6.8-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
-// 3D 도토리 7종(총 34컷) 실물 애니메이션 정의 (기본 도토리 장착 시 자동 적용)
+// 새 아이콘 스타일 통일 3D 도토리 5종(총 30컷) 실물 애니메이션 정의 (기본 도토리 장착 시 자동 적용)
 const ACORN_MOTIONS = {
   cheer: {
-    baseMs: 128,
-    seq: [0, 1, 2, 3, 3, 4, 5, 5],
+    baseMs: 112,
+    seq: [0, 1, 2, 3, 4, 5, 6, 7, 8],
     frames: [
-      { src: 'assets/acorn_cheer_0.png', y: 3, x: 0, s: 0.96 },
-      { src: 'assets/acorn_cheer_1.png', y: 0, x: 0, s: 0.99 },
-      { src: 'assets/acorn_cheer_2.png', y: -7, x: 0, s: 1.04 },
-      { src: 'assets/acorn_cheer_3.png', y: -11, x: 0, s: 1.08 },
-      { src: 'assets/acorn_cheer_4.png', y: -6, x: 0, s: 1.03 },
-      { src: 'assets/acorn_cheer_5.png', y: 2, x: 0, s: 0.98 },
-    ],
-  },
-  idle: {
-    baseMs: 780,
-    seq: [0, 1, 2, 3],
-    frames: [
-      { src: 'assets/acorn_idle_0.png', y: 0, x: 0, s: 1.0 },
-      { src: 'assets/acorn_idle_1.png', y: -1, x: 0, s: 1.01 },
-      { src: 'assets/acorn_idle_2.png', y: 0, x: 0, s: 0.99 },
-      { src: 'assets/acorn_idle_3.png', y: 2, x: 0, s: 0.98 },
+      { src: 'assets/acorn_cheer_0.png?v=068', y: 0, x: 0, s: 0.99 },
+      { src: 'assets/acorn_cheer_1.png?v=068', y: 1, x: 0, s: 0.98 },
+      { src: 'assets/acorn_cheer_2.png?v=068', y: -2, x: 0, s: 1.0 },
+      { src: 'assets/acorn_cheer_3.png?v=068', y: -4, x: 0, s: 1.01 },
+      { src: 'assets/acorn_cheer_4.png?v=068', y: -6, x: 0, s: 1.02 },
+      { src: 'assets/acorn_cheer_5.png?v=068', y: -3, x: 0, s: 1.01 },
+      { src: 'assets/acorn_cheer_6.png?v=068', y: 1, x: 0, s: 0.98 },
+      { src: 'assets/acorn_cheer_7.png?v=068', y: -1, x: 0, s: 1.0 },
+      { src: 'assets/acorn_cheer_8.png?v=068', y: 0, x: 0, s: 0.99 },
     ],
   },
   oops: {
-    baseMs: 215,
+    baseMs: 190,
     seq: [0, 1, 2, 1, 2, 3, 3],
     frames: [
-      { src: 'assets/acorn_oops_0.png', y: -7, x: 0, s: 1.04 },
-      { src: 'assets/acorn_oops_1.png', y: 1, x: -2, s: 1.0 },
-      { src: 'assets/acorn_oops_2.png', y: 1, x: 2, s: 1.0 },
-      { src: 'assets/acorn_oops_3.png', y: 0, x: 0, s: 1.0 },
+      { src: 'assets/acorn_oops_0.png?v=068', y: -2, x: 0, s: 1.0 },
+      { src: 'assets/acorn_oops_1.png?v=068', y: 0, x: -2, s: 0.99 },
+      { src: 'assets/acorn_oops_2.png?v=068', y: 0, x: 2, s: 0.99 },
+      { src: 'assets/acorn_oops_3.png?v=068', y: 0, x: 0, s: 1.0 },
     ],
   },
   hint: {
-    baseMs: 175,
-    seq: [0, 1, 2, 3, 4, 5, 5],
+    baseMs: 250,
+    seq: [0, 1, 2, 2, 3, 0],
     frames: [
-      { src: 'assets/acorn_hint_0.png', y: -2, x: -2, s: 1.0 },
-      { src: 'assets/acorn_hint_1.png', y: 0, x: 0, s: 1.0 },
-      { src: 'assets/acorn_hint_2.png', y: -2, x: 2, s: 1.0 },
-      { src: 'assets/acorn_hint_3.png', y: 0, x: 0, s: 1.0 },
-      { src: 'assets/acorn_hint_4.png', y: -1, x: 1, s: 1.02 },
-      { src: 'assets/acorn_hint_5.png', y: -2, x: 3, s: 1.04 },
+      { src: 'assets/acorn_hint_0.png?v=068', y: 0, x: 0, s: 1.0 },
+      { src: 'assets/acorn_hint_1.png?v=068', y: -1, x: 0, s: 1.01 },
+      { src: 'assets/acorn_hint_2.png?v=068', y: -2, x: 0, s: 1.02 },
+      { src: 'assets/acorn_hint_3.png?v=068', y: 0, x: 0, s: 1.0 },
     ],
   },
   combo: {
-    baseMs: 122,
-    seq: [0, 1, 2, 3, 4, 5, 5, 5],
+    baseMs: 135,
+    seq: [0, 1, 2, 3, 3, 3],
     frames: [
-      { src: 'assets/acorn_combo_0.png', y: 1, x: 0, s: 0.98 },
-      { src: 'assets/acorn_combo_1.png', y: -7, x: 0, s: 1.03 },
-      { src: 'assets/acorn_combo_2.png', y: -9, x: 0, s: 1.03 },
-      { src: 'assets/acorn_combo_3.png', y: -9, x: 0, s: 1.03 },
-      { src: 'assets/acorn_combo_4.png', y: -5, x: 0, s: 1.02 },
-      { src: 'assets/acorn_combo_5.png', y: -2, x: 0, s: 1.08 },
-    ],
-  },
-  nervous: {
-    baseMs: 225,
-    seq: [0, 1, 2, 1, 2, 0],
-    frames: [
-      { src: 'assets/acorn_nervous_0.png', y: 0, x: 0, s: 1.0 },
-      { src: 'assets/acorn_nervous_1.png', y: 1, x: -2, s: 0.99 },
-      { src: 'assets/acorn_nervous_2.png', y: 1, x: 2, s: 0.99 },
-      { src: 'assets/acorn_nervous_3.png', y: -1, x: 0, s: 1.02 },
+      { src: 'assets/acorn_combo_0.png?v=068', y: 0, x: 0, s: 0.99 },
+      { src: 'assets/acorn_combo_1.png?v=068', y: -2, x: 0, s: 1.0 },
+      { src: 'assets/acorn_combo_2.png?v=068', y: -3, x: 0, s: 1.01 },
+      { src: 'assets/acorn_combo_3.png?v=068', y: -2, x: 0, s: 1.03 },
     ],
   },
   trophy: {
-    baseMs: 230,
-    seq: [0, 1, 0, 1, 2, 3, 3],
+    baseMs: 155,
+    seq: [0, 1, 2, 3, 4, 5, 6, 7, 8],
     frames: [
-      { src: 'assets/acorn_trophy_0.png', y: 0, x: -2, s: 1.0 },
-      { src: 'assets/acorn_trophy_1.png', y: 0, x: 2, s: 1.0 },
-      { src: 'assets/acorn_trophy_2.png', y: -8, x: 0, s: 1.05 },
-      { src: 'assets/acorn_trophy_3.png', y: 1, x: 0, s: 1.01 },
+      { src: 'assets/acorn_trophy_0.png?v=068', y: 0, x: 0, s: 1.0 },
+      { src: 'assets/acorn_trophy_1.png?v=068', y: 0, x: -2, s: 1.0 },
+      { src: 'assets/acorn_trophy_2.png?v=068', y: 0, x: 0, s: 1.0 },
+      { src: 'assets/acorn_trophy_3.png?v=068', y: 0, x: 2, s: 1.0 },
+      { src: 'assets/acorn_trophy_4.png?v=068', y: 1, x: 0, s: 0.99 },
+      { src: 'assets/acorn_trophy_5.png?v=068', y: -6, x: 0, s: 1.04 },
+      { src: 'assets/acorn_trophy_6.png?v=068', y: -3, x: 1, s: 1.02 },
+      { src: 'assets/acorn_trophy_7.png?v=068', y: 1, x: 0, s: 1.0 },
+      { src: 'assets/acorn_trophy_8.png?v=068', y: 0, x: 0, s: 1.0 },
     ],
   },
 };
@@ -1168,13 +1152,13 @@ class DokuApp {
     this.motionIntervals = [];
     if (this.selectedToken !== 'acorn') return;
 
-    // 1) 클리어 순간: 보드 위 모든 도토리가 시차를 두고 6컷 만세 점프 반복!
+    // 1) 클리어 순간: 보드 위 모든 도토리가 시차를 두고 9컷 아담한 만세 점프 반복!
     if (this.engine.cleared) {
       const m = ACORN_MOTIONS.cheer;
       const tokens = Array.from(this.el.boardGrid.querySelectorAll('.acorn-img'));
       tokens.forEach((im, idx) => {
         let step = 0;
-        const delay = idx * 90;
+        const delay = idx * 80;
         const startAnim = () => {
           im.classList.add('motion-active');
           const apply = () => {
@@ -1190,32 +1174,6 @@ class DokuApp {
           this.motionIntervals.push(id);
         };
         setTimeout(startAnim, delay);
-      });
-      return;
-    }
-
-    // 2) 구슬 1개만 남았을 때: 도토리들이 조마조마 식은땀!
-    if (this.engine.lives === 1 && !this.engine.gameOver) {
-      const m = ACORN_MOTIONS.nervous;
-      const tokens = Array.from(this.el.boardGrid.querySelectorAll('.acorn-img'));
-      tokens.forEach((im, idx) => {
-        const parentTile = im.closest('.wood-tile');
-        const key = parentTile ? `${parentTile.dataset.r},${parentTile.dataset.c}` : '';
-        if (this.activeTileMotions.has(key)) return;
-        let step = idx % m.seq.length;
-        im.classList.add('motion-active');
-        const apply = () => {
-          if (this.activeTileMotions.has(key)) return;
-          const f = m.frames[m.seq[step % m.seq.length]];
-          im.src = f.src;
-          im.style.transform = `translate(${f.x}px, ${f.y}px) scale(${f.s})`;
-        };
-        apply();
-        const id = setInterval(() => {
-          step = (step + 1) % m.seq.length;
-          apply();
-        }, m.baseMs);
-        this.motionIntervals.push(id);
       });
     }
   }
@@ -1244,22 +1202,7 @@ class DokuApp {
     if (this.el && this.el.btnHint) {
       this.el.btnHint.classList.remove('nudge-bounce');
     }
-    // 10초 무입력 시: 보드 위 도토리 한 마리가 두리번·하품하며 눈치보는 2번 모션 재생!
-    this.idleMotionTimer = setTimeout(() => {
-      if (!this.engine || this.engine.cleared || this.engine.gameOver || this.selectedToken !== 'acorn') return;
-      if (this.engine.lives === 1) return;
-      const placed = [];
-      for (let r = 0; r < this.engine.size; r++) {
-        for (let c = 0; c < this.engine.size; c++) {
-          if (this.engine.grid[r][c] === 2) placed.push([r, c]);
-        }
-      }
-      if (placed.length > 0) {
-        const pick = placed[Math.floor(Math.random() * placed.length)];
-        this.playTileMotionOnce(pick[0], pick[1], 'idle');
-      }
-    }, 10000);
-    // 15초 무입력 시: 힌트 버튼 살랑 알림
+    // 15초 무입력 시: 힌트 버튼 살랑 알림 (게임 중 보드 위 도토리 집중 유지)
     this.idleNudgeTimer = setTimeout(() => {
       if (this.engine && !this.engine.cleared && !this.engine.gameOver && this.el && this.el.btnHint) {
         this.el.btnHint.classList.add('nudge-bounce');
