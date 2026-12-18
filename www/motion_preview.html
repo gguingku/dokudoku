@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>도쿠도쿠 — 3D 도토리 7종 전체 모션 시연</title>
+  <title>도쿠도쿠 — 3D 도토리 7종 (6컷 업그레이드) 시연</title>
   <style>
     :root {
       --bg: #F3EAD9;
@@ -23,7 +23,7 @@
       min-height: 100vh;
     }
     .wrap {
-      max-width: 860px;
+      max-width: 880px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -43,7 +43,6 @@
       line-height: 1.5;
     }
 
-    /* 상단 속도 & 실시간 보드 테스트 패널 */
     .board-sim-panel {
       background: var(--card);
       border: 2px solid var(--border);
@@ -61,6 +60,11 @@
       padding: 4px 10px;
       border-radius: 999px;
       margin-bottom: 6px;
+    }
+    .badge.new6 {
+      background: #FFE5B4;
+      color: #8A450F;
+      border: 1px solid #E3AF60;
     }
     .board-sim-panel h2 {
       margin: 0 0 4px;
@@ -114,7 +118,7 @@
       position: relative;
       z-index: 5;
       filter: drop-shadow(0 3px 3px rgba(58, 40, 24, 0.24));
-      transition: transform 0.14s cubic-bezier(0.25, 1.35, 0.4, 1);
+      transition: transform 0.12s cubic-bezier(0.25, 1.35, 0.4, 1);
     }
     .cell .board-acorn.active-anim {
       width: 122%;
@@ -148,7 +152,6 @@
     }
     .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #944D1D; }
 
-    /* 7가지 모션 카드 그리드 */
     .speed-bar {
       display: flex;
       justify-content: center;
@@ -163,14 +166,14 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(262px, 1fr));
       gap: 14px;
     }
     .card {
       background: var(--card);
       border: 2px solid var(--border);
       border-radius: 22px;
-      padding: 14px 14px 16px;
+      padding: 14px 12px 16px;
       box-shadow: 0 6px 18px rgba(70, 50, 33, 0.08);
       display: flex;
       flex-direction: column;
@@ -223,7 +226,7 @@
       height: 15px;
       border-radius: 50%;
       background: radial-gradient(ellipse, rgba(58, 40, 24, 0.30) 0%, rgba(58, 40, 24, 0) 72%);
-      transition: transform 0.14s ease, opacity 0.14s ease;
+      transition: transform 0.12s ease, opacity 0.12s ease;
       pointer-events: none;
     }
     .hero-sprite {
@@ -232,22 +235,22 @@
       object-fit: contain;
       position: relative;
       z-index: 2;
-      transition: transform 0.14s cubic-bezier(0.25, 1.3, 0.4, 1);
+      transition: transform 0.12s cubic-bezier(0.25, 1.3, 0.4, 1);
       filter: drop-shadow(0 5px 7px rgba(58, 40, 24, 0.16));
       user-select: none;
     }
 
     .frame-strip {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 5px;
+      grid-template-columns: repeat(var(--cols, 4), 1fr);
+      gap: 4px;
       width: 100%;
     }
     .frame-item {
       background: #F4E9D6;
       border: 1.5px solid transparent;
-      border-radius: 10px;
-      padding: 4px 2px;
+      border-radius: 9px;
+      padding: 3px 1px;
       cursor: pointer;
     }
     .frame-item.on {
@@ -262,21 +265,21 @@
     }
     .frame-item span {
       display: block;
-      font-size: 9.5px;
+      font-size: 9px;
       font-weight: 800;
       color: var(--sub);
       margin-top: 1px;
+      letter-spacing: -0.3px;
     }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <h1>🌰 도쿠도쿠 3D 도토리 7종 전체 모션 시연</h1>
-      <p class="subtitle">보내주신 6종(24컷) + 만세 점프(4컷) 총 28컷을 투명 정제해 연결했습니다.<br>위쪽 <b>실제 게임 보드</b>에서 상황별 버튼을 눌러 실제 인게임 느낌도 바로 테스트해 보세요!</p>
+      <h1>🌰 도쿠도쿠 3D 도토리 7종 (6컷 업그레이드!) 시연</h1>
+      <p class="subtitle"><b>1번(만세)·4번(힌트)·5번(360° 회전)</b>을 6컷으로 늘려 끊김 없이 부드럽게 다듬었습니다.<br>팔·몸통·트로피 사이 투명 처리까지 완료된 <b>총 34컷 전체</b>를 바로 확인해 보세요!</p>
     </header>
 
-    <!-- 실제 게임 4x4 보드 상황별 테스트 -->
     <section class="board-sim-panel">
       <span class="badge">실제 인게임 보드 시뮬레이션</span>
       <h2>상황별 버튼을 눌러 보드 반응을 확인해 보세요</h2>
@@ -285,11 +288,11 @@
       <div class="mini-board" id="miniBoard"></div>
 
       <div class="trigger-row" id="triggerRow">
-        <button type="button" class="btn active" data-sim="cheer">🎉 클리어 만세</button>
+        <button type="button" class="btn active" data-sim="cheer">🎉 클리어 만세(6컷)</button>
         <button type="button" class="btn" data-sim="idle">💭 10초 고민</button>
         <button type="button" class="btn" data-sim="oops">❌ 오답 X팻말</button>
-        <button type="button" class="btn" data-sim="hint">💡 힌트 콕!</button>
-        <button type="button" class="btn" data-sim="combo">⭐ 3연속 콤보</button>
+        <button type="button" class="btn" data-sim="hint">💡 힌트 콕!(6컷)</button>
+        <button type="button" class="btn" data-sim="combo">⭐ 360° 회전(6컷)</button>
         <button type="button" class="btn" data-sim="nervous">💦 구슬 1개 위기</button>
         <button type="button" class="btn" data-sim="trophy">🏆 트로피 춤</button>
       </div>
@@ -309,26 +312,69 @@
     const MOTIONS = [
       {
         id: 'cheer',
-        badge: '1. 클리어 순간',
-        title: '만세 점프 & 눈웃음',
-        desc: '판을 깨면 모든 도토리가 팔다리를 꺼내 만세 점프해요!',
+        badge: '1. 클리어 순간 · 6컷 UP',
+        isNew6: true,
+        title: '만세 점프 & 눈웃음 (6컷)',
+        desc: '웅크림 → 이륙 → 상승 → 만세 최고점 → 하강 → 탄력 착지까지 물 흐르듯 이어져요!',
         stageCls: '',
-        baseMs: 165,
-        labels: ['웅크림', '도약', '만세!', '착지'],
+        baseMs: 128,
+        seq: [0, 1, 2, 3, 3, 4, 5, 5],
+        labels: ['웅크림', '이륙', '상승', '만세!', '하강', '착지'],
         frames: [
-          { src: 'assets/acorn_cheer_0.png', y: 3, x: 0, s: 0.96, sh: 1.06 },
-          { src: 'assets/acorn_cheer_1.png', y: -11, x: 0, s: 1.03, sh: 0.72 },
-          { src: 'assets/acorn_cheer_2.png', y: -18, x: 0, s: 1.08, sh: 0.54 },
-          { src: 'assets/acorn_cheer_3.png', y: 1, x: 0, s: 1.00, sh: 0.96 },
+          { src: 'assets/acorn_cheer_0.png', y: 4, x: 0, s: 0.96, sh: 1.08 },
+          { src: 'assets/acorn_cheer_1.png', y: 1, x: 0, s: 0.99, sh: 1.02 },
+          { src: 'assets/acorn_cheer_2.png', y: -11, x: 0, s: 1.04, sh: 0.72 },
+          { src: 'assets/acorn_cheer_3.png', y: -18, x: 0, s: 1.08, sh: 0.54 },
+          { src: 'assets/acorn_cheer_4.png', y: -9, x: 0, s: 1.03, sh: 0.76 },
+          { src: 'assets/acorn_cheer_5.png', y: 3, x: 0, s: 0.98, sh: 1.05 },
+        ],
+      },
+      {
+        id: 'hint',
+        badge: '4. 힌트 안내 · 6컷 UP',
+        isNew6: true,
+        title: '총총 걷기 → 윙크 콕콕! (6컷)',
+        desc: '아장아장 걸어나온 뒤 같은 오른팔로 윙크하며 두 번 톡·톡! 가리켜요.',
+        stageCls: 'sky',
+        baseMs: 165,
+        seq: [0, 1, 2, 1, 0, 3, 4, 5, 4, 5, 4],
+        labels: ['왼발', '모음', '오른발', '멈춤', '윙크콕', '톡톡!'],
+        frames: [
+          { src: 'assets/acorn_hint_0.png', y: -2, x: -3, s: 1.0, sh: 0.95 },
+          { src: 'assets/acorn_hint_1.png', y: 0, x: 0, s: 1.0, sh: 1.0 },
+          { src: 'assets/acorn_hint_2.png', y: -2, x: 3, s: 1.0, sh: 0.95 },
+          { src: 'assets/acorn_hint_3.png', y: 0, x: 0, s: 1.0, sh: 1.0 },
+          { src: 'assets/acorn_hint_4.png', y: -1, x: 1, s: 1.02, sh: 0.98 },
+          { src: 'assets/acorn_hint_5.png', y: -2, x: 4, s: 1.04, sh: 0.96 },
+        ],
+      },
+      {
+        id: 'combo',
+        badge: '5. 3연속 콤보 · 6컷 UP',
+        isNew6: true,
+        title: '360° 빙그르르 별빛 턴 (6컷)',
+        desc: '오른쪽 60° → 뒤돌기 → 왼쪽 300° → 정면 별빛 착지까지 끊김 없이 한 바퀴!',
+        stageCls: 'warm',
+        baseMs: 122,
+        seq: [0, 1, 2, 3, 4, 5, 5, 5, 5],
+        labels: ['준비', '60°턴', '150°뒤', '240°뒤', '320°앞', '별빛!'],
+        frames: [
+          { src: 'assets/acorn_combo_0.png', y: 2, x: 0, s: 0.98, sh: 1.02 },
+          { src: 'assets/acorn_combo_1.png', y: -11, x: 0, s: 1.03, sh: 0.72 },
+          { src: 'assets/acorn_combo_2.png', y: -15, x: 0, s: 1.03, sh: 0.64 },
+          { src: 'assets/acorn_combo_3.png', y: -15, x: 0, s: 1.03, sh: 0.64 },
+          { src: 'assets/acorn_combo_4.png', y: -9, x: 0, s: 1.02, sh: 0.74 },
+          { src: 'assets/acorn_combo_5.png', y: -3, x: 0, s: 1.08, sh: 0.95 },
         ],
       },
       {
         id: 'idle',
         badge: '2. 10초 고민할 때',
         title: '허리손 → 골똘 → 하품 → 꾸벅',
-        desc: '잠시 멈춰 고민하면 턱을 괴고 두리번거리다 꾸벅 졸아요.',
+        desc: '천천히 감정이 이어지도록 여유로운 호흡으로 움직여요.',
         stageCls: 'butter',
-        baseMs: 420,
+        baseMs: 780,
+        seq: [0, 1, 2, 3],
         labels: ['허리손', '고민', '하품', '꾸벅'],
         frames: [
           { src: 'assets/acorn_idle_0.png', y: 0, x: 0, s: 1.0, sh: 1.0 },
@@ -340,12 +386,11 @@
       {
         id: 'oops',
         badge: '3. 틀린 칸 눌렀을 때',
-        title: '깜짝! → 빨간 X 팻말 → 머쓱',
-        desc: '충돌하면 깜짝 놀란 뒤 붉은 X 팻말을 들고 안 된다고 알려줘요.',
+        title: '깜짝! → X 팻말 파르르 → 머쓱',
+        desc: '충돌하면 깜짝 뛴 뒤 빨간 X 팻말을 흔들고 머쓱하게 마무리해요.',
         stageCls: 'rose',
-        baseMs: 260,
-        // 1~2번째 X팻말을 살짝 오래 보여주고 마지막 머쓱 표정으로 마무리
-        seq: [0, 1, 2, 1, 2, 3],
+        baseMs: 215,
+        seq: [0, 1, 2, 1, 2, 3, 3],
         labels: ['깜짝!', 'X 팻말', '식은땀 X', '머쓱'],
         frames: [
           { src: 'assets/acorn_oops_0.png', y: -12, x: 0, s: 1.04, sh: 0.65 },
@@ -355,45 +400,13 @@
         ],
       },
       {
-        id: 'hint',
-        badge: '4. 힌트 버튼 눌렀을 때',
-        title: '총총 걷기 → 윙크 & 콕!',
-        desc: '아장아장 걸어나와 윙크하며 정답 칸을 손으로 콕! 짚어줘요.',
-        stageCls: 'sky',
-        baseMs: 230,
-        seq: [0, 1, 0, 1, 2, 3, 2, 3],
-        labels: ['왼발', '오른발', '윙크 콕', '반짝 콕'],
-        frames: [
-          { src: 'assets/acorn_hint_0.png', y: -2, x: -4, s: 1.0, sh: 0.95 },
-          { src: 'assets/acorn_hint_1.png', y: -2, x: 2, s: 1.0, sh: 0.95 },
-          { src: 'assets/acorn_hint_2.png', y: 0, x: 0, s: 1.02, sh: 1.0 },
-          { src: 'assets/acorn_hint_3.png', y: -2, x: 2, s: 1.04, sh: 0.96 },
-        ],
-      },
-      {
-        id: 'combo',
-        badge: '5. 3연속 콤보 이상',
-        title: '360° 빙그르르 별빛 턴',
-        desc: '연속 정답을 맞히면 공중에서 한 바퀴 빙그르르 돌며 별을 띄워요!',
-        stageCls: 'warm',
-        baseMs: 175,
-        seq: [0, 1, 2, 3, 3],
-        labels: ['준비', '도약 턴', '뒤돌기', '별빛 착지'],
-        frames: [
-          { src: 'assets/acorn_combo_0.png', y: 1, x: 0, s: 0.98, sh: 1.02 },
-          { src: 'assets/acorn_combo_1.png', y: -13, x: 0, s: 1.04, sh: 0.68 },
-          { src: 'assets/acorn_combo_2.png', y: -15, x: 0, s: 1.03, sh: 0.64 },
-          { src: 'assets/acorn_combo_3.png', y: -3, x: 0, s: 1.08, sh: 0.95 },
-        ],
-      },
-      {
         id: 'nervous',
         badge: '6. 구슬 1개 남았을 때',
         title: '두 손 모으고 조마조마 식은땀',
-        desc: '마지막 기회만 남으면 두 손을 모으고 바들바들 떨며 응원해요.',
+        desc: '마지막 기회에서 좌우로 바들바들 떨다가 휴~ 안도해요.',
         stageCls: 'lavender',
-        baseMs: 240,
-        seq: [0, 1, 2, 1, 2, 3],
+        baseMs: 225,
+        seq: [0, 1, 2, 1, 2, 3, 3],
         labels: ['조마조마', '식은땀', '긴장', '휴~안도'],
         frames: [
           { src: 'assets/acorn_nervous_0.png', y: 0, x: 0, s: 1.0, sh: 1.0 },
@@ -406,9 +419,10 @@
         id: 'trophy',
         badge: '7. 클리어 결과창 마스코트',
         title: '황금 트로피 들고 덩실춤',
-        desc: '결과 팝업 위에서 미니 황금 트로피를 번쩍 들고 신나게 춤춰요.',
+        desc: '좌우로 신나게 덩실덩실 흔들다 한 발 점프 후 트로피를 꼬옥 안아요!',
         stageCls: 'trophy-bg',
-        baseMs: 220,
+        baseMs: 230,
+        seq: [0, 1, 0, 1, 2, 3, 3],
         labels: ['왼쪽 춤', '오른쪽 춤', '한발 점프', '꼬옥 포옹'],
         frames: [
           { src: 'assets/acorn_trophy_0.png', y: 0, x: -3, s: 1.0, sh: 1.0 },
@@ -419,22 +433,22 @@
       },
     ];
 
-    // 모든 28장 이미지 사전 로딩 (깜빡임 0% + 캐시 갱신)
-    MOTIONS.forEach((m) => m.frames.forEach((f) => { f.src = `${f.src}?v=2`; const im = new Image(); im.src = f.src; }));
+    // 총 34컷 이미지 사전 로딩 & 캐시 갱신
+    MOTIONS.forEach((m) => m.frames.forEach((f) => { f.src = `${f.src}?v=3`; const im = new Image(); im.src = f.src; }));
 
     let speedMult = 1.0;
     const grid = document.getElementById('grid');
 
     grid.innerHTML = MOTIONS.map((m) => `
       <article class="card" data-id="${m.id}">
-        <span class="badge">${m.badge}</span>
+        <span class="badge ${m.isNew6 ? 'new6' : ''}">${m.badge}</span>
         <h3>${m.title}</h3>
         <p>${m.desc}</p>
         <div class="stage ${m.stageCls}">
           <div class="floor-shadow"></div>
           <img class="hero-sprite" src="${m.frames[0].src}" alt="${m.title}" />
         </div>
-        <div class="frame-strip">
+        <div class="frame-strip" style="--cols:${m.frames.length}">
           ${m.frames.map((f, i) => `
             <div class="frame-item ${i === 0 ? 'on' : ''}" data-idx="${i}">
               <img src="${f.src}" alt="${m.labels[i]}">
@@ -522,13 +536,13 @@
     let simLoopId = null;
     const simStatus = document.getElementById('simStatus');
     const SIM_NOTES = {
-      cheer: '🎉 클리어 순간! 4마리 도토리가 시차를 두고 팔다리를 꺼내 만세 점프합니다.',
+      cheer: '🎉 6컷 클리어 만세! 4마리 도토리가 시차를 두고 웅크렸다 높게 만세 점프합니다.',
       idle: '💭 10초 동안 입력이 없으면 보드 위 도토리 한 마리가 두리번·하품하며 눈치를 봅니다.',
-      oops: '❌ 충돌 시 해당 도토리가 깜짝 놀란 뒤 빨간 X 팻말을 들고 안 된다고 알려줍니다.',
-      hint: '💡 힌트 버튼을 누르면 아장아장 걸어나와 윙크하며 정답 칸을 콕! 짚어줍니다.',
-      combo: '⭐ 3연속 콤보를 맞히면 방금 놓은 도토리가 360° 빙그르르 돌며 별을 띄웁니다.',
+      oops: '❌ 충돌 시 해당 도토리가 깜짝 놀란 뒤 빨간 X 팻말을 흔들고 머쓱해합니다.',
+      hint: '💡 6컷 힌트 안내! 아장아장 걸어나와 윙크하며 오른손으로 톡·톡 짚어줍니다.',
+      combo: '⭐ 6컷 360° 회전! 방금 놓은 도토리가 끊김 없이 한 바퀴 빙그르르 돌아 별을 띄웁니다.',
       nervous: '💦 마지막 구슬 1개만 남으면 도토리들이 두 손을 모으고 식은땀을 흘립니다.',
-      trophy: '🏆 클리어 팝업 위에서 황금 트로피를 번쩍 들고 춤추는 마스코트 모습입니다.',
+      trophy: '🏆 클리어 팝업 위에서 황금 트로피를 번쩍 들고 좌우로 신나게 춤춥니다.',
     };
 
     function runBoardSim(motionId) {
@@ -536,7 +550,6 @@
       const m = MOTIONS.find((x) => x.id === motionId);
       simStatus.textContent = SIM_NOTES[motionId];
 
-      // 어떤 상황은 전체(cheer/nervous), 어떤 상황은 주인공 1~2마리(idle/oops/hint/combo/trophy)만 반응하도록 현실감 있게 시연!
       const targets =
         motionId === 'cheer' || motionId === 'nervous'
           ? boardImgs
