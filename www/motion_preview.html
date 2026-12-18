@@ -419,8 +419,8 @@
       },
     ];
 
-    // 모든 28장 이미지 사전 로딩 (깜빡임 0%)
-    MOTIONS.forEach((m) => m.frames.forEach((f) => { const im = new Image(); im.src = f.src; }));
+    // 모든 28장 이미지 사전 로딩 (깜빡임 0% + 캐시 갱신)
+    MOTIONS.forEach((m) => m.frames.forEach((f) => { f.src = `${f.src}?v=2`; const im = new Image(); im.src = f.src; }));
 
     let speedMult = 1.0;
     const grid = document.getElementById('grid');
