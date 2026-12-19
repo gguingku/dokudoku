@@ -26,6 +26,7 @@ export class DokuEngine {
     this.cleared = false;
     this.gameOver = false;
     this.clearedLines = new Set();
+    this.clearedRegions = new Set();
 
     if (puzzle.starter) {
       const [sr, sc] = puzzle.starter;
@@ -81,6 +82,38 @@ export class DokuEngine {
       }
     }
     return counts;
+  }
+
+  collectCompletedCells(r, c) {
+    const n = this.size;
+    const cells = [];
+    const seen = new Set();
+    const pushCell = (rr, cc) => {
+      const k = `${rr},${cc}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        cells.push([rr, cc]);
+      }
+    };
+
+    const rowKey = `r${r}`;
+    if (this.clearedLines.has(rowKey)) {
+      for (let cc = 0; cc < n; cc++) pushCell(r, cc);
+    }
+    const colKey = `c${c}`;
+    if (this.clearedLines.has(colKey)) {
+      for (let rr = 0; rr < n; rr++) pushCell(rr, c);
+    }
+    const reg = this.regions[r][c];
+    if (!this.clearedRegions.has(reg) && this.getRegionPlacedCount(reg) >= this.regTargets[reg]) {
+      this.clearedRegions.add(reg);
+      for (let rr = 0; rr < n; rr++) {
+        for (let cc = 0; cc < n; cc++) {
+          if (this.regions[rr][cc] === reg) pushCell(rr, cc);
+        }
+      }
+    }
+    return cells;
   }
 
   checkNewlyCleared(r, c) {
@@ -209,6 +242,7 @@ export class DokuEngine {
     const gained = 550 + this.combo * 115;
     this.score += gained;
     const lineClear = this.checkNewlyCleared(r, c);
+    const waveCells = this.collectCompletedCells(r, c);
 
     const placed = this.countPlaced();
     let hitHalf = false;
@@ -220,7 +254,7 @@ export class DokuEngine {
       this.cleared = true;
       this.mossSet.clear();
     }
-    return { ok: true, combo: this.combo, gained, placed, lineClear, hitHalf, cleared: this.cleared, autoMarked };
+    return { ok: true, combo: this.combo, gained, placed, lineClear, waveCells, hitHalf, cleared: this.cleared, autoMarked };
   }
 
   // 50판 해금 옵션: 도토리를 놓을 빈 칸이 딱 1칸만 남은 미완료 색 구역 칸 반환

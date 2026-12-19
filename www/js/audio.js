@@ -112,6 +112,27 @@ export class WoodAudio {
     });
   }
 
+  // 한 줄·색 구역이 동시에 완성될 때 황금 물결 화음 (재미요소 A)
+  playGoldenWaveChord() {
+    if (!this.enabled) return;
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, now + i * 0.052);
+      g.gain.setValueAtTime(0.001, now + i * 0.052);
+      g.gain.linearRampToValueAtTime(0.068, now + i * 0.052 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.052 + 0.28);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + i * 0.052);
+      osc.stop(now + i * 0.052 + 0.3);
+    });
+  }
+
   // 한 줄/열/구역 X 정리가 깔끔히 끝났을 때 경쾌한 '딩동!' Clear 효과음
   playLineClear() {
     if (!this.enabled) return;

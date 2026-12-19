@@ -2501,3 +2501,176 @@ html, body {
   0% { transform: translateY(1px) scale(0.96); }
   100% { transform: translateY(-6px) scale(1.06); }
 }
+
+/* ===== v0.6.10-beta: 황금 물결 · 첫 시연 미니 보드 · 별3개 도장 · 출석 불꽃 · 오늘의 미션 ===== */
+.wood-tile.tile-gold-wave {
+  animation: goldWavePulse 0.52s cubic-bezier(0.22, 1.25, 0.36, 1) var(--gwave-delay, 0ms) both;
+  z-index: 6;
+}
+@keyframes goldWavePulse {
+  0% { filter: brightness(1); transform: scale(1); }
+  45% {
+    filter: brightness(1.3) saturate(1.22);
+    transform: scale(1.05);
+    box-shadow: inset 0 0 0 2.5px rgba(255, 240, 178, 0.96), 0 0 12px rgba(240, 186, 76, 0.78);
+  }
+  100% { filter: brightness(1); transform: scale(1); }
+}
+
+.reg-badge.tip-pulse {
+  position: relative;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2.5px rgba(235, 168, 56, 0.95), 0 0 12px rgba(240, 182, 72, 0.85);
+  animation: regTipGlow 1.1s ease-in-out infinite;
+}
+@keyframes regTipGlow {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.18); }
+}
+.reg-tip-hand {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 16px;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 15;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35));
+  animation: regHandBob 0.9s ease-in-out infinite;
+}
+@keyframes regHandBob {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -4px); }
+}
+
+/* 신기능 첫 작동 시연 미니 보드 */
+.demo-mini-box {
+  background: #E2CCA9;
+  border: 2.5px solid #C6A980;
+  border-radius: 16px;
+  padding: 8px;
+  margin: 0 auto 10px;
+  width: 148px;
+  box-shadow: inset 0 2px 6px rgba(68, 48, 28, 0.22);
+}
+.demo-mini-grid {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+.demo-cell {
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  font-weight: 900;
+  font-size: 13px;
+  color: #5C432B;
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.48), inset 0 -2px 0 rgba(0,0,0,0.14);
+}
+.demo-cell.dc-sage { background: #B8CBAE; }
+.demo-cell.dc-peach { background: #F1BE93; }
+.demo-cell.dc-sky { background: #B4CDE2; }
+.demo-cell.dc-butter { background: #F3DF9E; }
+.demo-cell.dc-moss { background: #748B66; color: #EFF7EA; }
+.demo-cell.dc-glow {
+  box-shadow: inset 0 0 0 2.5px rgba(246, 198, 86, 0.98), 0 0 8px rgba(246, 198, 86, 0.72);
+  filter: brightness(1.12);
+}
+.demo-cell img.demo-acorn {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+  animation: demoPopIn 0.26s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+.demo-cell .demo-x {
+  color: #5C432B;
+  font-size: 14px;
+  font-weight: 900;
+  animation: demoPopIn 0.22s ease both;
+}
+.demo-cell .demo-twin {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 8px;
+  font-weight: 900;
+  color: #7D4E22;
+}
+.demo-cell .demo-comp {
+  font-size: 15px;
+  font-weight: 900;
+  color: #4A321D;
+}
+@keyframes demoPopIn {
+  0% { opacity: 0; transform: scale(0.35); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.chapter-star-bar {
+  background: #F4E8D4;
+  border: 1px solid #DEC8A4;
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #6B4C2C;
+  margin-bottom: 8px;
+}
+.lv-stars {
+  font-size: 8.5px;
+  line-height: 1;
+  color: #C77C1B;
+  letter-spacing: -0.5px;
+}
+.lv-cell.done-perfect {
+  background: linear-gradient(180deg, #E2EED9 0%, #D1E3C5 100%);
+  border-color: #7F9B6F;
+}
+
+.daily-streak-pill,
+.daily-speed-pill {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FFF1CF 0%, #FCE0A2 100%);
+  border: 1.5px solid #DDA446;
+  color: #734011;
+  font-size: 11px;
+  font-weight: 900;
+}
+.daily-speed-pill {
+  margin-bottom: 8px;
+}
+
+.mission-clear-box {
+  background: #F5EAD6;
+  border: 1px solid #DEC8A4;
+  border-radius: 12px;
+  padding: 7px 10px;
+  margin: 0 0 10px;
+  text-align: left;
+}
+.mission-box-title {
+  font-size: 11px;
+  font-weight: 900;
+  color: #5C432B;
+  margin-bottom: 4px;
+}
+.mission-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: #6B533B;
+  padding: 2px 0;
+}
+.mission-row.done {
+  color: #4D743B;
+  font-weight: 800;
+}

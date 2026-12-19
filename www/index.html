@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>도쿠도쿠 (DokuDoku) — 북유럽 논리 퍼즐</title>
-  <link rel="stylesheet" href="css/styles.css?v=069" />
+  <link rel="stylesheet" href="css/styles.css?v=070" />
 </head>
 <body>
   <div class="viewport" id="viewport">
@@ -141,6 +141,8 @@
           <img class="modal-acorn" id="clearMascot" src="assets/acorn_token.png" alt="도토리" />
           <h2 id="clearTitle">완벽하게 맞췄어요!</h2>
           <div class="clear-stats-box" id="clearSub"></div>
+          <div class="daily-speed-pill" id="dailySpeedPill" style="display:none"></div>
+          <div class="mission-clear-box" id="missionClearBox" style="display:none"></div>
           <div class="gift-badge" id="giftBadge" style="display:none"></div>
           <div class="gift-badge" id="streakBadge" style="display:none"></div>
           <div class="modal-actions">
@@ -156,6 +158,7 @@
         <div class="modal-card level-modal-card">
           <h2 id="levelPickerTitle">200단계 챕터 선택</h2>
           <p id="levelClearedCount"></p>
+          <div class="chapter-star-bar" id="chapterStarBar"></div>
           <div class="chapter-tabs" id="chapterTabs"></div>
           <div class="level-grid" id="levelGrid"></div>
           <div class="modal-actions">
@@ -193,6 +196,7 @@
         <div class="modal-card reward-modal-card">
           <div class="reward-shine"></div>
           <img class="reward-preview-img" id="rewardPreviewImg" src="assets/token_mushroom.png" alt="" />
+          <div class="demo-mini-box" id="rewardDemoBox" style="display:none"></div>
           <h2 id="rewardTitle">🎉 새 원목 공방 보상 획득!</h2>
           <p id="rewardSub"></p>
           <div class="modal-actions">
@@ -217,7 +221,9 @@
           <div class="daily-invite-month-box">
             <div class="daily-invite-month-txt" id="dailyInviteMonthly"></div>
             <div class="cal-progress-bar"><div class="cal-progress-fill" id="dailyInviteBar" style="width:0%"></div></div>
+            <div class="daily-streak-pill" id="dailyStreakPill" style="display:none"></div>
           </div>
+          <div class="mission-clear-box" id="dailyInviteMissions" style="display:none"></div>
           <div class="modal-actions">
             <button type="button" class="btn-wood-primary daily-invite-cta" id="btnDailyInviteGo">🌟 지금 바로 도전하기</button>
             <button type="button" class="btn-wood-secondary" id="btnDailyInviteLater">나중에 할게요</button>
@@ -252,12 +258,12 @@
             <button type="button" class="btn-wood-secondary" id="btnGuideAgain"></button>
             <button type="button" class="btn-wood-primary" id="btnCloseSettings">닫기</button>
           </div>
-          <div class="app-version-tag" id="appVersionTag">v0.6.9-beta</div>
+          <div class="app-version-tag" id="appVersionTag">v0.6.10-beta</div>
         </div>
       </div>
     </main>
   </div>
 
-  <script type="module" src="js/app.js?v=069"></script>
+  <script type="module" src="js/app.js?v=070"></script>
 </body>
 </html>

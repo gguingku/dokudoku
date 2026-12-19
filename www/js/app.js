@@ -15,9 +15,13 @@ import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.9-beta';
+const APP_VERSION = 'v0.6.10-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
+
+// 2026년 12월 1~18일(지난날 자동 완료 처리 대상)
+const DEC_2026_GIFT_DAYS = Array.from({ length: 18 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
+const DEC_2026_GIFT_SET = new Set(DEC_2026_GIFT_DAYS);
 
 // 14-7 스타일: 튀지 않으면서 색 구역을 명확히 구분해 주는 세련된 톤온톤 워터마크 패턴 10종
 function getCarvedPattern(regIdx) {
@@ -135,6 +139,8 @@ class DokuApp {
     this.seenMossGuide = false;
     this.seenCompassGuide = false;
     this.seenBalloons = false;
+    this.seenRegionBarTip = false;
+    this.seenSingleGlowTip = false;
     this.hasSetNickname = false;
     this.interactiveTutStep = 0; // 0: 꺼짐, 1: 주변 한 칸 X, 2: 가로·세로줄 X, 3: 첫 도토리 더블탭
 
@@ -143,6 +149,11 @@ class DokuApp {
     this.goldAcorns = 2;
     this.weeklyStars = 0;
     this.winStreak = 0;
+    this.stageStars = {};
+    this.claimedChapterPerf = new Set();
+    this.dailyStreakClaimed = new Set();
+    this.dailyMissions = { date: '', flawless: false, combo3: false, claimedFlawless: false, claimedCombo3: false };
+    this.demoTimer = null;
 
     this.placeMode = false;
     this.patternAid = true; // 옵션 B: 10색 음각 무늬 (설정에서 ON/OFF)
@@ -175,6 +186,8 @@ class DokuApp {
     this.activeHintAction = null;
     this.activeRankTab = 'global';
     this.loadProgress();
+    this.ensureDecPastCleared();
+    this.ensureDailyMissions();
     this.engine = new DokuEngine(this.getCurrentPuzzle());
 
     this.isDragging = false;
@@ -193,10 +206,13 @@ class DokuApp {
 
     if (!this.hasSetNickname) {
       this.openWelcomeNickname();
-    } else if (this.stageIdx === 0 && this.clearedIds.size === 0) {
+    } else if (this.stageIdx === 0 && this.clearedIds.size === 0 && !this.seenBalloons) {
       this.startInteractiveTutorial();
     } else {
-      // 그날 첫 실행 시 오늘의 데일리를 아직 안 풀었다면 화려한 데일리 초대 팝업 표시!
+      if (this.stageIdx === 0 && this.clearedIds.size === 0) {
+        this.startInteractiveTutorial();
+      }
+      // 오늘의 퍼즐을 아직 완료하지 않았다면 앱 실행 시 항상 오늘의 데일리 초대 팝업 표시!
       this.maybeShowDailyInvite();
     }
   }
@@ -238,12 +254,18 @@ class DokuApp {
       if (typeof d.seenMossGuide === 'boolean') this.seenMossGuide = d.seenMossGuide;
       if (typeof d.seenCompassGuide === 'boolean') this.seenCompassGuide = d.seenCompassGuide;
       if (typeof d.seenBalloons === 'boolean') this.seenBalloons = d.seenBalloons;
+      if (typeof d.seenRegionBarTip === 'boolean') this.seenRegionBarTip = d.seenRegionBarTip;
+      if (typeof d.seenSingleGlowTip === 'boolean') this.seenSingleGlowTip = d.seenSingleGlowTip;
       if (typeof d.hasSetNickname === 'boolean') this.hasSetNickname = d.hasSetNickname;
       if (typeof d.hints === 'number') this.hints = d.hints;
       if (typeof d.brooms === 'number') this.brooms = d.brooms;
       if (typeof d.goldAcorns === 'number') this.goldAcorns = d.goldAcorns;
       if (typeof d.weeklyStars === 'number') this.weeklyStars = d.weeklyStars;
       if (typeof d.winStreak === 'number') this.winStreak = d.winStreak;
+      if (d.stageStars && typeof d.stageStars === 'object') this.stageStars = d.stageStars;
+      if (Array.isArray(d.claimedChapterPerf)) this.claimedChapterPerf = new Set(d.claimedChapterPerf);
+      if (Array.isArray(d.dailyStreakClaimed)) this.dailyStreakClaimed = new Set(d.dailyStreakClaimed);
+      if (d.dailyMissions && typeof d.dailyMissions === 'object') this.dailyMissions = d.dailyMissions;
       if (typeof d.lang === 'string') this.lang = d.lang;
       if (typeof d.sound === 'boolean') this.audio.enabled = d.sound;
       if (typeof d.bgm === 'boolean') this.audio.bgmEnabled = d.bgm;
@@ -277,12 +299,18 @@ class DokuApp {
           seenMossGuide: this.seenMossGuide,
           seenCompassGuide: this.seenCompassGuide,
           seenBalloons: this.seenBalloons,
+          seenRegionBarTip: this.seenRegionBarTip,
+          seenSingleGlowTip: this.seenSingleGlowTip,
           hasSetNickname: this.hasSetNickname,
           hints: this.hints,
           brooms: this.brooms,
           goldAcorns: this.goldAcorns,
           weeklyStars: this.weeklyStars,
           winStreak: this.winStreak,
+          stageStars: this.stageStars,
+          claimedChapterPerf: Array.from(this.claimedChapterPerf),
+          dailyStreakClaimed: Array.from(this.dailyStreakClaimed),
+          dailyMissions: this.dailyMissions,
           lang: this.lang,
           sound: this.audio.enabled,
           bgm: this.audio.bgmEnabled,
@@ -336,6 +364,66 @@ class DokuApp {
     return this.getHighestClearedStage() >= (tr.unlockStage || 1);
   }
 
+  ensureDecPastCleared() {
+    // 2026년 12월은 1~18일 지난 날짜를 모두 자동 완료 처리해 남은 19~31일 도전만으로 눈사람 획득 가능
+    const now = new Date();
+    const todayKey = formatDateKey(now);
+    if (todayKey >= '2026-12-19') {
+      let changed = false;
+      for (const dk of DEC_2026_GIFT_DAYS) {
+        if (!this.dailyCleared.has(dk)) {
+          this.dailyCleared.add(dk);
+          changed = true;
+        }
+      }
+      if (changed) this.saveProgress();
+    }
+  }
+
+  ensureDailyMissions() {
+    const todayKey = formatDateKey(new Date());
+    if (!this.dailyMissions || this.dailyMissions.date !== todayKey) {
+      this.dailyMissions = {
+        date: todayKey,
+        flawless: false,
+        combo3: false,
+        claimedFlawless: false,
+        claimedCombo3: false,
+      };
+    }
+  }
+
+  getDailyStreak() {
+    const d = new Date();
+    const todayKey = formatDateKey(d);
+    if (!this.dailyCleared.has(todayKey)) {
+      d.setDate(d.getDate() - 1);
+    }
+    let streak = 0;
+    while (streak < 60) {
+      const k = formatDateKey(d);
+      if (!this.dailyCleared.has(k)) break;
+      streak++;
+      d.setDate(d.getDate() - 1);
+    }
+    return streak;
+  }
+
+  getMissionHtml() {
+    this.ensureDailyMissions();
+    const m = this.dailyMissions;
+    return `
+      <div class="mission-box-title">${this.t('missionTitle')}</div>
+      <div class="mission-row ${m.flawless ? 'done' : ''}">
+        <span>${m.flawless ? '✅' : '▫️'} ${this.t('missionFlawless')}</span>
+        <strong>${m.flawless ? (this.lang === 'ko' ? '완료' : 'Done') : '0/1'}</strong>
+      </div>
+      <div class="mission-row ${m.combo3 ? 'done' : ''}">
+        <span>${m.combo3 ? '✅' : '▫️'} ${this.t('missionCombo3')}</span>
+        <strong>${m.combo3 ? (this.lang === 'ko' ? '완료' : 'Done') : '0/1'}</strong>
+      </div>`;
+  }
+
   isTokenUnlocked(tk) {
     if (tk.comingSoon) return false;
     if (tk.unlockMonth) {
@@ -345,7 +433,14 @@ class DokuApp {
       }
       return false;
     }
-    if (tk.unlockDaily) return this.dailyCleared.size >= tk.unlockDaily;
+    if (tk.unlockDaily) {
+      if (this.claimedRewards.has(`token:${tk.id}`)) return true;
+      let realCount = 0;
+      for (const dk of this.dailyCleared) {
+        if (!DEC_2026_GIFT_SET.has(dk)) realCount++;
+      }
+      return realCount >= tk.unlockDaily;
+    }
     return this.getHighestClearedStage() >= (tk.unlockStage || 1);
   }
 
@@ -363,10 +458,12 @@ class DokuApp {
     const now = new Date();
     const todayKey = formatDateKey(now);
     if (this.dailyCleared.has(todayKey)) return;
-    if (this.lastDailyInviteDate === todayKey) return;
-    this.lastDailyInviteDate = todayKey;
-    this.saveProgress();
-    setTimeout(() => this.openDailyInviteModal(now), 520);
+    setTimeout(() => {
+      if (this.el.welcomeModal?.classList.contains('open')) return;
+      if (this.el.tutModal?.classList.contains('open')) return;
+      if (this.el.guideModal?.classList.contains('open')) return;
+      this.openDailyInviteModal(now);
+    }, 520);
   }
 
   openDailyInviteModal(now = new Date()) {
@@ -390,6 +487,21 @@ class DokuApp {
       .replace('{done}', done)
       .replace('{total}', total);
     this.el.dailyInviteBar.style.width = `${pct}%`;
+
+    const dStreak = this.getDailyStreak();
+    if (this.el.dailyStreakPill) {
+      if (dStreak >= 2) {
+        this.el.dailyStreakPill.textContent = this.t('dailyStreakPill').replace('{days}', dStreak);
+        this.el.dailyStreakPill.style.display = 'inline-block';
+      } else {
+        this.el.dailyStreakPill.style.display = 'none';
+      }
+    }
+    if (this.el.dailyInviteMissions) {
+      this.el.dailyInviteMissions.innerHTML = this.getMissionHtml();
+      this.el.dailyInviteMissions.style.display = 'block';
+    }
+
     this.el.btnDailyInviteGo.textContent = this.t('dailyInviteBtn');
     this.el.btnDailyInviteLater.textContent = this.t('dailyInviteLater');
     this.el.dailyInviteModal.classList.add('open');
@@ -460,6 +572,8 @@ class DokuApp {
       clearMascot: document.getElementById('clearMascot'),
       clearTitle: document.getElementById('clearTitle'),
       clearSub: document.getElementById('clearSub'),
+      dailySpeedPill: document.getElementById('dailySpeedPill'),
+      missionClearBox: document.getElementById('missionClearBox'),
       giftBadge: document.getElementById('giftBadge'),
       streakBadge: document.getElementById('streakBadge'),
       btnDoubleGift: document.getElementById('btnDoubleGift'),
@@ -486,6 +600,7 @@ class DokuApp {
 
       rewardModal: document.getElementById('rewardModal'),
       rewardPreviewImg: document.getElementById('rewardPreviewImg'),
+      rewardDemoBox: document.getElementById('rewardDemoBox'),
       rewardTitle: document.getElementById('rewardTitle'),
       rewardSub: document.getElementById('rewardSub'),
       btnRewardEquip: document.getElementById('btnRewardEquip'),
@@ -510,6 +625,8 @@ class DokuApp {
       dailyInviteReward: document.getElementById('dailyInviteReward'),
       dailyInviteMonthly: document.getElementById('dailyInviteMonthly'),
       dailyInviteBar: document.getElementById('dailyInviteBar'),
+      dailyStreakPill: document.getElementById('dailyStreakPill'),
+      dailyInviteMissions: document.getElementById('dailyInviteMissions'),
       btnDailyInviteGo: document.getElementById('btnDailyInviteGo'),
       btnDailyInviteLater: document.getElementById('btnDailyInviteLater'),
 
@@ -522,6 +639,7 @@ class DokuApp {
       levelModal: document.getElementById('levelModal'),
       levelPickerTitle: document.getElementById('levelPickerTitle'),
       levelClearedCount: document.getElementById('levelClearedCount'),
+      chapterStarBar: document.getElementById('chapterStarBar'),
       chapterTabs: document.getElementById('chapterTabs'),
       levelGrid: document.getElementById('levelGrid'),
       btnCloseLevel: document.getElementById('btnCloseLevel'),
@@ -774,6 +892,8 @@ class DokuApp {
       this.el.btnDailyInviteLater.addEventListener('click', () => {
         this.audio.playButtonClick();
         this.el.dailyInviteModal.classList.remove('open');
+        this.renderRegionBar();
+        this.renderCoach();
       });
     }
     this.el.btnToggleRewardPop.addEventListener('click', () => {
@@ -803,12 +923,14 @@ class DokuApp {
           this.showToast(this.t('equippedToast').replace('{name}', this.pendingReward.name[this.lang]));
         }
       }
+      this.stopMiniBoardDemo();
       this.pendingReward = null;
       this.el.rewardModal.classList.remove('open');
       this.renderAll();
     });
     this.el.btnRewardLater.addEventListener('click', () => {
       this.audio.playButtonClick();
+      this.stopMiniBoardDemo();
       this.pendingReward = null;
       this.el.rewardModal.classList.remove('open');
     });
@@ -851,6 +973,7 @@ class DokuApp {
 
     this.el.btnGuideOk.addEventListener('click', () => {
       this.audio.playBoardReveal();
+      this.stopMiniBoardDemo();
       this.el.guideModal.classList.remove('open');
     });
 
@@ -931,23 +1054,19 @@ class DokuApp {
     if (hasComp && !this.seenCompassGuide) {
       this.seenCompassGuide = true;
       this.saveProgress();
-      this.openSimpleGuide(this.t('compassGuideTitle'), this.t('compassGuideDesc'));
+      this.openDemoGuide('compass', this.t('compassGuideTitle'), this.t('compassGuideDesc'));
     } else if (hasMoss && !this.seenMossGuide) {
       this.seenMossGuide = true;
       this.saveProgress();
-      this.openSimpleGuide(this.t('mossGuideTitle'), this.t('mossGuideDesc'));
+      this.openDemoGuide('moss', this.t('mossGuideTitle'), this.t('mossGuideDesc'));
     } else if (hasTwin && !this.seenTwinGuide) {
       this.seenTwinGuide = true;
       this.saveProgress();
-      this.openSimpleGuide(this.t('twinGuideTitle'), this.t('twinGuideDesc'));
-    } else if (pz.blocked && pz.blocked.length > 0 && !this.seenKnotGuide) {
-      this.seenKnotGuide = true;
-      this.saveProgress();
-      this.openSimpleGuide(this.t('knotGuideTitle'), this.t('knotGuideDesc'));
+      this.openDemoGuide('twin', this.t('twinGuideTitle'), this.t('twinGuideDesc'));
     } else if (!pz.starter && !this.seenBlankGuide) {
       this.seenBlankGuide = true;
       this.saveProgress();
-      this.openSimpleGuide(this.t('blankGuideTitle'), this.t('blankGuideDesc'));
+      this.openDemoGuide('blank', this.t('blankGuideTitle'), this.t('blankGuideDesc'));
     }
 
     if (this.pendingAutoCrossRefill) {
@@ -1388,7 +1507,124 @@ class DokuApp {
     this.el.confirmModal.classList.add('open');
   }
 
+  stopMiniBoardDemo() {
+    if (this.demoTimer) {
+      clearInterval(this.demoTimer);
+      this.demoTimer = null;
+    }
+  }
+
+  startMiniBoardDemo(containerEl, kind) {
+    this.stopMiniBoardDemo();
+    if (!containerEl) return;
+    const tokenImg = this.getActiveTokenImg();
+
+    const configs = {
+      singleton: {
+        cols: 3,
+        colors: ['dc-sage', 'dc-sage', 'dc-peach', 'dc-sage', 'dc-sky', 'dc-peach', 'dc-butter', 'dc-sky', 'dc-peach'],
+        steps: [
+          { x: [], a: [], glow: [] },
+          { x: [0], a: [], glow: [] },
+          { x: [0, 1], a: [], glow: [3] },
+          { x: [0, 1], a: [3], glow: [] },
+        ],
+      },
+      blank: {
+        cols: 3,
+        colors: ['dc-sage', 'dc-peach', 'dc-peach', 'dc-sage', 'dc-sky', 'dc-peach', 'dc-butter', 'dc-sky', 'dc-butter'],
+        steps: [
+          { x: [], a: [], glow: [] },
+          { x: [0], a: [], glow: [] },
+          { x: [0], a: [3], glow: [3] },
+          { x: [0, 4, 6, 7], a: [3], glow: [] },
+        ],
+      },
+      autoCross: {
+        cols: 4,
+        colors: [
+          'dc-sage', 'dc-sage', 'dc-peach', 'dc-peach',
+          'dc-sage', 'dc-sky', 'dc-peach', 'dc-butter',
+          'dc-sky', 'dc-sky', 'dc-butter', 'dc-butter',
+          'dc-peach', 'dc-butter', 'dc-sage', 'dc-sky',
+        ],
+        steps: [
+          { x: [], a: [], glow: [] },
+          { x: [], a: [5], glow: [5] },
+          { x: [4, 6, 1, 9], a: [5], glow: [] },
+          { x: [4, 6, 7, 1, 9, 13], a: [5], glow: [] },
+        ],
+      },
+      twin: {
+        cols: 3,
+        colors: ['dc-peach', 'dc-peach', 'dc-peach', 'dc-peach', 'dc-peach', 'dc-sage', 'dc-sky', 'dc-sky', 'dc-sage'],
+        twin: 0,
+        steps: [
+          { x: [], a: [], glow: [] },
+          { x: [], a: [0], glow: [0] },
+          { x: [1, 3, 4], a: [0], glow: [2] },
+          { x: [1, 3, 4], a: [0, 2], glow: [] },
+        ],
+      },
+      moss: {
+        cols: 3,
+        colors: ['dc-sage', 'dc-peach', 'dc-peach', 'dc-sage', 'dc-peach', 'dc-sky', 'dc-butter', 'dc-sky', 'dc-sky'],
+        steps: [
+          { x: [], a: [], moss: [4], glow: [] },
+          { x: [4], a: [], moss: [], glow: [4] },
+          { x: [4], a: [1], moss: [], glow: [] },
+        ],
+      },
+      compass: {
+        cols: 3,
+        colors: ['dc-sage', 'dc-peach', 'dc-peach', 'dc-sky', 'dc-sky', 'dc-butter', 'dc-sage', 'dc-butter', 'dc-butter'],
+        comp: { idx: 3, arrow: '→' },
+        steps: [
+          { x: [], a: [], glow: [3] },
+          { x: [], a: [], glow: [4, 5] },
+          { x: [4], a: [5], glow: [] },
+        ],
+      },
+    };
+
+    const cfg = configs[kind] || configs.singleton;
+    let stepIdx = 0;
+
+    const draw = () => {
+      const st = cfg.steps[stepIdx % cfg.steps.length];
+      const cells = cfg.colors
+        .map((cls, i) => {
+          const isMoss = st.moss && st.moss.includes(i);
+          const isGlow = st.glow && st.glow.includes(i);
+          const hasA = st.a && st.a.includes(i);
+          const hasX = st.x && st.x.includes(i);
+          const isTwin = cfg.twin === i && !isMoss;
+          const isComp = cfg.comp && cfg.comp.idx === i && !isMoss;
+          return `
+            <div class="demo-cell ${isMoss ? 'dc-moss' : cls} ${isGlow ? 'dc-glow' : ''}">
+              ${isTwin ? '<span class="demo-twin">×2</span>' : ''}
+              ${hasA ? `<img class="demo-acorn" src="${tokenImg}" alt="" />` : hasX ? '<span class="demo-x">×</span>' : isMoss ? '🌿' : isComp ? `<span class="demo-comp">${cfg.comp.arrow}</span>` : ''}
+            </div>`;
+        })
+        .join('');
+      containerEl.innerHTML = `<div class="demo-mini-grid" style="grid-template-columns:repeat(${cfg.cols},1fr)">${cells}</div>`;
+      stepIdx++;
+    };
+
+    draw();
+    this.demoTimer = setInterval(draw, 850);
+  }
+
+  openDemoGuide(kind, title, desc) {
+    this.el.guideTitle.textContent = title;
+    this.el.guideBody.innerHTML = `<div class="demo-mini-box" id="guideDemoBox"></div><p class="guide-single">${desc}</p>`;
+    this.startMiniBoardDemo(document.getElementById('guideDemoBox'), kind);
+    this.el.btnGuideOk.textContent = this.t('guideOk');
+    this.el.guideModal.classList.add('open');
+  }
+
   openSimpleGuide(title, desc) {
+    this.stopMiniBoardDemo();
     this.el.guideTitle.textContent = title;
     this.el.guideBody.innerHTML = `<p class="guide-single">${desc}</p>`;
     this.el.btnGuideOk.textContent = this.t('guideOk');
@@ -1423,18 +1659,27 @@ class DokuApp {
     const [startId, endId] = CHAPTERS[this.activeChapter].range;
     const slice = PUZZLES.slice(startId - 1, endId);
     const maxUnlocked = this.getMaxUnlockedId();
+    const perfectCount = slice.filter((p) => this.clearedIds.has(p.id) && (this.stageStars[p.id] || 1) >= 3).length;
+    if (this.el.chapterStarBar) {
+      this.el.chapterStarBar.textContent = this.t('chapterStarsLabel')
+        .replace('{perfect}', perfectCount)
+        .replace('{total}', slice.length);
+    }
 
     this.el.levelGrid.innerHTML = slice
       .map((pz) => {
         const idx = pz.id - 1;
         const done = this.clearedIds.has(pz.id);
+        const stCount = done ? this.stageStars[pz.id] || 1 : 0;
+        const isPerf = done && stCount >= 3;
         const unlocked = pz.id <= maxUnlocked;
         const cur = !this.dailyModeKey && idx === this.stageIdx;
         const diffMark = pz.diff === 'boss' ? '👑' : pz.diff === 'hard' ? '🔥' : pz.id % 5 === 0 ? '🎁' : '';
+        const starStr = done ? (isPerf ? '★★★' : '★') : `${pz.size}×${pz.size} ${diffMark}`;
         return `
-          <button type="button" class="lv-cell ${done ? 'done' : ''} ${cur ? 'current' : ''} ${!unlocked ? 'locked' : ''} ${pz.diff === 'boss' ? 'is-boss' : ''}" data-idx="${idx}" data-unlocked="${unlocked ? '1' : '0'}">
+          <button type="button" class="lv-cell ${done ? 'done' : ''} ${isPerf ? 'done-perfect' : ''} ${cur ? 'current' : ''} ${!unlocked ? 'locked' : ''} ${pz.diff === 'boss' ? 'is-boss' : ''}" data-idx="${idx}" data-unlocked="${unlocked ? '1' : '0'}">
             <span class="lv-num">${unlocked ? pz.id : '🔒'}</span>
-            <span class="lv-sz">${unlocked ? `${pz.size}×${pz.size} ${diffMark}` : `Lv.${pz.id}`}</span>
+            <span class="${done ? 'lv-stars' : 'lv-sz'}">${unlocked ? starStr : `Lv.${pz.id}`}</span>
           </button>`;
       })
       .join('');
@@ -1515,6 +1760,7 @@ class DokuApp {
       <div class="cal-progress-wrap">
         <p class="meta-sub" style="margin-bottom:0">${this.t('dailySubFull').replace('{month}', month + 1).replace('{icon}', mr.icon).replace('{reward}', mr[this.lang]).replace('{done}', doneThisMonth).replace('{total}', daysInMonth)}</p>
         <div class="cal-progress-bar"><div class="cal-progress-fill" style="width:${pct}%"></div></div>
+        ${this.getDailyStreak() >= 2 ? `<div class="daily-streak-pill">${this.t('dailyStreakPill').replace('{days}', this.getDailyStreak())}</div>` : ''}
       </div>
       <div class="cal-grid">${cells}</div>
       <button type="button" class="btn-wood-primary full-w" id="btnPlayToday">${this.t('dailyPlayToday')}</button>
@@ -1936,6 +2182,8 @@ class DokuApp {
     const compact = totalIcons >= 7;
     this.el.regionBar.classList.toggle('compact', compact);
     const tokenImg = this.getActiveTokenImg();
+    const showRegionTip = !this.seenRegionBarTip && !this.dailyModeKey && this.getCurrentPuzzle().id >= 2;
+    let tipAssigned = false;
     let html = '';
     for (let reg = 0; reg < targets.length; reg++) {
       const pal = WOOD_PALETTE[reg % WOOD_PALETTE.length];
@@ -1943,24 +2191,34 @@ class DokuApp {
       const have = counts[reg];
       for (let k = 0; k < need; k++) {
         const isDone = k < have;
+        const isTipTarget = showRegionTip && !isDone && !tipAssigned;
+        if (isTipTarget) tipAssigned = true;
         html += `
-          <div class="reg-badge ${isDone ? 'solved' : ''} ${need === 2 ? 'twin-pip' : ''}" data-reg="${reg}" title="${pal.name[this.lang]}">
+          <div class="reg-badge ${isDone ? 'solved' : ''} ${need === 2 ? 'twin-pip' : ''} ${isTipTarget ? 'tip-pulse' : ''}" data-reg="${reg}" title="${pal.name[this.lang]}">
             ${
               isDone
                 ? `<img class="reg-acorn" src="${tokenImg}" alt="" />`
                 : buildTokenSilhouette(this.selectedToken, pal.fill, pal.edge)
             }
+            ${isTipTarget ? '<span class="reg-tip-hand">👆</span>' : ''}
           </div>`;
       }
     }
     this.el.regionBar.innerHTML = html;
-    // (C) 상단 색상 아이콘 터치 → 보드판에서 해당 색 구역 반짝임
+    // (C) 상단 색상 아이콘 터치 → 보드판에서 해당 색 구역 반짝임 (+ 첫 터치 시 시연 완료 처리)
     this.el.regionBar.querySelectorAll('.reg-badge').forEach((badge) => {
       badge.addEventListener('click', () => {
         const regIdx = Number(badge.dataset.reg);
         this.audio.playWoodTick(1);
         this.vibrate('tap');
         this.flashRegion(regIdx);
+        if (!this.seenRegionBarTip && !this.dailyModeKey && this.getCurrentPuzzle().id >= 2) {
+          this.seenRegionBarTip = true;
+          this.saveProgress();
+          this.renderRegionBar();
+          this.renderCoach();
+          this.showToast(this.t('regionTipDone'));
+        }
       });
     });
   }
@@ -1978,8 +2236,34 @@ class DokuApp {
     });
   }
 
+  flashGoldenWave(cells, originR, originC) {
+    if (!cells || cells.length === 0) return;
+    const waveMap = new Map();
+    for (const [rr, cc] of cells) {
+      waveMap.set(`${rr},${cc}`, Math.abs(rr - originR) + Math.abs(cc - originC));
+    }
+    this.el.boardGrid.querySelectorAll('.wood-tile').forEach((tile) => {
+      const k = `${tile.dataset.r},${tile.dataset.c}`;
+      if (waveMap.has(k)) {
+        tile.style.setProperty('--gwave-delay', `${waveMap.get(k) * 42}ms`);
+        tile.classList.remove('tile-gold-wave');
+        void tile.offsetWidth;
+        tile.classList.add('tile-gold-wave');
+      }
+    });
+  }
+
   renderCoach() {
-    if (this.dailyModeKey || this.stageIdx !== 0 || this.engine.cleared || this.engine.gameOver) {
+    if (this.engine.cleared || this.engine.gameOver) {
+      this.el.coachBar.classList.remove('visible');
+      return;
+    }
+    if (!this.seenRegionBarTip && !this.dailyModeKey && this.getCurrentPuzzle().id >= 2 && this.interactiveTutStep === 0) {
+      this.el.coachBar.textContent = this.t('regionTipPrompt');
+      this.el.coachBar.classList.add('visible');
+      return;
+    }
+    if (this.dailyModeKey || this.stageIdx !== 0) {
       this.el.coachBar.classList.remove('visible');
       return;
     }
@@ -2195,6 +2479,26 @@ class DokuApp {
         this.el.boardGrid.appendChild(cellWrap);
       }
     }
+
+    // 1~30단계 1칸 남음 자동 반짝임이 처음 등장한 순간 시연 설명 자동 표시
+    if (
+      !this.seenSingleGlowTip &&
+      singletonSet.size > 0 &&
+      this.interactiveTutStep === 0 &&
+      !this.engine.cleared &&
+      !this.el.guideModal?.classList.contains('open') &&
+      !this.el.dailyInviteModal?.classList.contains('open') &&
+      !this.el.welcomeModal?.classList.contains('open') &&
+      !this.el.tutModal?.classList.contains('open')
+    ) {
+      this.seenSingleGlowTip = true;
+      this.saveProgress();
+      setTimeout(() => {
+        if (!this.engine.cleared && !this.el.guideModal?.classList.contains('open')) {
+          this.openDemoGuide('singleton', this.t('singleGlowTitle'), this.t('singleGlowDesc'));
+        }
+      }, 280);
+    }
   }
 
   executePlaceAcorn(r, c) {
@@ -2229,6 +2533,23 @@ class DokuApp {
           this.spawnCellFx(r, c, this.t('clearWord'), false);
           this.flashRowCol(r, c);
         }, 160);
+      }
+      if (res.waveCells && res.waveCells.length > 0 && !res.cleared) {
+        setTimeout(() => {
+          this.audio.playGoldenWaveChord();
+          this.flashGoldenWave(res.waveCells, r, c);
+        }, 90);
+      }
+      // 오늘의 미션 E: 3연속 콤보 달성 체크
+      this.ensureDailyMissions();
+      if (res.combo >= 3 && !this.dailyMissions.combo3) {
+        this.dailyMissions.combo3 = true;
+        this.dailyMissions.claimedCombo3 = true;
+        this.goldAcorns += 1;
+        this.saveProgress();
+        this.renderItemBadges();
+        const rwTxt = this.lang === 'ko' ? '황금 도토리 +1' : '+1 Golden Acorn';
+        this.showToast(this.t('missionRewardToast').replace('{reward}', rwTxt));
       }
       this.advanceInteractiveTutorialIfReady();
       this.renderRegionBar();
@@ -2362,7 +2683,16 @@ class DokuApp {
 
   showFeatureUnlockPopup(item) {
     this.pendingReward = item;
-    this.el.rewardPreviewImg.src = item.img;
+    this.stopMiniBoardDemo();
+    if (item.id === 'autoCross' && this.el.rewardDemoBox) {
+      this.el.rewardPreviewImg.style.display = 'none';
+      this.el.rewardDemoBox.style.display = 'block';
+      this.startMiniBoardDemo(this.el.rewardDemoBox, 'autoCross');
+    } else {
+      if (this.el.rewardDemoBox) this.el.rewardDemoBox.style.display = 'none';
+      this.el.rewardPreviewImg.style.display = 'block';
+      this.el.rewardPreviewImg.src = item.img;
+    }
     this.el.rewardTitle.textContent = this.t('featUnlockTitle');
     this.el.rewardSub.textContent = this.t(item.subKey);
     this.el.btnRewardEquip.textContent = this.t('featEnableNow');
@@ -2372,6 +2702,9 @@ class DokuApp {
 
   showRewardPopup(item) {
     this.pendingReward = item;
+    this.stopMiniBoardDemo();
+    if (this.el.rewardDemoBox) this.el.rewardDemoBox.style.display = 'none';
+    this.el.rewardPreviewImg.style.display = 'block';
     this.el.rewardPreviewImg.src = item.img;
     this.el.rewardTitle.textContent = this.t('rewardUnlockTitle');
     this.el.rewardSub.textContent = this.t('rewardUnlockSub').replace('{name}', item.name[this.lang]);
@@ -2401,11 +2734,21 @@ class DokuApp {
       const firstDailyClear = !this.dailyCleared.has(this.dailyModeKey);
       this.dailyCleared.add(this.dailyModeKey);
       if (firstDailyClear) {
-        // 데일리 전용 한정 보상 지급! (힌트 +2, 빗자루 +1, 황금 도토리 +1)
+        // 데일리 전용 한정 보상 지급! (힌트 +2, 황금 도토리 +1)
         this.hints += 2;
-        this.brooms += 1;
         this.goldAcorns += 1;
         this.lastDailyRewardGranted = true;
+      }
+      // 재미요소 D: 데일리 연속 출석 불꽃 보너스 (3일·7일 달성 시)
+      const dStreak = this.getDailyStreak();
+      if (dStreak >= 3 && !this.dailyStreakClaimed.has('streak3')) {
+        this.dailyStreakClaimed.add('streak3');
+        this.hints += 2;
+        setTimeout(() => this.showToast(this.t('dailyStreakBonus3')), 1500);
+      } else if (dStreak >= 7 && !this.dailyStreakClaimed.has('streak7')) {
+        this.dailyStreakClaimed.add('streak7');
+        this.goldAcorns += 1;
+        setTimeout(() => this.showToast(this.t('dailyStreakBonus7')), 1500);
       }
       // 해당 월 모든 날짜 완주 여부 체크 → 월별 계절 한정 소품 말 해금!
       const [yStr, mStr] = this.dailyModeKey.split('-');
@@ -2425,7 +2768,36 @@ class DokuApp {
         }, 1200);
       }
     } else {
-      this.clearedIds.add(PUZZLES[this.stageIdx].id);
+      const pzId = PUZZLES[this.stageIdx].id;
+      this.clearedIds.add(pzId);
+      // 재미요소 B: 단계별 별 3개(노미스) 도장 저장 및 챕터 올 ★★★ 정복 보너스
+      this.stageStars[pzId] = Math.max(this.stageStars[pzId] || 0, earnedStars);
+      const chIdx = CHAPTERS.findIndex((ch) => pzId >= ch.range[0] && pzId <= ch.range[1]);
+      if (chIdx >= 0 && !this.claimedChapterPerf.has(chIdx)) {
+        const [st, en] = CHAPTERS[chIdx].range;
+        let allPerf = true;
+        for (let id = st; id <= en; id++) {
+          if (!this.clearedIds.has(id) || (this.stageStars[id] || 0) < 3) {
+            allPerf = false;
+            break;
+          }
+        }
+        if (allPerf) {
+          this.claimedChapterPerf.add(chIdx);
+          this.hints += 3;
+          this.goldAcorns += 1;
+          setTimeout(() => this.showToast(this.t('chapterPerfBonus').replace('{ch}', chIdx + 1)), 1350);
+        }
+      }
+    }
+    // 오늘의 미션 E: 실수 없이 1판 클리어 달성 체크
+    this.ensureDailyMissions();
+    if (this.engine.mistakes === 0 && !this.dailyMissions.flawless) {
+      this.dailyMissions.flawless = true;
+      this.dailyMissions.claimedFlawless = true;
+      this.hints += 1;
+      const rwTxt = this.lang === 'ko' ? '힌트 +1' : '+1 Hint';
+      setTimeout(() => this.showToast(this.t('missionRewardToast').replace('{reward}', rwTxt)), 1050);
     }
     // 30단계 해금 가로·세로 자동 ×: 켜고 클리어할 때마다 1판 차감, 5판 소진 시 OFF + 다음 판 시작 시 충전 팝업 안내
     if (this.autoCrossEnabled && this.isAutoCrossUnlocked() && this.autoCrossUses > 0) {
@@ -2451,6 +2823,16 @@ class DokuApp {
         mistakes: this.engine.mistakes,
       })
       .then(async (ok) => {
+        if (ok && clearStageId === 0 && this.el.dailySpeedPill && this.engine.cleared) {
+          const rows = await this.ranking.fetchStageTimeTop(0, 100);
+          if (rows && rows.length >= 2) {
+            const faster = rows.filter((x) => x.best_time_ms < this.stageElapsedMs).length;
+            const pct = Math.max(1, Math.round(((faster + 1) / rows.length) * 100));
+            this.el.dailySpeedPill.textContent =
+              faster === 0 ? this.t('dailyBestFirst') : this.t('dailyTopPct').replace('{pct}', pct);
+            this.el.dailySpeedPill.style.display = 'inline-block';
+          }
+        }
         if (ok && clearStageId > 0 && !this.claimedSpeedFirst.has(clearStageId)) {
           const top = await this.ranking.fetchStageTimeTop(clearStageId, 1);
           if (top && top.length > 0 && top[0].player_id === this.ranking.playerId) {
@@ -2554,6 +2936,11 @@ class DokuApp {
       }
 
       const showDailyReward = isDaily && this.lastDailyRewardGranted;
+      if (this.el.dailySpeedPill) this.el.dailySpeedPill.style.display = 'none';
+      if (this.el.missionClearBox) {
+        this.el.missionClearBox.innerHTML = this.getMissionHtml();
+        this.el.missionClearBox.style.display = 'block';
+      }
       this.el.giftBadge.style.display = isGift || showDailyReward ? 'inline-block' : 'none';
       this.el.streakBadge.style.display = this.lastStreakBonus ? 'inline-block' : 'none';
       this.el.btnDoubleGift.style.display = isGift ? 'block' : 'none';
