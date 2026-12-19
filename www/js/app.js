@@ -5,6 +5,7 @@ import {
   WOOD_PALETTE,
   ATELIER_TRAYS,
   ATELIER_TOKENS,
+  WOOD_BADGES,
   MONTHLY_REWARDS,
   LEAGUES,
   CHAPTERS,
@@ -15,7 +16,7 @@ import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.10-beta';
+const APP_VERSION = 'v0.6.11-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -170,6 +171,18 @@ class DokuApp {
     this.selectedToken = 'acorn';
     this.claimedRewards = new Set(['tray:birch', 'token:acorn']);
     this.claimedSpeedFirst = new Set(); // 각 판 최단시간 1등 최초 보상 1회 지급 기록
+    this.earnedBadges = new Set(); // 공방 훈장 도장 12종 획득 기록
+    this.goldenWaveTotal = 0;
+    this.flawlessTotal = 0;
+    this.speedRelayBest = 0;
+    this.speedRelayWinsTotal = 0;
+    this.speedMode = false;
+    this.speedScore = 0;
+    this.speedEndMs = 0;
+    this.speedPoolIdx = 0;
+    this.justPlacedKey = '';
+    this.inspectItem = null;
+    this.ambientSig = '';
     this.pendingReward = null;
     this.justLoaded = true;
     this.lastStreakBonus = false;
@@ -280,6 +293,11 @@ class DokuApp {
       if (typeof d.selectedToken === 'string') this.selectedToken = d.selectedToken;
       if (Array.isArray(d.claimedRewards)) this.claimedRewards = new Set(d.claimedRewards);
       if (Array.isArray(d.claimedSpeedFirst)) this.claimedSpeedFirst = new Set(d.claimedSpeedFirst);
+      if (Array.isArray(d.earnedBadges)) this.earnedBadges = new Set(d.earnedBadges);
+      if (typeof d.goldenWaveTotal === 'number') this.goldenWaveTotal = d.goldenWaveTotal;
+      if (typeof d.flawlessTotal === 'number') this.flawlessTotal = d.flawlessTotal;
+      if (typeof d.speedRelayBest === 'number') this.speedRelayBest = d.speedRelayBest;
+      if (typeof d.speedRelayWinsTotal === 'number') this.speedRelayWinsTotal = d.speedRelayWinsTotal;
     } catch {
       // 기본값 사용
     }
@@ -325,6 +343,11 @@ class DokuApp {
           selectedToken: this.selectedToken,
           claimedRewards: Array.from(this.claimedRewards),
           claimedSpeedFirst: Array.from(this.claimedSpeedFirst),
+          earnedBadges: Array.from(this.earnedBadges),
+          goldenWaveTotal: this.goldenWaveTotal,
+          flawlessTotal: this.flawlessTotal,
+          speedRelayBest: this.speedRelayBest,
+          speedRelayWinsTotal: this.speedRelayWinsTotal,
         })
       );
     } catch {
@@ -441,6 +464,9 @@ class DokuApp {
       }
       return realCount >= tk.unlockDaily;
     }
+    if (tk.unlockStars) return this.weeklyStars >= tk.unlockStars;
+    if (tk.unlockSpeedWins) return this.speedRelayWinsTotal >= tk.unlockSpeedWins;
+    if (tk.unlockBadges) return this.earnedBadges.size >= tk.unlockBadges;
     return this.getHighestClearedStage() >= (tk.unlockStage || 1);
   }
 
@@ -528,7 +554,9 @@ class DokuApp {
       btnNavLeague: document.getElementById('btnNavLeague'),
       btnLevelPicker: document.getElementById('btnLevelPicker'),
       stageTimer: document.getElementById('stageTimer'),
+      btnSpeedRelay: document.getElementById('btnSpeedRelay'),
       targetGoalPill: document.getElementById('targetGoalPill'),
+      ambientLayer: document.getElementById('ambientLayer'),
       trayImg: document.getElementById('trayImg'),
       regionBar: document.getElementById('regionBar'),
       boardGrid: document.getElementById('boardGrid'),
@@ -649,6 +677,23 @@ class DokuApp {
       metaBody: document.getElementById('metaBody'),
       myRankSticky: document.getElementById('myRankSticky'),
       btnCloseMeta: document.getElementById('btnCloseMeta'),
+
+      inspectModal: document.getElementById('inspectModal'),
+      inspectHeroImg: document.getElementById('inspectHeroImg'),
+      inspectHeroEmoji: document.getElementById('inspectHeroEmoji'),
+      inspectStatusPill: document.getElementById('inspectStatusPill'),
+      inspectTitle: document.getElementById('inspectTitle'),
+      inspectCond: document.getElementById('inspectCond'),
+      inspectDesc: document.getElementById('inspectDesc'),
+      btnInspectEquip: document.getElementById('btnInspectEquip'),
+      btnInspectClose: document.getElementById('btnInspectClose'),
+
+      speedModal: document.getElementById('speedModal'),
+      speedModalTitle: document.getElementById('speedModalTitle'),
+      speedModalSub: document.getElementById('speedModalSub'),
+      speedRewardBadge: document.getElementById('speedRewardBadge'),
+      btnSpeedRetry: document.getElementById('btnSpeedRetry'),
+      btnSpeedBack: document.getElementById('btnSpeedBack'),
     };
   }
 
@@ -669,6 +714,62 @@ class DokuApp {
       this.audio.playButtonClick();
       this.openLevelPicker();
     });
+    if (this.el.btnSpeedRelay) {
+      this.el.btnSpeedRelay.addEventListener('click', () => {
+        this.audio.playBoardReveal();
+        if (this.speedMode) {
+          this.exitSpeedRelay();
+        } else {
+          this.startSpeedRelay();
+        }
+      });
+    }
+    if (this.el.btnInspectClose) {
+      this.el.btnInspectClose.addEventListener('click', () => {
+        this.audio.playButtonClick();
+        this.el.inspectModal.classList.remove('open');
+      });
+    }
+    if (this.el.inspectModal) {
+      this.el.inspectModal.addEventListener('click', (e) => {
+        if (e.target === this.el.inspectModal) this.el.inspectModal.classList.remove('open');
+      });
+    }
+    if (this.el.btnInspectEquip) {
+      this.el.btnInspectEquip.addEventListener('click', () => {
+        if (!this.inspectItem) return;
+        const { kind, id } = this.inspectItem;
+        if (kind === 'tray') {
+          this.selectedTray = id;
+          const tr = ATELIER_TRAYS.find((x) => x.id === id);
+          if (tr) this.showToast(this.t('equippedToast').replace('{name}', tr.name[this.lang]));
+        } else if (kind === 'token') {
+          this.selectedToken = id;
+          const tk = ATELIER_TOKENS.find((x) => x.id === id);
+          if (tk) this.showToast(this.t('equippedToast').replace('{name}', tk.name[this.lang]));
+        }
+        this.audio.playAcornPlace(2);
+        this.vibrate('place');
+        this.saveProgress();
+        this.el.inspectModal.classList.remove('open');
+        this.renderAll();
+        if (this.el.metaModal.classList.contains('open')) this.openAtelier();
+      });
+    }
+    if (this.el.btnSpeedRetry) {
+      this.el.btnSpeedRetry.addEventListener('click', () => {
+        this.audio.playBoardReveal();
+        this.el.speedModal.classList.remove('open');
+        this.startSpeedRelay();
+      });
+    }
+    if (this.el.btnSpeedBack) {
+      this.el.btnSpeedBack.addEventListener('click', () => {
+        this.audio.playButtonClick();
+        this.el.speedModal.classList.remove('open');
+        this.exitSpeedRelay();
+      });
+    }
 
     this.el.btnCloseLevel.addEventListener('click', () => {
       this.audio.playButtonClick();
@@ -1040,6 +1141,7 @@ class DokuApp {
   }
 
   switchStage(idx, targetMs = null) {
+    this.speedMode = false;
     this.dailyModeKey = null;
     this.stageIdx = idx;
     this.challengeTargetMs = targetMs;
@@ -1089,9 +1191,66 @@ class DokuApp {
   }
 
   startDailyPuzzle(dateKey) {
+    this.speedMode = false;
     this.dailyModeKey = dateKey;
     this.el.metaModal.classList.remove('open');
     this.resetStage();
+  }
+
+  getSpeedRelayPuzzle() {
+    const pool = PUZZLES.filter((p) => p.size <= 5);
+    if (pool.length === 0) return PUZZLES[0];
+    this.speedPoolIdx = (this.speedPoolIdx + 1) % pool.length;
+    return pool[this.speedPoolIdx];
+  }
+
+  startSpeedRelay() {
+    this.speedMode = true;
+    this.dailyModeKey = null;
+    this.challengeTargetMs = null;
+    this.interactiveTutStep = 0;
+    this.speedScore = 0;
+    this.speedEndMs = Date.now() + 60000;
+    const quick = PUZZLES.filter((p) => p.size <= 5);
+    this.speedPoolIdx = Math.floor(Math.random() * Math.max(1, quick.length));
+    this.hintCell = null;
+    this.closeSpotlightHint();
+    this.justLoaded = true;
+    this.engine.load(this.getSpeedRelayPuzzle());
+    this.startStageTimer();
+    this.resetIdleNudge();
+    this.renderAll();
+  }
+
+  exitSpeedRelay() {
+    this.speedMode = false;
+    this.resetStage();
+  }
+
+  finishSpeedRelay() {
+    if (!this.speedMode) return;
+    this.speedMode = false;
+    clearInterval(this.timerInterval);
+    this.speedRelayBest = Math.max(this.speedRelayBest, this.speedScore);
+    const rewardHints = this.speedScore >= 1 ? Math.max(1, Math.floor(this.speedScore / 2)) : 0;
+    if (rewardHints > 0) this.hints += rewardHints;
+    this.evaluateBadges();
+    this.saveProgress();
+    this.renderAll();
+    if (this.el.speedModal) {
+      this.el.speedModalTitle.textContent = this.t('speedTimeUpTitle');
+      this.el.speedModalSub.textContent = this.t('speedResultSub')
+        .replace('{count}', String(this.speedScore))
+        .replace('{best}', String(this.speedRelayBest));
+      if (this.el.speedRewardBadge) {
+        this.el.speedRewardBadge.style.display = rewardHints > 0 ? 'inline-block' : 'none';
+        this.el.speedRewardBadge.textContent = this.t('speedRewardMsg').replace('{hints}', String(rewardHints));
+      }
+      if (this.el.btnSpeedRetry) this.el.btnSpeedRetry.textContent = this.t('speedRetryBtn');
+      if (this.el.btnSpeedBack) this.el.btnSpeedBack.textContent = this.t('speedBackBtn');
+      this.audio.playClear();
+      this.el.speedModal.classList.add('open');
+    }
   }
 
   resetStage() {
@@ -1099,7 +1258,7 @@ class DokuApp {
     this.closeSpotlightHint();
     this.justLoaded = true;
     this.lastStreakBonus = false;
-    this.engine.load(this.getCurrentPuzzle());
+    this.engine.load(this.speedMode ? this.getSpeedRelayPuzzle() : this.getCurrentPuzzle());
     this.startStageTimer();
     this.resetIdleNudge();
     this.audio.playBoardReveal();
@@ -1111,6 +1270,17 @@ class DokuApp {
     this.stageStartTime = Date.now();
     this.stageElapsedMs = 0;
     const tick = () => {
+      if (this.speedMode) {
+        const remMs = Math.max(0, this.speedEndMs - Date.now());
+        const sec = Math.ceil(remMs / 1000);
+        if (this.el && this.el.stageTimer) {
+          this.el.stageTimer.textContent = `⚡ ${sec}s`;
+        }
+        if (remMs <= 0) {
+          this.finishSpeedRelay();
+        }
+        return;
+      }
       if (!this.engine || this.engine.cleared || this.engine.gameOver) return;
       this.stageElapsedMs = Date.now() - this.stageStartTime;
       const totalSec = Math.floor(this.stageElapsedMs / 1000);
@@ -1121,7 +1291,7 @@ class DokuApp {
       }
     };
     tick();
-    this.timerInterval = setInterval(tick, 500);
+    this.timerInterval = setInterval(tick, this.speedMode ? 200 : 500);
   }
 
   resetIdleNudge() {
@@ -1169,6 +1339,7 @@ class DokuApp {
     const hint = this.engine.getLogicalHint();
     if (!hint) return;
     this.hints -= 1;
+    this.evaluateBadges();
     this.saveProgress();
     this.renderItemBadges();
     this.activeHintAction = { type: 'place', r: hint.r, c: hint.c };
@@ -1798,20 +1969,38 @@ class DokuApp {
     this.el.metaModal.classList.add('open');
   }
 
-  // 2) 계절별 원목 공방 진열장 모달 (실제 나노바나나 원목판·소품 말 썸네일 + 즉시 장착)
+  // 2) 계절별 원목 공방 진열장 모달 (나만의 진열 선반 + 트레이 6종 + 목각 말 13종 + 훈장 12종 + 클릭 시 크게 확대!)
   openAtelier() {
     this.el.metaTitle.textContent = this.t('atelierTitle');
     if (this.el.myRankSticky) this.el.myRankSticky.style.display = 'none';
+
+    const unlockedTokens = ATELIER_TOKENS.filter((tk) => this.isTokenUnlocked(tk));
+    const earnedBadgesList = WOOD_BADGES.filter((b) => this.earnedBadges.has(b.id));
+    const shelfTotal = ATELIER_TOKENS.length + WOOD_BADGES.length;
+    const shelfOwned = unlockedTokens.length + earnedBadgesList.length;
+
+    const shelfRow1 = unlockedTokens.map((tk) => `
+      <button type="button" class="shelf-item" data-kind="token" data-id="${tk.id}" title="${tk.name[this.lang]}">
+        <img src="${tk.img}" alt="${tk.name[this.lang]}" />
+      </button>`).join('');
+
+    const shelfRow2 = earnedBadgesList.length > 0
+      ? earnedBadgesList.map((b) => `
+          <button type="button" class="shelf-item" data-kind="badge" data-id="${b.id}" title="${b.name[this.lang]}">
+            <span class="shelf-item-badge">${b.icon}</span>
+          </button>`).join('')
+      : `<span style="font-size:11px;color:#785735;font-weight:700;padding:8px 0;">${this.lang === 'ko' ? '퍼즐을 풀어 훈장 도장을 채워보세요!' : 'Clear puzzles to fill your badge shelf!'}</span>`;
+
     const traysHtml = ATELIER_TRAYS.map((tr) => {
       const unlocked = this.isTrayUnlocked(tr);
       const equipped = this.selectedTray === tr.id;
       const statusText = equipped
         ? `<span class="col-badge-eq">${this.t('equippedTag')}</span>`
         : unlocked
-          ? `<small>${this.t('equipBtn')}</small>`
+          ? `<small>🔍 ${this.lang === 'ko' ? '눌러서 구경·장착' : 'Tap to Inspect'}</small>`
           : `<small>🔒 ${tr.cond[this.lang]}</small>`;
       return `
-      <div class="col-card ${unlocked ? 'unlocked' : 'locked'} ${equipped ? 'equipped' : ''}" data-kind="tray" data-id="${tr.id}" data-unlocked="${unlocked ? '1' : '0'}">
+      <div class="col-card ${unlocked ? 'unlocked' : 'locked'} ${equipped ? 'equipped' : ''}" data-kind="tray" data-id="${tr.id}">
         <img class="col-thumb-tray" src="${tr.thumb}" alt="${tr.name[this.lang]}" />
         <strong>${tr.name[this.lang]}</strong>
         ${statusText}
@@ -1824,54 +2013,157 @@ class DokuApp {
       const statusText = equipped
         ? `<span class="col-badge-eq">${this.t('equippedTag')}</span>`
         : unlocked
-          ? `<small>${this.t('equipBtn')}</small>`
+          ? `<small>🔍 ${this.lang === 'ko' ? '확대·장착' : 'Inspect'}</small>`
           : `<small>🔒 ${tk.cond[this.lang]}</small>`;
       const visual = tk.img
         ? `<img class="col-thumb-token" src="${tk.img}" alt="${tk.name[this.lang]}" />`
         : `<span class="col-emoji">${tk.icon}</span>`;
       return `
-      <div class="col-card ${unlocked ? 'unlocked' : 'locked'} ${equipped ? 'equipped' : ''}" data-kind="token" data-id="${tk.id}" data-unlocked="${unlocked ? '1' : '0'}">
+      <div class="col-card ${unlocked ? 'unlocked' : 'locked'} ${equipped ? 'equipped' : ''}" data-kind="token" data-id="${tk.id}">
         ${visual}
         <strong>${tk.name[this.lang]}</strong>
         ${statusText}
       </div>`;
     }).join('');
 
+    const badgesHtml = WOOD_BADGES.map((b) => {
+      const earned = this.earnedBadges.has(b.id);
+      return `
+      <button type="button" class="badge-card ${earned ? 'earned' : 'locked'}" data-kind="badge" data-id="${b.id}">
+        <span class="badge-ico">${b.icon}</span>
+        <strong>${b.name[this.lang]}</strong>
+        <small>${earned ? '✅ ' + (b.rewardType === 'gold' ? (this.lang === 'ko' ? '황금+1' : 'Gold+1') : (this.lang === 'ko' ? '힌트+1' : 'Hint+1')) : '🔒 ' + b.cond[this.lang]}</small>
+      </button>`;
+    }).join('');
+
     this.el.metaBody.innerHTML = `
+      <div class="atelier-tap-tip">${this.t('atelierTapInspect')}</div>
+      <div class="meta-sec-title">${this.t('atelierShelfTitle').replace('{owned}', String(shelfOwned)).replace('{total}', String(shelfTotal))}</div>
+      <div class="atelier-shelf-wrap">
+        <div class="atelier-shelf-tier">${shelfRow1}</div>
+        <div class="atelier-shelf-tier">${shelfRow2}</div>
+      </div>
       <div class="meta-sec-title">${this.t('atelierTrays')}</div>
       <div class="col-grid">${traysHtml}</div>
       <div class="meta-sec-title">${this.t('atelierTokens')}</div>
       <div class="col-grid">${tokensHtml}</div>
+      <div class="meta-sec-title">${this.t('atelierBadges').replace('{owned}', String(earnedBadgesList.length)).replace('{total}', String(WOOD_BADGES.length))}</div>
+      <div class="badge-grid">${badgesHtml}</div>
     `;
 
-    this.el.metaBody.querySelectorAll('.col-card').forEach((card) => {
-      card.addEventListener('click', () => {
-        if (card.dataset.unlocked !== '1') {
-          this.audio.playWoodError();
-          this.vibrate('error');
-          return;
-        }
-        const kind = card.dataset.kind;
-        const id = card.dataset.id;
-        if (kind === 'tray') {
-          this.selectedTray = id;
-          const tr = ATELIER_TRAYS.find((x) => x.id === id);
-          this.showToast(this.t('equippedToast').replace('{name}', tr.name[this.lang]));
-        } else {
-          this.selectedToken = id;
-          const tk = ATELIER_TOKENS.find((x) => x.id === id);
-          this.showToast(this.t('equippedToast').replace('{name}', tk.name[this.lang]));
-        }
-        this.audio.playAcornPlace(2);
-        this.vibrate('place');
-        this.saveProgress();
-        this.renderAll();
-        this.openAtelier();
+    this.el.metaBody.querySelectorAll('.col-card, .shelf-item, .badge-card').forEach((el) => {
+      el.addEventListener('click', () => {
+        this.audio.playWoodTick(1);
+        this.vibrate('tap');
+        this.openInspectModal(el.dataset.kind, el.dataset.id);
       });
     });
 
     this.el.btnCloseMeta.textContent = this.t('close');
     this.el.metaModal.classList.add('open');
+  }
+
+  openInspectModal(kind, id) {
+    if (!this.el.inspectModal) return;
+    this.inspectItem = { kind, id };
+    let item = null;
+    let unlocked = false;
+    let equipped = false;
+    let imgSrc = null;
+    let emoji = '';
+
+    if (kind === 'tray') {
+      item = ATELIER_TRAYS.find((x) => x.id === id);
+      if (!item) return;
+      unlocked = this.isTrayUnlocked(item);
+      equipped = this.selectedTray === id;
+      imgSrc = item.thumb || item.img;
+    } else if (kind === 'token') {
+      item = ATELIER_TOKENS.find((x) => x.id === id);
+      if (!item) return;
+      unlocked = this.isTokenUnlocked(item);
+      equipped = this.selectedToken === id;
+      imgSrc = item.img;
+      emoji = item.icon || '🌰';
+    } else {
+      item = WOOD_BADGES.find((x) => x.id === id);
+      if (!item) return;
+      unlocked = this.earnedBadges.has(id);
+      emoji = item.icon;
+    }
+
+    if (imgSrc) {
+      this.el.inspectHeroImg.src = imgSrc;
+      this.el.inspectHeroImg.style.display = 'block';
+      this.el.inspectHeroImg.style.filter = unlocked ? '' : 'grayscale(0.75) opacity(0.72)';
+      this.el.inspectHeroEmoji.style.display = 'none';
+    } else {
+      this.el.inspectHeroEmoji.textContent = emoji;
+      this.el.inspectHeroEmoji.style.display = 'block';
+      this.el.inspectHeroEmoji.style.filter = unlocked ? '' : 'grayscale(0.7) opacity(0.68)';
+      this.el.inspectHeroImg.style.display = 'none';
+    }
+
+    this.el.inspectTitle.textContent = item.name[this.lang];
+    this.el.inspectStatusPill.className = `inspect-status-pill ${unlocked ? 'owned' : ''}`;
+    this.el.inspectStatusPill.textContent = equipped
+      ? this.t('inspectEquipped')
+      : unlocked
+        ? this.t('inspectUnlocked')
+        : this.t('inspectLocked');
+    this.el.inspectCond.textContent = item.cond[this.lang];
+    this.el.inspectDesc.textContent = item.desc ? item.desc[this.lang] : '';
+
+    const canEquip = unlocked && (kind === 'tray' || kind === 'token') && !equipped;
+    this.el.btnInspectEquip.style.display = canEquip ? 'block' : 'none';
+    this.el.btnInspectEquip.textContent = this.t('inspectEquipNow');
+    this.el.btnInspectClose.textContent = this.t('close');
+    this.el.inspectModal.classList.add('open');
+  }
+
+  evaluateBadges() {
+    const pz = this.getCurrentPuzzle();
+    let unlockedTokensCnt = 0;
+    for (const tk of ATELIER_TOKENS) {
+      if (this.isTokenUnlocked(tk)) unlockedTokensCnt++;
+    }
+    let ch1Clear = true;
+    for (let id = 1; id <= 30; id++) {
+      if (!this.clearedIds.has(id)) { ch1Clear = false; break; }
+    }
+    let realDailyCnt = 0;
+    for (const dk of this.dailyCleared) {
+      if (!DEC_2026_GIFT_SET.has(dk)) realDailyCnt++;
+    }
+
+    const checks = {
+      first_clear: this.clearedIds.size >= 1,
+      flawless_5: this.flawlessTotal >= 5,
+      wave_10: this.goldenWaveTotal >= 10,
+      streak_5: this.lastStreakBonus || this.winStreak >= 5,
+      size_8: this.clearedIds.size >= 1 && (pz.size >= 8 || this.getHighestClearedStage() >= 101),
+      size_10: this.clearedIds.size >= 1 && (pz.size >= 10 || this.getHighestClearedStage() >= 151),
+      stars_50: this.weeklyStars >= 50,
+      ch1_done: ch1Clear,
+      daily_1: realDailyCnt >= 1,
+      dec_done: Array.from(this.completedMonths).some((ym) => ym.endsWith('-12')),
+      speed_3: this.speedRelayWinsTotal >= 3,
+      collector_6: unlockedTokensCnt >= 6,
+    };
+
+    for (const b of WOOD_BADGES) {
+      if (checks[b.id] && !this.earnedBadges.has(b.id)) {
+        this.earnedBadges.add(b.id);
+        if (b.rewardType === 'gold') this.goldAcorns += b.rewardAmt;
+        else this.hints += b.rewardAmt;
+        const rwTxt = b.rewardType === 'gold'
+          ? (this.lang === 'ko' ? `황금 도토리 +${b.rewardAmt}` : `+${b.rewardAmt} Golden Acorn`)
+          : (this.lang === 'ko' ? `힌트 +${b.rewardAmt}` : `+${b.rewardAmt} Hint`);
+        setTimeout(() => {
+          this.showToast(this.t('badgeEarnedToast').replace('{name}', b.name[this.lang]).replace('{reward}', rwTxt));
+        }, 700);
+      }
+    }
   }
 
   // 3) 나무 리그 & 실시간 클라우드 랭킹 (1·2·3등 입체 시상대 + 판별 최단시간 자유 탐색 + 기록 깨러 도전하기 + 하단 내 순위 고정 바)
@@ -2145,11 +2437,19 @@ class DokuApp {
         : !this.dailyModeKey && pz.diff === 'hard'
           ? '🔥 '
           : '';
-    this.el.btnLevelPicker.classList.toggle('pill-hard', !this.dailyModeKey && pz.diff === 'hard');
-    this.el.btnLevelPicker.classList.toggle('pill-boss', !this.dailyModeKey && pz.diff === 'boss');
-    this.el.btnLevelPicker.textContent = this.dailyModeKey
-      ? this.t('dailyTag').replace('{date}', this.dailyModeKey.slice(5))
-      : `${diffPrefix}${this.t('levelLabel').replace('{n}', pz.id)} ▾`;
+    this.el.btnLevelPicker.classList.toggle('pill-hard', !this.dailyModeKey && !this.speedMode && pz.diff === 'hard');
+    this.el.btnLevelPicker.classList.toggle('pill-boss', !this.dailyModeKey && !this.speedMode && pz.diff === 'boss');
+    this.el.btnLevelPicker.textContent = this.speedMode
+      ? this.t('speedTag').replace('{score}', String(this.speedScore))
+      : this.dailyModeKey
+        ? this.t('dailyTag').replace('{date}', this.dailyModeKey.slice(5))
+        : `${diffPrefix}${this.t('levelLabel').replace('{n}', pz.id)} ▾`;
+
+    if (this.el.btnSpeedRelay) {
+      this.el.btnSpeedRelay.classList.toggle('active-speed', this.speedMode);
+      this.el.btnSpeedRelay.textContent = this.speedMode ? (this.lang === 'ko' ? '✕종료' : '✕Exit') : this.t('speedBtnLabel');
+    }
+    this.renderAmbientParticles();
 
     if (this.el.targetGoalPill) {
       if (!this.dailyModeKey && this.challengeTargetMs) {
@@ -2436,6 +2736,10 @@ class DokuApp {
           } else if (state === 2) {
             const img = document.createElement('img');
             img.className = 'acorn-img';
+            if (this.justPlacedKey === `${r},${c}`) {
+              img.classList.add('just-placed');
+              tile.insertAdjacentHTML('beforeend', '<span class="tile-wood-ripple"></span>');
+            }
             img.src = activeTokenImg;
             img.alt = '나무 말';
             img.style.setProperty('--idle-delay', `${((r * 3 + c * 5) % 7) * 0.45}s`);
@@ -2535,11 +2839,14 @@ class DokuApp {
         }, 160);
       }
       if (res.waveCells && res.waveCells.length > 0 && !res.cleared) {
+        this.goldenWaveTotal += 1;
         setTimeout(() => {
           this.audio.playGoldenWaveChord();
           this.flashGoldenWave(res.waveCells, r, c);
         }, 90);
       }
+      this.justPlacedKey = `${r},${c}`;
+      setTimeout(() => { this.justPlacedKey = ''; }, 550);
       // 오늘의 미션 E: 3연속 콤보 달성 체크
       this.ensureDailyMissions();
       if (res.combo >= 3 && !this.dailyMissions.combo3) {
@@ -2571,7 +2878,16 @@ class DokuApp {
       this.flashConflicts(r, c);
       this.showToast(this.t(res.reason), true);
       if (res.gameOver) {
-        setTimeout(() => this.renderModals(), 420);
+        if (this.speedMode) {
+          setTimeout(() => {
+            if (this.speedMode) {
+              this.engine.load(this.getSpeedRelayPuzzle());
+              this.renderAll();
+            }
+          }, 420);
+        } else {
+          setTimeout(() => this.renderModals(), 420);
+        }
       }
     }
   }
@@ -2713,8 +3029,59 @@ class DokuApp {
     this.el.rewardModal.classList.add('open');
   }
 
+  renderAmbientParticles() {
+    if (!this.el.ambientLayer) return;
+    const month = new Date().getMonth();
+    const sig = `${this.selectedTray}:${month}`;
+    if (this.ambientSig === sig) return;
+    this.ambientSig = sig;
+    let html = '';
+    const count = 12;
+    for (let i = 0; i < count; i++) {
+      const sx = Math.round(6 + ((i * 37) % 88));
+      const dx = ((i % 2 === 0 ? 1 : -1) * (16 + ((i * 11) % 34)));
+      const dur = (9 + (i % 5) * 2.2).toFixed(1);
+      const del = (-(i * 1.4)).toFixed(1);
+      if (this.selectedTray === 'cherry') {
+        const sz = 11 + (i % 4) * 2;
+        html += `<span class="ambient-mote" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px">🌸</span>`;
+      } else if (this.selectedTray === 'bamboo') {
+        const sz = 7 + (i % 3) * 2;
+        html += `<span class="ambient-mote dot-mote firefly" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px"></span>`;
+      } else if (month === 11 && i % 2 === 0) {
+        const sz = 10 + (i % 3) * 2;
+        html += `<span class="ambient-mote" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px">❄️</span>`;
+      } else {
+        const sz = 6 + (i % 4) * 2;
+        html += `<span class="ambient-mote dot-mote" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px"></span>`;
+      }
+    }
+    this.el.ambientLayer.innerHTML = html;
+  }
+
   handleStageClear() {
+    if (this.speedMode) {
+      this.speedScore += 1;
+      this.speedRelayWinsTotal += 1;
+      this.speedRelayBest = Math.max(this.speedRelayBest, this.speedScore);
+      this.speedEndMs += 3000;
+      this.weeklyStars += 1;
+      this.evaluateBadges();
+      this.saveProgress();
+      this.renderItemBadges();
+      this.audio.playClear();
+      this.showToast(this.t('speedPlusSec'));
+      setTimeout(() => {
+        if (!this.speedMode) return;
+        this.justLoaded = true;
+        this.engine.load(this.getSpeedRelayPuzzle());
+        this.renderAll();
+      }, 380);
+      return;
+    }
+
     const earnedStars = this.engine.mistakes === 0 ? 3 : 1;
+    if (this.engine.mistakes === 0) this.flawlessTotal += 1;
     this.weeklyStars += earnedStars;
     this.lastStreakBonus = false;
 
@@ -2845,6 +3212,7 @@ class DokuApp {
         }
       });
 
+    this.evaluateBadges();
     this.saveProgress();
     this.renderItemBadges();
     this.playClearCelebration();
@@ -2899,6 +3267,7 @@ class DokuApp {
   }
 
   renderModals() {
+    if (this.speedMode) return;
     this.el.clearModal.classList.toggle('open', this.engine.cleared);
     if (this.engine.cleared) {
       if (this.el.clearMascot) {

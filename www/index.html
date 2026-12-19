@@ -4,10 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>도쿠도쿠 (DokuDoku) — 북유럽 논리 퍼즐</title>
-  <link rel="stylesheet" href="css/styles.css?v=070" />
+  <link rel="stylesheet" href="css/styles.css?v=071" />
 </head>
 <body>
   <div class="viewport" id="viewport">
+    <div class="ambient-layer" id="ambientLayer" aria-hidden="true"></div>
     <main class="game-stage" id="gameStage">
       <!-- 원목 트레이 전체 확대 레이어 (화면 폭에 맞게 정밀 유지) -->
       <div class="tray-zoom">
@@ -52,6 +53,7 @@
         <div class="top-left-group">
           <button type="button" class="level-picker-btn" id="btnLevelPicker">Lv.1 ▾</button>
           <span class="stage-timer-pill" id="stageTimer">0:00</span>
+          <button type="button" class="speed-pill-btn" id="btnSpeedRelay">⚡60초</button>
           <span class="target-goal-pill" id="targetGoalPill" style="display:none"></span>
         </div>
         <div class="top-icon-group">
@@ -206,6 +208,39 @@
         </div>
       </div>
 
+      <!-- 공방 수집품 크게 확대 구경하기 모달 (트레이·목각 말·훈장 상세 뷰) -->
+      <div class="modal" id="inspectModal" style="z-index:97">
+        <div class="modal-card inspect-modal-card">
+          <div class="inspect-stage">
+            <div class="inspect-aura"></div>
+            <img class="inspect-hero-img" id="inspectHeroImg" alt="" style="display:none" />
+            <div class="inspect-hero-emoji" id="inspectHeroEmoji" style="display:none"></div>
+          </div>
+          <span class="inspect-status-pill" id="inspectStatusPill"></span>
+          <h2 id="inspectTitle">수집품 상세</h2>
+          <p class="inspect-cond-line" id="inspectCond"></p>
+          <p class="inspect-desc-line" id="inspectDesc"></p>
+          <div class="modal-actions">
+            <button type="button" class="btn-wood-primary" id="btnInspectEquip" style="display:none">지금 보드에 장착하기</button>
+            <button type="button" class="btn-wood-secondary" id="btnInspectClose">닫기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 60초 스피드 도토리 릴레이 결과 모달 -->
+      <div class="modal" id="speedModal" style="z-index:95">
+        <div class="modal-card">
+          <img class="modal-acorn" src="assets/token_hedgehog.png" alt="" />
+          <h2 id="speedModalTitle">⚡ 60초 스피드 종료!</h2>
+          <p id="speedModalSub"></p>
+          <div class="gift-badge" id="speedRewardBadge" style="display:none"></div>
+          <div class="modal-actions">
+            <button type="button" class="btn-wood-primary" id="btnSpeedRetry">⚡ 다시 60초 도전</button>
+            <button type="button" class="btn-wood-secondary" id="btnSpeedBack">일반 단계로 돌아가기</button>
+          </div>
+        </div>
+      </div>
+
       <!-- 그날 첫 실행 시 화려한 '오늘의 데일리 풀이' 초대 모달 -->
       <div class="modal" id="dailyInviteModal">
         <div class="modal-card daily-invite-card">
@@ -258,12 +293,12 @@
             <button type="button" class="btn-wood-secondary" id="btnGuideAgain"></button>
             <button type="button" class="btn-wood-primary" id="btnCloseSettings">닫기</button>
           </div>
-          <div class="app-version-tag" id="appVersionTag">v0.6.10-beta</div>
+          <div class="app-version-tag" id="appVersionTag">v0.6.11-beta</div>
         </div>
       </div>
     </main>
   </div>
 
-  <script type="module" src="js/app.js?v=070"></script>
+  <script type="module" src="js/app.js?v=071"></script>
 </body>
 </html>
