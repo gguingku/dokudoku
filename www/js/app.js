@@ -16,7 +16,7 @@ import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.11-beta';
+const APP_VERSION = 'v0.6.12-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -2419,6 +2419,17 @@ class DokuApp {
     if (this.el.trayImg) {
       const traySrc = this.getActiveTrayImg();
       this.el.trayImg.src = traySrc;
+      const EDGE_PAIRS = {
+        birch: ['#e3d1b9', '#c1b8a9'],
+        walnut: ['#835a3a', '#654931'],
+        cherry: ['#dc8542', '#b47444'],
+        hinoki: ['#f1dbb6', '#cfc1a7'],
+        bamboo: ['#d7cd85', '#b6b37e'],
+        mahogany: ['#8c4028', '#6d3423'],
+      };
+      const [edgeL, edgeR] = EDGE_PAIRS[this.selectedTray] || EDGE_PAIRS.birch;
+      document.documentElement.style.setProperty('--tray-edge-l', edgeL);
+      document.documentElement.style.setProperty('--tray-edge-r', edgeR);
       if (this.el.viewport) {
         this.el.viewport.style.setProperty('--tray-bg-url', `url('../${traySrc}')`);
       }
@@ -2549,6 +2560,7 @@ class DokuApp {
         tile.classList.remove('tile-gold-wave');
         void tile.offsetWidth;
         tile.classList.add('tile-gold-wave');
+        setTimeout(() => tile.classList.remove('tile-gold-wave'), 760);
       }
     });
   }
@@ -2626,8 +2638,8 @@ class DokuApp {
     const isNine = n >= 9;
 
     this.el.boardGrid.classList.toggle('dense-grid', isDense);
-    this.el.boardGrid.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
-    this.el.boardGrid.style.gridTemplateRows = `repeat(${n}, 1fr)`;
+    this.el.boardGrid.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+    this.el.boardGrid.style.gridTemplateRows = `repeat(${n}, minmax(0, 1fr))`;
     this.el.boardGrid.innerHTML = '';
 
     const outerPad = isNine ? '1.15px' : isDense ? '1.8px' : '2.6px';
@@ -2846,7 +2858,7 @@ class DokuApp {
         }, 90);
       }
       this.justPlacedKey = `${r},${c}`;
-      setTimeout(() => { this.justPlacedKey = ''; }, 550);
+      setTimeout(() => { this.justPlacedKey = ''; }, 380);
       // 오늘의 미션 E: 3연속 콤보 달성 체크
       this.ensureDailyMissions();
       if (res.combo >= 3 && !this.dailyMissions.combo3) {
@@ -3035,28 +3047,37 @@ class DokuApp {
     const sig = `${this.selectedTray}:${month}`;
     if (this.ambientSig === sig) return;
     this.ambientSig = sig;
-    let html = '';
-    const count = 12;
-    for (let i = 0; i < count; i++) {
-      const sx = Math.round(6 + ((i * 37) % 88));
-      const dx = ((i % 2 === 0 ? 1 : -1) * (16 + ((i * 11) % 34)));
-      const dur = (9 + (i % 5) * 2.2).toFixed(1);
-      const del = (-(i * 1.4)).toFixed(1);
-      if (this.selectedTray === 'cherry') {
-        const sz = 11 + (i % 4) * 2;
-        html += `<span class="ambient-mote" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px">🌸</span>`;
-      } else if (this.selectedTray === 'bamboo') {
-        const sz = 7 + (i % 3) * 2;
-        html += `<span class="ambient-mote dot-mote firefly" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px"></span>`;
-      } else if (month === 11 && i % 2 === 0) {
-        const sz = 10 + (i % 3) * 2;
-        html += `<span class="ambient-mote" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px">❄️</span>`;
-      } else {
-        const sz = 6 + (i % 4) * 2;
-        html += `<span class="ambient-mote dot-mote" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px"></span>`;
+
+    const makeMotes = (offsetIdx) => {
+      let buf = '';
+      for (let i = 0; i < 9; i++) {
+        const idx = i + offsetIdx;
+        const sx = Math.round(5 + ((idx * 37) % 90));
+        const dx = ((idx % 2 === 0 ? 1 : -1) * (12 + ((idx * 9) % 24)));
+        const dur = (6.2 + (idx % 4) * 1.4).toFixed(1);
+        const del = (-(idx * 0.9)).toFixed(1);
+        if (this.selectedTray === 'cherry') {
+          const sz = 12 + (idx % 3) * 2;
+          buf += `<span class="ambient-mote" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px">🌸</span>`;
+        } else if (this.selectedTray === 'bamboo') {
+          const sz = 7 + (idx % 3) * 2;
+          buf += `<span class="ambient-mote dot-mote firefly" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px"></span>`;
+        } else if (month === 11) {
+          const sz = 12 + (idx % 3) * 2;
+          const glyph = idx % 3 === 0 ? '❅' : '❄️';
+          buf += `<span class="ambient-mote snow-mote" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px">${glyph}</span>`;
+        } else {
+          const sz = 7 + (idx % 4) * 2;
+          buf += `<span class="ambient-mote dot-mote" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px"></span>`;
+        }
       }
-    }
-    this.el.ambientLayer.innerHTML = html;
+      return buf;
+    };
+
+    this.el.ambientLayer.innerHTML = `
+      <div class="ambient-zone ambient-zone-top">${makeMotes(0)}</div>
+      <div class="ambient-zone ambient-zone-bottom">${makeMotes(10)}</div>
+    `;
   }
 
   handleStageClear() {

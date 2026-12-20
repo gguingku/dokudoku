@@ -868,6 +868,13 @@ html, body {
   height: 78%;
 }
 
+.board-bed.dense-grid .twin-tag {
+  font-size: 7.5px;
+  top: 1px;
+  left: 2px;
+  padding: 1px 2.5px;
+}
+
 .level-picker-btn {
   border: 1px solid rgba(92, 68, 44, 0.25);
   background: #4A3928;
@@ -1174,6 +1181,8 @@ html, body {
 .tile-slot {
   width: 100%;
   height: 100%;
+  min-width: 0;
+  min-height: 0;
   display: flex;
 }
 
@@ -1181,6 +1190,8 @@ html, body {
   position: relative;
   width: 100%;
   height: 100%;
+  min-width: 0;
+  min-height: 0;
   border: none;
   border-bottom: 4px solid var(--tile-deep);
   border-right: 2px solid var(--tile-edge);
@@ -1929,11 +1940,11 @@ html, body {
 /* 실제 스마트폰 화면(19.5:9 / 20:9 등 긴 비율)에서도 트레이와 버튼·보드가 1px도 어긋나지 않도록 9:16 정밀 유지 */
 @media (max-width: 520px) {
   html, body {
-    background: #3B2D21;
+    background: var(--tray-edge-l, #e3d1b9);
   }
   .viewport {
     padding: 0;
-    background: transparent;
+    background: linear-gradient(90deg, var(--tray-edge-l, #e3d1b9) 0%, var(--tray-edge-l, #e3d1b9) 49.4%, var(--tray-edge-r, #c1b8a9) 50.6%, var(--tray-edge-r, #c1b8a9) 100%);
   }
   .game-stage {
     width: min(100vw, calc(100dvh * 756 / 1344));
@@ -1942,6 +1953,11 @@ html, body {
     max-height: 100dvh;
     border-radius: 0;
     box-shadow: none;
+    background: transparent;
+  }
+  .tray-zoom {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.9) 5%, #000 11%, #000 89%, rgba(0, 0, 0, 0.9) 95%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.9) 5%, #000 11%, #000 89%, rgba(0, 0, 0, 0.9) 95%, transparent 100%);
   }
   .top-table-bar {
     top: max(1.6%, env(safe-area-inset-top, 6px));
@@ -1952,27 +1968,40 @@ html, body {
    v0.6.0 전면 UI/UX 폴리싱 (14-1 ~ 14-7 피드백 전량 반영)
    ========================================================================= */
 
-/* 14-4: 보드 테마별 위·아래 자연스러운 풀스크린 배경 확장 (이질감 띠 제거) */
+/* 14-4: 위·아래 여백 색깔 이질감·단차 0% (상단 4% / 하단 96% 실제 원목·린넨 텍스처를 1.23배 폭 맞춰 위아래 끝까지 자연 연장) */
 .viewport {
   position: relative;
   overflow: hidden;
-  background-color: #3A2C20;
+  background: linear-gradient(90deg, var(--tray-edge-l, #e3d1b9) 0%, var(--tray-edge-l, #e3d1b9) 49.4%, var(--tray-edge-r, #c1b8a9) 50.6%, var(--tray-edge-r, #c1b8a9) 100%);
 }
-.viewport::before {
+.viewport::before,
+.viewport::after {
   content: '';
   position: fixed;
-  inset: -24px;
+  left: 0;
+  right: 0;
+  height: 22vh;
   z-index: 0;
   background-image: var(--tray-bg-url, url('../assets/tray_birch.jpg'));
-  background-size: cover;
-  background-position: center;
-  filter: blur(12px) saturate(0.95) brightness(0.94);
-  transform: scale(1.06);
+  background-size: calc(min(100vw, 100dvh * 756 / 1344) * 1.23) auto;
+  background-repeat: no-repeat;
   pointer-events: none;
+}
+.viewport::before {
+  top: 0;
+  background-position: 50% 4%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 65%, transparent 100%);
+}
+.viewport::after {
+  bottom: 0;
+  background-position: 50% 96%;
+  -webkit-mask-image: linear-gradient(to top, #000 65%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 65%, transparent 100%);
 }
 .game-stage {
   position: relative;
-  z-index: 1;
+  z-index: auto;
 }
 
 /* 상단 메뉴 편의성 개선: 아이콘 아래 명확한 미니 라벨 */
@@ -2290,18 +2319,13 @@ html, body {
 }
 .wood-tile.tile-reg-focus {
   animation: regFocusPulse 0.55s ease-in-out 2;
-  z-index: 6;
 }
 @keyframes regFocusPulse {
   0%, 100% {
     filter: brightness(1);
-    box-shadow: inset 0 0 0 0 rgba(255, 248, 224, 0);
   }
   50% {
-    filter: brightness(1.24) saturate(1.18);
-    box-shadow:
-      inset 0 0 0 2.5px rgba(255, 250, 232, 0.92),
-      0 0 12px rgba(255, 236, 178, 0.78);
+    filter: brightness(1.22) saturate(1.16);
   }
 }
 
@@ -2529,19 +2553,17 @@ html, body {
   100% { transform: translateY(-6px) scale(1.06); }
 }
 
-/* ===== v0.6.10-beta: 황금 물결 · 첫 시연 미니 보드 · 별3개 도장 · 출석 불꽃 · 오늘의 미션 ===== */
+/* ===== v0.6.10-beta: 황금 물결 (외곽 그림자·층짐 없이 내부 빛만 은은하게) ===== */
 .wood-tile.tile-gold-wave {
-  animation: goldWavePulse 0.52s cubic-bezier(0.22, 1.25, 0.36, 1) var(--gwave-delay, 0ms) both;
-  z-index: 6;
+  animation: goldWavePulse 0.54s ease-out var(--gwave-delay, 0ms) both;
 }
 @keyframes goldWavePulse {
-  0% { filter: brightness(1); transform: scale(1); }
-  45% {
-    filter: brightness(1.3) saturate(1.22);
-    transform: scale(1.05);
-    box-shadow: inset 0 0 0 2.5px rgba(255, 240, 178, 0.96), 0 0 12px rgba(240, 186, 76, 0.78);
+  0%, 100% {
+    filter: brightness(1);
   }
-  100% { filter: brightness(1); transform: scale(1); }
+  45% {
+    filter: brightness(1.28) saturate(1.2);
+  }
 }
 
 .reg-badge.tip-pulse {
@@ -2702,50 +2724,69 @@ html, body {
   font-weight: 800;
 }
 
-/* ===== v0.6.11 테이블 배경 떠다니는 자연/테마 입자 (보드 바깥, 트레이 뒤쪽 z-index 0) ===== */
+/* ===== v0.6.12 위·아래 여백까지 선명하게 날리는 자연·테마 입자 (HUD 아래 · 배경 위 z-index 2) ===== */
 .ambient-layer {
-  position: absolute;
+  position: fixed;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  z-index: 0;
+  z-index: 2;
+}
+.ambient-zone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ambient-zone-top {
+  top: 0;
+  height: 17.5%;
+}
+.ambient-zone-bottom {
+  bottom: 48px;
+  height: 15.5%;
 }
 .ambient-mote {
   position: absolute;
-  top: -8%;
+  top: -18%;
   left: var(--sx, 50%);
   opacity: 0;
-  font-size: var(--sz, 13px);
-  color: rgba(255, 245, 225, 0.85);
-  filter: drop-shadow(0 1px 2px rgba(74, 52, 32, 0.18));
-  animation: moteDrift var(--dur, 11s) linear var(--del, 0s) infinite;
+  font-size: var(--sz, 15px);
+  color: rgba(255, 250, 240, 0.95);
+  filter: drop-shadow(0 1px 3px rgba(68, 46, 26, 0.28));
+  animation: moteBandDrift var(--dur, 7.5s) linear var(--del, 0s) infinite;
+}
+.ambient-mote.snow-mote {
+  color: #FFFFFF;
+  text-shadow: 0 1px 4px rgba(108, 136, 168, 0.42), 0 0 6px rgba(255, 255, 255, 0.85);
 }
 .ambient-mote.dot-mote {
-  width: var(--sz, 8px);
-  height: var(--sz, 8px);
+  width: var(--sz, 9px);
+  height: var(--sz, 9px);
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, rgba(255, 246, 210, 0.82), rgba(235, 200, 120, 0.18));
+  background: radial-gradient(circle at 35% 35%, rgba(255, 248, 214, 0.92), rgba(235, 198, 118, 0.25));
 }
 .ambient-mote.firefly {
-  background: radial-gradient(circle, rgba(215, 255, 165, 0.95) 0%, rgba(155, 225, 110, 0.15) 75%);
-  box-shadow: 0 0 8px rgba(190, 245, 130, 0.75);
+  background: radial-gradient(circle, rgba(215, 255, 165, 0.98) 0%, rgba(155, 225, 110, 0.22) 75%);
+  box-shadow: 0 0 9px rgba(190, 245, 130, 0.85);
 }
-@keyframes moteDrift {
+@keyframes moteBandDrift {
   0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
-  12% { opacity: 0.72; }
-  85% { opacity: 0.65; }
-  100% { transform: translate3d(var(--dx, 24px), 106vh, 0) rotate(220deg); opacity: 0; }
+  18% { opacity: 0.92; }
+  82% { opacity: 0.86; }
+  100% { transform: translate3d(var(--dx, 24px), 155px, 0) rotate(220deg); opacity: 0; }
 }
 
-/* ===== 도토리·소품 말 배치 시 원목 도장 바운스 & 퍼지는 나무결 물결 ===== */
+/* ===== 도토리·벚꽃·소품 말 배치 시 제자리 탄성 도장 애니메이션 (좌표 이탈 0%) ===== */
 .acorn-img.just-placed {
   animation: woodStampIn 0.34s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
 }
 @keyframes woodStampIn {
-  0% { transform: translate(-50%, -62%) scale(1.28, 0.78); }
-  45% { transform: translate(-50%, -48%) scale(0.92, 1.09); }
-  75% { transform: translate(-50%, -51%) scale(1.04, 0.97); }
-  100% { transform: translate(-50%, -50%) scale(1, 1); }
+  0% { transform: translateY(-6px) scale(1.24, 0.78); }
+  45% { transform: translateY(1px) scale(0.92, 1.08); }
+  75% { transform: translateY(-1px) scale(1.04, 0.97); }
+  100% { transform: translateY(0) scale(1, 1); }
 }
 .tile-wood-ripple {
   position: absolute;
