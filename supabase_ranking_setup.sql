@@ -6,30 +6,78 @@
 -- 사용법: Supabase SQL Editor > 전체 복사 붙여넣기 > [Run] 클릭
 -- =========================================================================
 
--- 1. 전체 점수 랭킹 테이블
+-- 1. 전체 점수 랭킹 & 스테이지 기록 테이블 준비
 create table if not exists public.player_scores (
   player_id text primary key,
-  nickname text not null check (char_length(trim(nickname)) between 1 and 20),
+  nickname text,
   total_score bigint not null default 0 check (total_score >= 0 and total_score <= 50000000),
   weekly_stars integer not null default 0 check (weekly_stars >= 0),
   max_stage integer not null default 0 check (max_stage between 0 and 200),
   updated_at timestamptz not null default now()
 );
 
-create index if not exists idx_player_scores_rank
-  on public.player_scores (total_score desc, updated_at asc);
-
--- 2. 매판(1~200단계) 최단 클리어 시간 & 단계별 최고 점수 테이블
 create table if not exists public.stage_records (
   stage_id integer not null check (stage_id between 1 and 200),
   player_id text not null,
-  nickname text not null check (char_length(trim(nickname)) between 1 and 20),
+  nickname text,
   best_time_ms integer not null check (best_time_ms >= 500 and best_time_ms <= 3600000),
   best_score integer not null default 0 check (best_score >= 0 and best_score <= 25000),
   mistakes integer not null default 0 check (mistakes between 0 and 3),
   updated_at timestamptz not null default now(),
   primary key (stage_id, player_id)
 );
+
+-- 기존 nickname NOT NULL / CHECK 제약을 안전하게 교체 (null 허용)
+do $$
+declare
+  r record;
+begin
+  alter table public.player_scores alter column nickname drop not null;
+  alter table public.stage_records alter column nickname drop not null;
+  for r in
+    select conname, conrelid::regclass as tbl
+    from pg_constraint
+    where contype = 'c'
+      and conrelid in ('public.player_scores'::regclass, 'public.stage_records'::regclass)
+      and pg_get_constraintdef(oid) ilike '%nickname%'
+  loop
+    execute format('alter table %s drop constraint if exists %I', r.tbl, r.conname);
+  end loop;
+end $$;
+
+alter table public.player_scores add constraint player_scores_nickname_check
+  check (nickname is null or char_length(trim(nickname)) between 1 and 20);
+alter table public.stage_records add constraint stage_records_nickname_check
+  check (nickname is null or char_length(trim(nickname)) between 1 and 20);
+
+-- 기존 중복 닉네임 중 최고 점수 소유자 1명만 남기고 낮은 점수 소유 닉네임은 비움(재접속 시 재입력)
+with ranked_dups as (
+  select
+    player_id,
+    row_number() over (
+      partition by lower(trim(nickname))
+      order by total_score desc, updated_at asc
+    ) as rn
+  from public.player_scores
+  where nickname is not null
+)
+update public.player_scores ps
+set nickname = null, updated_at = now()
+from ranked_dups rd
+where ps.player_id = rd.player_id and rd.rn > 1;
+
+update public.stage_records sr
+set nickname = null, updated_at = now()
+where sr.player_id in (
+  select player_id from public.player_scores where nickname is null
+);
+
+create unique index if not exists idx_player_scores_unique_nick
+  on public.player_scores (lower(trim(nickname)))
+  where nickname is not null;
+
+create index if not exists idx_player_scores_rank
+  on public.player_scores (total_score desc, updated_at asc);
 
 -- 기존 테이블에 best_score 컬럼이 없다면 안전하게 추가
 alter table public.stage_records add column if not exists best_score integer not null default 0;
@@ -67,7 +115,7 @@ security definer
 set search_path = public
 as $$
 declare
-  v_nick text := left(coalesce(nullif(trim(p_nickname), ''), 'WoodPlayer'), 20);
+  v_nick text := left(nullif(trim(p_nickname), ''), 20);
   v_score integer := greatest(0, least(coalesce(p_score_add, 0), 20000));
   v_stars integer := greatest(0, least(coalesce(p_stars_add, 0), 10));
   v_time integer := greatest(500, least(coalesce(p_time_ms, 60000), 3600000));
@@ -76,8 +124,16 @@ declare
   v_delta_score integer := 0;
   v_delta_stars integer := 0;
 begin
-  if p_player_id is null or char_length(trim(p_player_id)) < 4 then
+  if p_player_id is null or char_length(trim(p_player_id)) < 4 or v_nick is null then
     return;
+  end if;
+  if exists (
+    select 1 from public.player_scores
+    where nickname is not null
+      and lower(trim(nickname)) = lower(trim(v_nick))
+      and player_id <> p_player_id
+  ) then
+    raise exception 'nickname_taken';
   end if;
 
   if p_stage_id between 1 and 200 then
@@ -152,6 +208,7 @@ as $$
     coalesce(cc.cnt, 0) as crowns
   from public.player_scores ps
   left join crown_counts cc on cc.player_id = ps.player_id
+  where ps.nickname is not null
   order by ps.total_score desc, ps.updated_at asc
   limit greatest(1, least(coalesce(p_limit, 30), 100));
 $$;
@@ -167,10 +224,18 @@ security definer
 set search_path = public
 as $$
 declare
-  v_nick text := left(coalesce(nullif(trim(p_nickname), ''), 'WoodPlayer'), 20);
+  v_nick text := left(nullif(trim(p_nickname), ''), 20);
 begin
-  if p_player_id is null or char_length(trim(p_player_id)) < 4 then
+  if p_player_id is null or char_length(trim(p_player_id)) < 4 or v_nick is null then
     return;
+  end if;
+  if exists (
+    select 1 from public.player_scores
+    where nickname is not null
+      and lower(trim(nickname)) = lower(trim(v_nick))
+      and player_id <> p_player_id
+  ) then
+    raise exception 'nickname_taken';
   end if;
   update public.player_scores set nickname = v_nick, updated_at = now() where player_id = p_player_id;
   update public.stage_records set nickname = v_nick, updated_at = now() where player_id = p_player_id;

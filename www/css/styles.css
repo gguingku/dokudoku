@@ -1553,6 +1553,15 @@ html, body {
   pointer-events: none;
 }
 
+.wood-tile.moss-tile.has-moss-x .moss-tuft {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  font-size: 9px;
+  opacity: 0.85;
+  z-index: 1;
+}
+
 .carved-x.is-error {
   animation: errShake 0.3s ease;
 }

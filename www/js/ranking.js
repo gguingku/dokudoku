@@ -31,34 +31,91 @@ export class CloudRanking {
   }
 
   loadOrCreateNickname() {
-    let nick = localStorage.getItem('dokudoku_nickname');
-    if (!nick) {
-      const num = Math.floor(100 + Math.random() * 900);
-      const isKo = (navigator.language || 'ko').toLowerCase().startsWith('ko');
-      nick = isKo ? `도쿠장인${num}` : `DokuMaster${num}`;
-      localStorage.setItem('dokudoku_nickname', nick);
+    // 자동 생성(도쿠**) 없이 비워두고, 사용자가 직접 중복 없는 닉네임을 입력하도록 유지
+    return (localStorage.getItem('dokudoku_nickname') || '').trim();
+  }
+
+  async isNicknameTaken(rawNick) {
+    const clean = (rawNick || '').trim().slice(0, 16);
+    if (!clean) return false;
+    try {
+      const url = `${SUPABASE_URL}/rest/v1/player_scores?select=player_id,nickname&nickname=ilike.${encodeURIComponent(clean)}&limit=10`;
+      const res = await fetch(url, { headers: HEADERS });
+      if (!res.ok) return false;
+      const rows = await res.json();
+      const target = clean.toLowerCase();
+      return rows.some(
+        (r) =>
+          r.player_id !== this.playerId &&
+          (r.nickname || '').trim().toLowerCase() === target
+      );
+    } catch {
+      return false;
     }
-    return nick;
+  }
+
+  async shouldRepromptNickname(hasClearedBefore = false) {
+    if (!this.nickname) return true;
+    try {
+      const url = `${SUPABASE_URL}/rest/v1/player_scores?select=player_id,nickname,total_score&player_id=eq.${encodeURIComponent(this.playerId)}&limit=1`;
+      const res = await fetch(url, { headers: HEADERS });
+      if (!res.ok) return false;
+      const rows = await res.json();
+      const serverMissingNick =
+        (rows.length === 0 && hasClearedBefore) ||
+        (rows.length > 0 && !(rows[0].nickname || '').trim());
+      if (serverMissingNick) {
+        this.nickname = '';
+        localStorage.removeItem('dokudoku_nickname');
+        return true;
+      }
+      // 만약 같은 닉네임을 더 높은 점수로 가진 다른 플레이어가 존재하면 낮은 점수 측 재입력 유도
+      const dupUrl = `${SUPABASE_URL}/rest/v1/player_scores?select=player_id,nickname,total_score&nickname=ilike.${encodeURIComponent(this.nickname)}&order=total_score.desc&limit=5`;
+      const dupRes = await fetch(dupUrl, { headers: HEADERS });
+      if (dupRes.ok) {
+        const dows = await dupRes.json();
+        const target = this.nickname.toLowerCase();
+        const matching = dows.filter((r) => (r.nickname || '').trim().toLowerCase() === target);
+        if (matching.length > 1 && matching[0].player_id !== this.playerId) {
+          this.nickname = '';
+          localStorage.removeItem('dokudoku_nickname');
+          return true;
+        }
+      }
+    } catch {
+      // 오프라인 무시
+    }
+    return false;
   }
 
   async setNickname(newNick) {
     const clean = (newNick || '').trim().slice(0, 16);
-    if (!clean) return false;
-    this.nickname = clean;
-    localStorage.setItem('dokudoku_nickname', clean);
+    if (!clean) return { ok: false, reason: 'empty' };
+    if (await this.isNicknameTaken(clean)) {
+      return { ok: false, reason: 'duplicate' };
+    }
     try {
-      await fetch(`${SUPABASE_URL}/rest/v1/rpc/update_player_nickname`, {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/update_player_nickname`, {
         method: 'POST',
         headers: HEADERS,
         body: JSON.stringify({ p_player_id: this.playerId, p_nickname: clean }),
       });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        if (errText.includes('nickname_taken') || res.status === 409) {
+          return { ok: false, reason: 'duplicate' };
+        }
+      }
     } catch {
-      // 오프라인 무시
+      // 오프라인 시 로컬 저장 허용
     }
-    return true;
+    this.nickname = clean;
+    localStorage.setItem('dokudoku_nickname', clean);
+    return { ok: true };
   }
 
   async submitStageClear({ stageId, timeMs, scoreAdd, starsAdd, mistakes }) {
+    if (!this.nickname) return false;
     try {
       const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_stage_clear`, {
         method: 'POST',
@@ -102,7 +159,7 @@ export class CloudRanking {
 
   async fetchStageTimeTop(stageId, limit = 20) {
     try {
-      const url = `${SUPABASE_URL}/rest/v1/stage_records?select=player_id,nickname,best_time_ms,mistakes&stage_id=eq.${stageId}&order=best_time_ms.asc,updated_at.asc&limit=${limit}`;
+      const url = `${SUPABASE_URL}/rest/v1/stage_records?select=player_id,nickname,best_time_ms,mistakes&stage_id=eq.${stageId}&nickname=not.is.null&order=best_time_ms.asc,updated_at.asc&limit=${limit}`;
       const res = await fetch(url, { headers: HEADERS });
       if (!res.ok) return null;
       return await res.json();

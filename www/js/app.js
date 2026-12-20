@@ -16,7 +16,7 @@ import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.12-beta';
+const APP_VERSION = 'v0.6.13-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -217,16 +217,25 @@ class DokuApp {
     this.resetIdleNudge();
     this.renderAll();
 
-    if (!this.hasSetNickname) {
-      this.openWelcomeNickname();
-    } else if (this.stageIdx === 0 && this.clearedIds.size === 0 && !this.seenBalloons) {
-      this.startInteractiveTutorial();
+    if (!this.hasSetNickname || !this.ranking.nickname) {
+      this.openWelcomeNickname(false);
     } else {
       if (this.stageIdx === 0 && this.clearedIds.size === 0) {
         this.startInteractiveTutorial();
       }
       // 오늘의 퍼즐을 아직 완료하지 않았다면 앱 실행 시 항상 오늘의 데일리 초대 팝업 표시!
       this.maybeShowDailyInvite();
+      // 재접속 시 서버에서 중복 닉네임으로 삭제/초기화되었는지 확인 후 다시 입력 안내
+      this.checkCloudNicknameOnLaunch();
+    }
+  }
+
+  async checkCloudNicknameOnLaunch() {
+    const needReprompt = await this.ranking.shouldRepromptNickname(this.clearedIds.size > 0);
+    if (needReprompt) {
+      this.hasSetNickname = false;
+      this.saveProgress();
+      this.openWelcomeNickname(true);
     }
   }
 
@@ -1052,8 +1061,23 @@ class DokuApp {
     });
     this.el.btnWelcomeStart.addEventListener('click', async () => {
       const val = (this.el.welcomeNickInput.value || '').trim();
-      if (val) {
-        await this.ranking.setNickname(val);
+      if (!val) {
+        this.audio.playWoodError();
+        this.vibrate('error');
+        this.showToast(this.t('nickRequired'), true);
+        this.el.welcomeNickInput.focus();
+        return;
+      }
+      this.el.btnWelcomeStart.disabled = true;
+      const res = await this.ranking.setNickname(val);
+      this.el.btnWelcomeStart.disabled = false;
+      if (!res || !res.ok) {
+        this.audio.playWoodError();
+        this.vibrate('error');
+        const msgKey = res?.reason === 'empty' ? 'nickRequired' : 'nickDuplicate';
+        this.showToast(this.t(msgKey), true);
+        this.el.welcomeNickInput.focus();
+        return;
       }
       this.hasSetNickname = true;
       this.saveProgress();
@@ -1402,10 +1426,11 @@ class DokuApp {
     }
   }
 
-  openWelcomeNickname() {
+  openWelcomeNickname(isReprompt = false) {
+    this.el.dailyInviteModal?.classList.remove('open');
     this.el.welcomeTitle.textContent = this.t('welcomeTitle');
-    this.el.welcomeSub.textContent = this.t('welcomeSub');
-    this.el.welcomeNickInput.value = this.ranking.nickname;
+    this.el.welcomeSub.textContent = this.t(isReprompt ? 'nickRepromptSub' : 'welcomeSub');
+    this.el.welcomeNickInput.value = '';
     this.el.btnWelcomeStart.textContent = this.t('welcomeBtn');
     this.el.welcomeModal.classList.add('open');
   }
@@ -1742,8 +1767,8 @@ class DokuApp {
         colors: ['dc-sage', 'dc-peach', 'dc-peach', 'dc-sage', 'dc-peach', 'dc-sky', 'dc-butter', 'dc-sky', 'dc-sky'],
         steps: [
           { x: [], a: [], moss: [4], glow: [] },
-          { x: [4], a: [], moss: [], glow: [4] },
-          { x: [4], a: [1], moss: [], glow: [] },
+          { x: [4], a: [], moss: [4], glow: [] },
+          { x: [4], a: [1], moss: [], glow: [4] },
         ],
       },
       compass: {
@@ -2264,11 +2289,27 @@ class DokuApp {
     const btnSaveNick = document.getElementById('btnSaveNick');
     const nickInput = document.getElementById('nickInput');
     btnSaveNick.addEventListener('click', async () => {
-      const ok = await this.ranking.setNickname(nickInput.value);
-      if (ok) {
+      const val = (nickInput.value || '').trim();
+      if (!val) {
+        this.audio.playWoodError();
+        this.vibrate('error');
+        this.showToast(this.t('nickRequired'), true);
+        nickInput.focus();
+        return;
+      }
+      const res = await this.ranking.setNickname(val);
+      if (res && res.ok) {
+        this.hasSetNickname = true;
+        this.saveProgress();
         this.audio.playAcornPlace(1);
         this.showToast(this.t('nickSaved').replace('{name}', this.ranking.nickname));
         this.renderRankingModal();
+      } else {
+        this.audio.playWoodError();
+        this.vibrate('error');
+        const msgKey = res?.reason === 'empty' ? 'nickRequired' : 'nickDuplicate';
+        this.showToast(this.t(msgKey), true);
+        nickInput.focus();
       }
     });
 
@@ -2714,7 +2755,10 @@ class DokuApp {
         tile.style.borderRadius = `${rTL} ${rTR} ${rBR} ${rBL}`;
 
         if (blocked) tile.classList.add('knot-tile');
-        if (mossed) tile.classList.add('moss-tile');
+        if (mossed) {
+          tile.classList.add('moss-tile');
+          if (state === 1) tile.classList.add('has-moss-x');
+        }
         if (isHint && state !== 2) tile.classList.add('hint-pulse');
         if (tutKeySet.has(`${r},${c}`)) tile.classList.add('tut-glow');
         if (state === 0 && singletonSet.has(`${r},${c}`)) tile.classList.add('tile-singleton-glow');
@@ -2731,6 +2775,14 @@ class DokuApp {
           tile.insertAdjacentHTML('beforeend', WOOD_KNOT_SVG);
         } else if (mossed) {
           tile.insertAdjacentHTML('beforeend', '<span class="moss-tuft">🌿</span>');
+          if (state === 1) {
+            tile.insertAdjacentHTML('beforeend', buildCarvedXSvg('#36492B'));
+            const wDist = this.autoWaveMap.get(`${r},${c}`);
+            if (wDist !== undefined && tile.lastElementChild) {
+              tile.lastElementChild.classList.add('x-wave');
+              tile.lastElementChild.style.setProperty('--wave-delay', `${wDist * 36}ms`);
+            }
+          }
         } else {
           if (this.patternAid && state === 0) {
             tile.insertAdjacentHTML('beforeend', getCarvedPattern(reg));

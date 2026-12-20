@@ -158,8 +158,7 @@ export class DokuEngine {
     if (cur === next) return null;
     this.history.push(this.snapshot());
     this.grid[r][c] = next;
-    // 이끼 칸에 X를 새기면 이끼도 살짝 걷혀 색깔 확인 가능
-    if (next === 1) this.mossSet.delete(`${r},${c}`);
+    // 이끼 칸 위에 X를 새겨도 이끼가 걷히거나 색깔이 드러나지 않음 (주변 도토리 배치 시에만 해제)
     const lineClear = next === 1 ? this.checkNewlyCleared(r, c) : false;
     return { next, lineClear };
   }
@@ -224,14 +223,12 @@ export class DokuEngine {
       for (let cc = 0; cc < n; cc++) {
         if (cc !== c && this.grid[r][cc] === 0 && !this.isBlocked(r, cc)) {
           this.grid[r][cc] = 1;
-          this.mossSet.delete(`${r},${cc}`);
           autoMarked.push({ r, c: cc, dist: Math.abs(cc - c) });
         }
       }
       for (let rr = 0; rr < n; rr++) {
         if (rr !== r && this.grid[rr][c] === 0 && !this.isBlocked(rr, c)) {
           this.grid[rr][c] = 1;
-          this.mossSet.delete(`${rr},${c}`);
           autoMarked.push({ r: rr, c, dist: Math.abs(rr - r) });
         }
       }
@@ -285,7 +282,6 @@ export class DokuEngine {
     this.mistakes += 1;
     this.combo = 0;
     this.grid[r][c] = 3;
-    this.mossSet.delete(`${r},${c}`);
     if (this.lives === 0) this.gameOver = true;
     return { ok: false, mistake: true, reason, lives: this.lives, gameOver: this.gameOver };
   }
