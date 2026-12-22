@@ -99,6 +99,73 @@ create policy "public_read_stage_records"
   on public.stage_records for select
   using (true);
 
+-- 3-1. 서버 측 닉네임 욕설·비속어·우회·사칭 차단 함수 (v0.6.14)
+create or replace function public.check_nickname_policy(p_nick text)
+returns text
+language plpgsql
+immutable
+as $$
+declare
+  v_clean text := lower(trim(coalesce(p_nick, '')));
+  v_no_digits text := regexp_replace(v_clean, '[^a-z가-힣ㄱ-ㅎㅏ-ㅣ]', '', 'g');
+  v_en_only text := regexp_replace(v_no_digits, '[^a-z]', '', 'g');
+  v_en_leet text := regexp_replace(
+    translate(v_clean, '01!|34@5$7', 'oiiieaasst'),
+    '[^a-z]',
+    '',
+    'g'
+  );
+  v_ko_imp text[] := array['운영자','관리자','운영진','개발자','어드민','공식','도쿠도쿠','고객센터','안내원'];
+  v_en_imp text[] := array['admin','administrator','moderator','official','dokudoku','gamemaster','developer','support'];
+  v_en_imp_exact text[] := array['gm','mod','staff','system','master'];
+  v_ko_bad text[] := array[
+    '시발','씨발','시팔','씨팔','시빨','씨빨','씨바','시바','씨댕','시댕',
+    '병신','븅신','빙신','븡신','병싄','지랄','지럴','쥐랄',
+    '개새끼','개새','새끼','개색','개샊','개년','개놈','개자식',
+    '미친년','미친놈','미친새','미친것','쌍년','쌍놈','썅','호로','후레',
+    '존나','졸라','존만','좆','보지','자지','꼬추','성교','섹스','야동',
+    '강간','창녀','창남','걸레','느금마','느금','니애미','니애비','애미','애비','엠창',
+    '꺼져','닥쳐','뒤져','뒈져','죽어라','자살',
+    '한남','한녀','틀딱','급식충','일베','메갈','워마드',
+    'ㅅㅂ','ㅆㅂ','ㅅㅍ','ㅆㅍ','ㅂㅅ','ㅈㄹ','ㅁㅊ','ㄱㅅㄲ','ㄴㄱㅁ','ㅈㄴ','ㅈ같','ㅗ'
+  ];
+  v_en_bad text[] := array[
+    'fuck','fuk','fck','shit','bitch','asshole','bastard','cunt',
+    'dick','pussy','whore','slut','nigger','nigga','faggot','retard',
+    'porn','hentai','rape','nazi','hitler','motherfucker','bullshit',
+    'cocksucker','blowjob','handjob','jackoff','jerkoff','suckmy'
+  ];
+  v_en_bad_exact text[] := array['ass','sex','cum','cock','tit','tits','wtf','stfu','kys','milf','bdsm'];
+  w text;
+begin
+  if v_clean = '' then
+    return 'empty';
+  end if;
+
+  foreach w in array v_ko_imp loop
+    if position(w in v_no_digits) > 0 then return 'impersonation'; end if;
+  end loop;
+  foreach w in array v_en_imp loop
+    if position(w in v_en_leet) > 0 or position(w in v_en_only) > 0 then return 'impersonation'; end if;
+  end loop;
+  if v_en_only = any(v_en_imp_exact) or v_en_leet = any(v_en_imp_exact) then
+    return 'impersonation';
+  end if;
+
+  foreach w in array v_ko_bad loop
+    if position(w in v_no_digits) > 0 then return 'profanity'; end if;
+  end loop;
+  foreach w in array v_en_bad loop
+    if position(w in v_en_leet) > 0 or position(w in v_en_only) > 0 then return 'profanity'; end if;
+  end loop;
+  if v_en_only = any(v_en_bad_exact) or v_en_leet = any(v_en_bad_exact) then
+    return 'profanity';
+  end if;
+
+  return 'ok';
+end;
+$$;
+
 -- 4. 스테이지 클리어 기록 저장 함수 (반복 클리어 점수 조작 방지: 최고 점수 차액만 누적!)
 create or replace function public.submit_stage_clear(
   p_player_id text,
@@ -126,6 +193,12 @@ declare
 begin
   if p_player_id is null or char_length(trim(p_player_id)) < 4 or v_nick is null then
     return;
+  end if;
+  if public.check_nickname_policy(v_nick) = 'impersonation' then
+    raise exception 'nickname_impersonation';
+  end if;
+  if public.check_nickname_policy(v_nick) <> 'ok' then
+    raise exception 'nickname_inappropriate';
   end if;
   if exists (
     select 1 from public.player_scores
@@ -228,6 +301,12 @@ declare
 begin
   if p_player_id is null or char_length(trim(p_player_id)) < 4 or v_nick is null then
     return;
+  end if;
+  if public.check_nickname_policy(v_nick) = 'impersonation' then
+    raise exception 'nickname_impersonation';
+  end if;
+  if public.check_nickname_policy(v_nick) <> 'ok' then
+    raise exception 'nickname_inappropriate';
   end if;
   if exists (
     select 1 from public.player_scores

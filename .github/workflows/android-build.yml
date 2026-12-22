@@ -60,11 +60,11 @@ jobs:
           AAB=android/app/build/outputs/bundle/release/app-release.aab
           test -s "$APK" && test -s "$AAB"
           mkdir -p handoff
-          cp "$APK" handoff/DokuDoku_v0.6.0_Preview.apk
-          cp "$AAB" handoff/DokuDoku_v0.6.0_PlayStore.aab
+          cp "$APK" handoff/v0.6.14_DokuDoku_Preview.apk
+          cp "$AAB" handoff/v0.6.14_DokuDoku_PlayStore.aab
           (cd handoff && sha256sum *.apk *.aab > SHA256SUMS.txt)
       - name: Publish Private Draft Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v0.6.0-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.6.0 (미리보기 APK & 정식 AAB)" --notes "도쿠도쿠 v0.6.0 (200단계 순수 논리 난이도 대개편, 보드 일체화, 톤온톤 무늬, 새 원목 아이콘 3종, 전용 4×4 튜토리얼, 빗자루 제거, 닉네임·랭킹·결과창 개선)."
+          gh release create "v0.6.14-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.6.14-beta (미리보기 APK & 정식 AAB)" --notes "도쿠도쿠 v0.6.14-beta (앱+서버 2중 욕설·비속어·초성·우회·운영자 사칭 닉네임 차단 기능 추가)."

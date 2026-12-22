@@ -1,4 +1,5 @@
-// 도쿠도쿠(DokuDoku) v0.5.2 — Supabase 실시간 클라우드 랭킹 클라이언트 (어뷰징 방지 + 왕관 집계 + 판별 최단시간)
+// 도쿠도쿠(DokuDoku) v0.6.14 — Supabase 실시간 클라우드 랭킹 클라이언트 (어뷰징 방지 + 왕관 집계 + 판별 최단시간 + 욕설/사칭 2중 차단)
+import { validateNickname } from './profanity.js';
 
 const SUPABASE_URL = 'https://waxrgjgmodphcxcswqam.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_IkWI3xp8Xmkiiorwh_PVxA_QE03a_iY';
@@ -89,8 +90,11 @@ export class CloudRanking {
   }
 
   async setNickname(newNick) {
-    const clean = (newNick || '').trim().slice(0, 16);
-    if (!clean) return { ok: false, reason: 'empty' };
+    const check = validateNickname(newNick);
+    if (!check.ok) {
+      return { ok: false, reason: check.reason };
+    }
+    const clean = check.clean;
     if (await this.isNicknameTaken(clean)) {
       return { ok: false, reason: 'duplicate' };
     }
@@ -102,6 +106,12 @@ export class CloudRanking {
       });
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
+        if (errText.includes('nickname_impersonation')) {
+          return { ok: false, reason: 'impersonation' };
+        }
+        if (errText.includes('nickname_inappropriate')) {
+          return { ok: false, reason: 'profanity' };
+        }
         if (errText.includes('nickname_taken') || res.status === 409) {
           return { ok: false, reason: 'duplicate' };
         }
