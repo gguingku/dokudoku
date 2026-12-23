@@ -18,7 +18,7 @@ import { CloudRanking, formatTimeMs } from './ranking.js';
 import { getDailyPuzzleForDate } from './dailyPuzzles.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.18-beta';
+const APP_VERSION = 'v0.6.19-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -1124,9 +1124,6 @@ class DokuApp {
       this.audio.playBoardReveal();
       this.vibrate('place');
       this.el.welcomeModal.classList.remove('open');
-      if (this.stageIdx === 0 && this.clearedIds.size === 0 && !this.seenBalloons) {
-        this.openPracticeTutorial();
-      }
     });
     this.el.btnCloseSettings.addEventListener('click', () => {
       this.audio.playButtonClick();
@@ -1576,6 +1573,50 @@ class DokuApp {
         this.showToast(this.t('tutLiveDone'));
       }
     }
+  }
+
+  getTutDragGuide(tutTargets) {
+    if (!this.tutorialMode || !tutTargets || tutTargets.length === 0) return null;
+    if (this.interactiveTutStep === 3) {
+      return { mode: 'double', start: tutTargets[0], dx: 0, dy: 0 };
+    }
+    if (this.interactiveTutStep === 1 || this.interactiveTutStep === 2) {
+      const n = this.engine.size;
+      const tSet = new Set(tutTargets.map(([r, c]) => `${r},${c}`));
+      let best = null;
+      for (let r = 0; r < n; r++) {
+        let run = [];
+        for (let c = 0; c < n; c++) {
+          if (tSet.has(`${r},${c}`)) run.push([r, c]);
+          else {
+            if (run.length >= 2 && (!best || run.length > best.len)) {
+              best = { mode: 'drag', dir: 'H', start: run[0], dx: run.length - 1, dy: 0, len: run.length };
+            }
+            run = [];
+          }
+        }
+        if (run.length >= 2 && (!best || run.length > best.len)) {
+          best = { mode: 'drag', dir: 'H', start: run[0], dx: run.length - 1, dy: 0, len: run.length };
+        }
+      }
+      for (let c = 0; c < n; c++) {
+        let run = [];
+        for (let r = 0; r < n; r++) {
+          if (tSet.has(`${r},${c}`)) run.push([r, c]);
+          else {
+            if (run.length >= 2 && (!best || run.length > best.len)) {
+              best = { mode: 'drag', dir: 'V', start: run[0], dx: 0, dy: run.length - 1, len: run.length };
+            }
+            run = [];
+          }
+        }
+        if (run.length >= 2 && (!best || run.length > best.len)) {
+          best = { mode: 'drag', dir: 'V', start: run[0], dx: 0, dy: run.length - 1, len: run.length };
+        }
+      }
+      if (best) return best;
+    }
+    return { mode: 'tap', start: tutTargets[0], dx: 0, dy: 0 };
   }
 
   openTutorial() {
@@ -2735,11 +2776,20 @@ class DokuApp {
     const regions = this.engine.regions;
     const isDense = n >= 7;
     const isNine = n >= 9;
+    const curPz = this.getCurrentPuzzle();
+    const boardSig = `${curPz?.id || 0}:${n}:${this.tutorialMode ? 't' : 'n'}:${this.dailyModeKey || ''}`;
+    const reuseDom =
+      !this.justLoaded &&
+      this.el.boardGrid.dataset.boardSig === boardSig &&
+      this.el.boardGrid.childElementCount === n * n;
 
     this.el.boardGrid.classList.toggle('dense-grid', isDense);
     this.el.boardGrid.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
     this.el.boardGrid.style.gridTemplateRows = `repeat(${n}, minmax(0, 1fr))`;
-    this.el.boardGrid.innerHTML = '';
+    if (!reuseDom) {
+      this.el.boardGrid.innerHTML = '';
+      this.el.boardGrid.dataset.boardSig = boardSig;
+    }
 
     const outerPad = isNine ? '1.15px' : isDense ? '1.8px' : '2.6px';
     const innerPad = isNine ? '0.35px' : isDense ? '0.5px' : '0.7px';
@@ -2760,12 +2810,11 @@ class DokuApp {
       }
     }
 
-    const COMPASS_ARROWS = { U: '↑', D: '↓', L: '←', R: '→' };
     const tutTargets = this.getInteractiveTutTargets();
     const tutKeySet = new Set(tutTargets.map(([tr, tc]) => `${tr},${tc}`));
-    const tutHandKey = tutTargets.length > 0 ? `${tutTargets[0][0]},${tutTargets[0][1]}` : '';
+    const tutGuide = this.getTutDragGuide(tutTargets);
+    const tutHandKey = tutGuide ? `${tutGuide.start[0]},${tutGuide.start[1]}` : '';
     // 초보 구간(1~30단계) 전용 자동 도우미: 도토리 놓을 자리가 딱 1칸 남은 색 구역만 은은하게 반짝임 (31단계부터 자동 종료)
-    const curPz = this.getCurrentPuzzle();
     const singletonSet =
       !this.dailyModeKey && curPz && curPz.id <= 30
         ? this.engine.getSingletonRegionCells()
@@ -2786,31 +2835,41 @@ class DokuApp {
         const sameL = c > 0 && regions[r][c - 1] === reg;
         const sameR = c < n - 1 && regions[r][c + 1] === reg;
 
-        const cellWrap = document.createElement('div');
-        cellWrap.className = 'tile-slot';
-        cellWrap.style.paddingTop = sameT ? innerPad : outerPad;
-        cellWrap.style.paddingBottom = sameB ? innerPad : outerPad;
-        cellWrap.style.paddingLeft = sameL ? innerPad : outerPad;
-        cellWrap.style.paddingRight = sameR ? innerPad : outerPad;
+        const slotIdx = r * n + c;
+        let cellWrap;
+        let tile;
+        if (reuseDom) {
+          cellWrap = this.el.boardGrid.children[slotIdx];
+          tile = cellWrap.firstElementChild;
+          cellWrap.className = 'tile-slot';
+          tile.className = 'wood-tile';
+          tile.innerHTML = '';
+        } else {
+          cellWrap = document.createElement('div');
+          cellWrap.className = 'tile-slot';
+          cellWrap.style.paddingTop = sameT ? innerPad : outerPad;
+          cellWrap.style.paddingBottom = sameB ? innerPad : outerPad;
+          cellWrap.style.paddingLeft = sameL ? innerPad : outerPad;
+          cellWrap.style.paddingRight = sameR ? innerPad : outerPad;
 
-        const tile = document.createElement('button');
-        tile.type = 'button';
-        tile.className = 'wood-tile';
-        tile.dataset.r = r;
-        tile.dataset.c = c;
-        if (this.justLoaded) {
-          tile.classList.add('tile-intro');
-          tile.style.animationDelay = `${(r + c) * (isDense ? 18 : 28)}ms`;
+          tile = document.createElement('button');
+          tile.type = 'button';
+          tile.className = 'wood-tile';
+          tile.dataset.r = r;
+          tile.dataset.c = c;
+          if (this.justLoaded) {
+            tile.classList.add('tile-intro');
+            tile.style.animationDelay = `${(r + c) * (isDense ? 18 : 28)}ms`;
+          }
+          const rTL = !sameT && !sameL ? outerRad : innerRad;
+          const rTR = !sameT && !sameR ? outerRad : innerRad;
+          const rBR = !sameB && !sameR ? outerRad : innerRad;
+          const rBL = !sameB && !sameL ? outerRad : innerRad;
+          tile.style.borderRadius = `${rTL} ${rTR} ${rBR} ${rBL}`;
         }
         tile.style.setProperty('--tile-fill', mossed ? '#7A916B' : pal.fill);
         tile.style.setProperty('--tile-edge', mossed ? '#5D7350' : pal.edge);
         tile.style.setProperty('--tile-deep', mossed ? '#495D3E' : pal.deep);
-
-        const rTL = !sameT && !sameL ? outerRad : innerRad;
-        const rTR = !sameT && !sameR ? outerRad : innerRad;
-        const rBR = !sameB && !sameR ? outerRad : innerRad;
-        const rBL = !sameB && !sameL ? outerRad : innerRad;
-        tile.style.borderRadius = `${rTL} ${rTR} ${rBR} ${rBL}`;
 
         if (blocked) tile.classList.add('knot-tile');
         if (mossed) {
@@ -2872,39 +2931,53 @@ class DokuApp {
         if (tutHandKey === `${r},${c}`) {
           cellWrap.classList.add('tut-hand-slot');
           tile.classList.add('tut-hand-tile');
-          tile.insertAdjacentHTML(
-            'beforeend',
-            `<span class="tut-hand ${this.interactiveTutStep === 3 ? 'double-tap' : ''}">👆</span>`
-          );
+          if (tutGuide.mode === 'drag') {
+            const span = tutGuide.dir === 'H' ? tutGuide.dx : tutGuide.dy;
+            const railCls = tutGuide.dir === 'H' ? 'rail-h' : 'rail-v';
+            tile.insertAdjacentHTML(
+              'beforeend',
+              `<span class="tut-drag-rail ${railCls}" style="--span:${span}"></span>
+               <span class="tut-hand-track" style="--dx:${tutGuide.dx};--dy:${tutGuide.dy}">
+                 <span class="tut-hand drag-slide">👆</span>
+               </span>`
+            );
+          } else {
+            tile.insertAdjacentHTML(
+              'beforeend',
+              `<span class="tut-hand ${tutGuide.mode === 'double' ? 'double-tap' : ''}">👆</span>`
+            );
+          }
         }
 
-        tile.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
-          this.onTileDown(r, c);
-        });
-        tile.addEventListener('pointerenter', () => {
-          if (this.isDragging && !this.placeMode) {
-            const res = this.engine.setMark(r, c, this.dragTarget);
-            if (res !== null) {
-              if (res.next === 1) {
-                this.dragStreak++;
-                this.audio.playWoodTick(this.dragStreak);
-                if (res.lineClear) {
-                  this.audio.playLineClear();
-                  this.spawnCellFx(r, c, this.t('clearWord'), false);
+        if (!reuseDom) {
+          tile.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            this.onTileDown(r, c);
+          });
+          tile.addEventListener('pointerenter', () => {
+            if (this.isDragging && !this.placeMode) {
+              const res = this.engine.setMark(r, c, this.dragTarget);
+              if (res !== null) {
+                if (res.next === 1) {
+                  this.dragStreak++;
+                  this.audio.playWoodTick(this.dragStreak);
+                  if (res.lineClear) {
+                    this.audio.playLineClear();
+                    this.spawnCellFx(r, c, this.t('clearWord'), false);
+                  }
+                } else {
+                  this.audio.playUnmark();
                 }
-              } else {
-                this.audio.playUnmark();
+                this.advanceInteractiveTutorialIfReady();
+                this.renderBoard();
+                this.renderCoach();
               }
-              this.advanceInteractiveTutorialIfReady();
-              this.renderBoard();
-              this.renderCoach();
             }
-          }
-        });
+          });
 
-        cellWrap.appendChild(tile);
-        this.el.boardGrid.appendChild(cellWrap);
+          cellWrap.appendChild(tile);
+          this.el.boardGrid.appendChild(cellWrap);
+        }
       }
     }
 

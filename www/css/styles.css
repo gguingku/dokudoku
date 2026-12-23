@@ -1974,6 +1974,59 @@ html, body {
   75% { transform: translate(-50%, -50%) scale(1.05); }
 }
 
+/* 5x5 튜토리얼: 꾹 눌러 연속 드래그(×) 시연 트랙 및 슬라이드 손가락 */
+.tut-hand-track {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 46;
+  animation: tutTrackSlide 1.85s ease-in-out infinite;
+}
+
+.tut-hand.drag-slide {
+  animation: tutHandPressSlide 1.85s ease-in-out infinite;
+}
+
+.tut-drag-rail {
+  position: absolute;
+  pointer-events: none;
+  z-index: 38;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 245, 200, 0.92), rgba(242, 185, 76, 0.9));
+  box-shadow: 0 0 10px 2px rgba(242, 185, 76, 0.72);
+  opacity: 0.88;
+}
+
+.tut-drag-rail.rail-h {
+  left: 50%;
+  top: 50%;
+  height: 7px;
+  width: calc(var(--span, 1) * (100% + 5px));
+  transform: translateY(-50%);
+}
+
+.tut-drag-rail.rail-v {
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: calc(var(--span, 1) * (100% + 5px));
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgba(255, 245, 200, 0.92), rgba(242, 185, 76, 0.9));
+}
+
+@keyframes tutTrackSlide {
+  0%, 10% { transform: translate(0, 0); opacity: 0; }
+  18% { transform: translate(0, 0); opacity: 1; }
+  74% { transform: translate(calc(var(--dx, 0) * (100% + 5px)), calc(var(--dy, 0) * (100% + 5px))); opacity: 1; }
+  88%, 100% { transform: translate(calc(var(--dx, 0) * (100% + 5px)), calc(var(--dy, 0) * (100% + 5px))); opacity: 0; }
+}
+
+@keyframes tutHandPressSlide {
+  0%, 14% { transform: translate(-50%, -58%) scale(1.06); }
+  20%, 72% { transform: translate(-50%, -44%) scale(0.84); }
+  82%, 100% { transform: translate(-50%, -58%) scale(1.06); }
+}
+
 /* 실제 스마트폰 화면(19.5:9 / 20:9 등 긴 비율)에서도 트레이와 버튼·보드가 1px도 어긋나지 않도록 9:16 정밀 유지 */
 @media (max-width: 520px) {
   html, body {
