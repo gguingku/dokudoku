@@ -33,14 +33,21 @@
 <body>
   <div class="wrap">
     <h1>도쿠도쿠 (DokuDoku) 개인정보처리방침</h1>
-    <p class="meta">시행일자: 2026년 12월 12일 · 앱 패키지명: com.gguingku.dokudoku</p>
+    <p class="meta">시행일자: 2026년 12월 23일 · 앱 패키지명: com.gguingku.dokudoku</p>
 
-    <p><strong>도쿠도쿠(DokuDoku)</strong>(이하 "본 앱")는 이용자의 개인정보를 소중히 여기며, 관련 법령 및 Google Play 정책을 준수합니다.</p>
+    <p><strong>도쿠도쿠(DokuDoku)</strong>(이하 "본 앱")는 이용자의 개인정보를 소중히 여기며, 관련 법령 및 Google Play 데이터 보안 정책을 준수합니다.</p>
 
-    <h2>1. 수집하는 개인정보 항목 및 수집 방법</h2>
+    <h2>1. 수집하는 정보 항목 및 이용 목적</h2>
     <ul>
-      <li>본 앱은 별도의 회원가입이나 로그인을 요구하지 않으며, 개발자가 이름·전화번호·주소 등 개인 식별 정보를 직접 수집하거나 서버에 저장하지 않습니다.</li>
-      <li>게임 진행 단계, 획득 아이템, 설정 정보는 이용자 기기 내부 저장소(Local Storage)에만 저장됩니다.</li>
+      <li><strong>계정 및 실명 정보 미수집</strong>: 본 앱은 별도의 회원가입이나 로그인을 요구하지 않으며, 성명·이메일·전화번호·주소 등 실명 기반 개인정보를 수집하지 않습니다.</li>
+      <li><strong>클라우드 랭킹 서비스 (Supabase)</strong>: 실시간 전체 점수 순위, 스테이지별 최단 기록 및 오늘의 퍼즐 순위 제공과 부정행위(중복·점수 조작) 방지를 위해 아래 최소한의 게임 데이터를 암호화된 통신(HTTPS)으로 <strong>Supabase</strong> 클라우드 서버에 전송·저장합니다.
+        <ul>
+          <li>이용자가 직접 입력한 <strong>닉네임</strong></li>
+          <li>기기 내부에서 무작위로 생성된 <strong>익명 플레이어 식별자 및 인증 토큰</strong></li>
+          <li>게임 점수, 클리어 단계, 스테이지·데일리 최단 시간, 실수 횟수 및 별 개수</li>
+        </ul>
+      </li>
+      <li><strong>기기 내부 저장 정보</strong>: 획득한 소품 말, 훈장, 테마, 사운드·진동 설정 등 개인 진행 상태는 이용자 기기 내부 저장소(Local Storage)에 저장됩니다.</li>
     </ul>
 
     <h2>2. 제3자 광고 서비스 (Google AdMob)</h2>
@@ -54,23 +61,31 @@
     <h2>3. 아동의 개인정보 보호</h2>
     <p>본 앱은 만 13세 미만 아동을 주 대상으로 설계되지 않았으며, 고의로 아동의 개인정보를 수집하지 않습니다.</p>
 
-    <h2>4. 데이터 삭제 및 문의처</h2>
-    <p>앱을 기기에서 삭제하면 기기 내부에 저장된 모든 게임 진행 데이터가 즉시 삭제됩니다. 개인정보 관련 문의 사항은 아래 이메일로 연락해 주시기 바랍니다.</p>
+    <h2>4. 데이터 보관, 삭제 및 문의처</h2>
     <ul>
+      <li>앱을 기기에서 삭제하면 기기 내부에 저장된 진행 데이터는 즉시 삭제됩니다.</li>
+      <li>클라우드 랭킹 서버(Supabase)에 저장된 본인의 닉네임 및 기록 삭제를 원하실 경우, 아래 이메일로 사용 중인 닉네임과 함께 요청해 주시면 확인 후 지체 없이 삭제해 드립니다.</li>
       <li>개발자 이메일: <a href="mailto:jeiskwon@gmail.com">jeiskwon@gmail.com</a></li>
     </ul>
 
     <hr />
 
     <h1>DokuDoku Privacy Policy</h1>
-    <p class="meta">Effective Date: December 12, 2026 · Package Name: com.gguingku.dokudoku</p>
+    <p class="meta">Effective Date: December 23, 2026 · Package Name: com.gguingku.dokudoku</p>
 
-    <p><strong>DokuDoku</strong> ("the App") respects your privacy and complies with applicable privacy laws and Google Play policies.</p>
+    <p><strong>DokuDoku</strong> ("the App") respects your privacy and complies with applicable privacy laws and Google Play Data Safety policies.</p>
 
-    <h2>1. Information We Collect</h2>
+    <h2>1. Information We Collect and How We Use It</h2>
     <ul>
-      <li>The App does not require account registration or login, and the developer does not directly collect or store personally identifiable information on external servers.</li>
-      <li>Game progress, items, and settings are stored locally on your device.</li>
+      <li><strong>No Account Registration Required</strong>: The App does not require sign-up or login and does not collect real-world personal information such as your name, email address, phone number, or physical address.</li>
+      <li><strong>Cloud Leaderboard Service (Supabase)</strong>: To provide global leaderboards, stage fastest-time rankings, daily puzzle rankings, and anti-cheat protection, the App transmits and stores the following minimal gameplay data over HTTPS on <strong>Supabase</strong>:
+        <ul>
+          <li>User-chosen <strong>nickname</strong></li>
+          <li>Randomly generated <strong>anonymous player ID and authentication token</strong></li>
+          <li>Total score, cleared stage progress, fastest clear times, mistake counts, and stars earned</li>
+        </ul>
+      </li>
+      <li><strong>Local Device Storage</strong>: Unlocked figurines, badges, themes, and audio/haptic preferences are stored locally on your device.</li>
     </ul>
 
     <h2>2. Third-Party Advertising (Google AdMob)</h2>
@@ -79,8 +94,12 @@
     <h2>3. Children's Privacy</h2>
     <p>The App is not directed toward children under 13 and does not knowingly collect personal information from children.</p>
 
-    <h2>4. Contact Us</h2>
-    <p>Uninstalling the App removes all locally stored game data. If you have any questions regarding this Privacy Policy, please contact us at <a href="mailto:jeiskwon@gmail.com">jeiskwon@gmail.com</a>.</p>
+    <h2>4. Data Retention, Deletion, and Contact</h2>
+    <ul>
+      <li>Uninstalling the App immediately deletes all locally stored game progress on your device.</li>
+      <li>To request deletion of your nickname and leaderboard records from our cloud server (Supabase), please email us with your in-game nickname and we will delete the records promptly.</li>
+      <li>Developer Email: <a href="mailto:jeiskwon@gmail.com">jeiskwon@gmail.com</a></li>
+    </ul>
   </div>
 </body>
 </html>

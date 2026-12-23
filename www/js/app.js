@@ -14,9 +14,10 @@ import {
 import { WoodAudio } from './audio.js';
 import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
+import { getDailyPuzzleForDate } from './dailyPuzzles.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.14-beta';
+const APP_VERSION = 'v0.6.16-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -217,15 +218,15 @@ class DokuApp {
     this.resetIdleNudge();
     this.renderAll();
 
-    if (!this.hasSetNickname || !this.ranking.nickname) {
-      this.openWelcomeNickname(false);
+    // v0.6.16: 첫 실행 시 게임을 해보기도 전에 닉네임부터 강요하지 않고 바로 튜토리얼·1단계 진입
+    if (this.stageIdx === 0 && this.clearedIds.size === 0) {
+      this.startInteractiveTutorial();
     } else {
-      if (this.stageIdx === 0 && this.clearedIds.size === 0) {
-        this.startInteractiveTutorial();
-      }
-      // 오늘의 퍼즐을 아직 완료하지 않았다면 앱 실행 시 항상 오늘의 데일리 초대 팝업 표시!
+      // 오늘의 퍼즐을 아직 완료하지 않았다면 앱 실행 시 오늘의 데일리 초대 팝업 표시
       this.maybeShowDailyInvite();
-      // 재접속 시 서버에서 중복 닉네임으로 삭제/초기화되었는지 확인 후 다시 입력 안내
+    }
+    if (this.ranking.nickname) {
+      // 재접속 시 서버에서 중복 닉네임으로 정리되었는지 확인 후 다시 입력 안내
       this.checkCloudNicknameOnLaunch();
     }
   }
@@ -253,7 +254,7 @@ class DokuApp {
 
   getCurrentPuzzle() {
     if (this.dailyModeKey) {
-      return PUZZLES[hashDateToStageIdx(this.dailyModeKey)];
+      return getDailyPuzzleForDate(this.dailyModeKey);
     }
     const maxId = this.getMaxUnlockedId();
     if (this.stageIdx + 1 > maxId) {
@@ -2369,13 +2370,13 @@ class DokuApp {
         podiumEl.innerHTML = this.buildPodiumHtml(rows, false);
         listEl.innerHTML = rows
           .map((row, idx) => {
-            const isMe = row.player_id === this.ranking.playerId;
+            const isMe = Boolean(row.is_me) || row.player_id === this.ranking.playerId;
             const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
             const crownBadge = row.crowns > 0 ? `<span class="crown-pill">👑 ${row.crowns}</span>` : '';
             return `<div class="league-row ${isMe ? 'me' : ''}"><span>${medal} ${row.nickname}${crownBadge}</span><strong>${Number(row.total_score).toLocaleString()}점</strong></div>`;
           })
           .join('');
-        const myIdx = rows.findIndex((r) => r.player_id === this.ranking.playerId);
+        const myIdx = rows.findIndex((r) => Boolean(r.is_me) || r.player_id === this.ranking.playerId);
         if (myIdx >= 0) {
           const me = rows[myIdx];
           myStickyEl.innerHTML = `<span>${this.t('myRankLabel')} #${myIdx + 1} · ${me.nickname}${me.crowns > 0 ? ` 👑${me.crowns}` : ''}</span><span>${Number(me.total_score).toLocaleString()}점</span>`;
@@ -2397,12 +2398,12 @@ class DokuApp {
         podiumEl.innerHTML = this.buildPodiumHtml(rows, true);
         listEl.innerHTML = rows
           .map((row, idx) => {
-            const isMe = row.player_id === this.ranking.playerId;
+            const isMe = Boolean(row.is_me) || row.player_id === this.ranking.playerId;
             const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
             return `<div class="league-row ${isMe ? 'me' : ''}"><span>${medal} ${row.nickname}</span><strong>⏱️ ${formatTimeMs(row.best_time_ms)}</strong></div>`;
           })
           .join('');
-        const myIdx = rows.findIndex((r) => r.player_id === this.ranking.playerId);
+        const myIdx = rows.findIndex((r) => Boolean(r.is_me) || r.player_id === this.ranking.playerId);
         if (myIdx >= 0) {
           myStickyEl.innerHTML = `<span>Lv.${viewStageId} #${myIdx + 1} · ${rows[myIdx].nickname}</span><span>⏱️ ${formatTimeMs(rows[myIdx].best_time_ms)}</span>`;
         } else {
@@ -3266,6 +3267,7 @@ class DokuApp {
 
     // Supabase 실시간 클라우드 랭킹에 전체 점수 + 매판 최단 시간 자동 기록 & 최초 1등 보상(평생 1회!) 체크
     const clearStageId = this.dailyModeKey ? 0 : PUZZLES[this.stageIdx].id;
+    const clearDailyDate = this.dailyModeKey || null;
     this.ranking
       .submitStageClear({
         stageId: clearStageId,
@@ -3273,21 +3275,22 @@ class DokuApp {
         scoreAdd: stageScore,
         starsAdd: earnedStars,
         mistakes: this.engine.mistakes,
+        dailyDate: clearDailyDate,
       })
       .then(async (ok) => {
-        if (ok && clearStageId === 0 && this.el.dailySpeedPill && this.engine.cleared) {
-          const rows = await this.ranking.fetchStageTimeTop(0, 100);
-          if (rows && rows.length >= 2) {
-            const faster = rows.filter((x) => x.best_time_ms < this.stageElapsedMs).length;
-            const pct = Math.max(1, Math.round(((faster + 1) / rows.length) * 100));
+        if (ok && clearStageId === 0 && clearDailyDate && this.el.dailySpeedPill && this.engine.cleared) {
+          const stat = await this.ranking.fetchDailyPercentile(clearDailyDate, this.stageElapsedMs);
+          if (stat && stat.total_players >= 1) {
             this.el.dailySpeedPill.textContent =
-              faster === 0 ? this.t('dailyBestFirst') : this.t('dailyTopPct').replace('{pct}', pct);
+              stat.faster_players === 0
+                ? this.t('dailyBestFirst')
+                : this.t('dailyTopPct').replace('{pct}', stat.top_pct);
             this.el.dailySpeedPill.style.display = 'inline-block';
           }
         }
         if (ok && clearStageId > 0 && !this.claimedSpeedFirst.has(clearStageId)) {
           const top = await this.ranking.fetchStageTimeTop(clearStageId, 1);
-          if (top && top.length > 0 && top[0].player_id === this.ranking.playerId) {
+          if (top && top.length > 0 && (Boolean(top[0].is_me) || top[0].player_id === this.ranking.playerId)) {
             this.claimedSpeedFirst.add(clearStageId);
             this.hints += 1;
             this.saveProgress();
@@ -3296,6 +3299,15 @@ class DokuApp {
           }
         }
       });
+
+    // v0.6.16: 3단계 클리어 직후 닉네임이 비어있다면 부드럽게 1회 랭킹 등록 권유
+    if (!this.hasSetNickname && !this.ranking.nickname && !this.dailyModeKey && this.clearedIds.size === 3) {
+      setTimeout(() => {
+        if (!this.ranking.nickname && this.el.welcomeModal) {
+          this.openWelcomeNickname(false);
+        }
+      }, 1500);
+    }
 
     this.evaluateBadges();
     this.saveProgress();

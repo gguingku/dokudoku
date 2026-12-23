@@ -61,6 +61,10 @@ export class DokuEngine {
     return {
       grid: this.grid.map((row) => [...row]),
       moss: new Set(this.mossSet),
+      score: this.score,
+      combo: this.combo,
+      clearedLines: new Set(this.clearedLines),
+      halfAnnounced: this.halfAnnounced,
     };
   }
 
@@ -317,6 +321,10 @@ export class DokuEngine {
     const prev = this.history.pop();
     this.grid = prev.grid;
     this.mossSet = prev.moss;
+    if (typeof prev.score === 'number') this.score = prev.score;
+    if (typeof prev.combo === 'number') this.combo = prev.combo;
+    if (prev.clearedLines) this.clearedLines = prev.clearedLines;
+    if (typeof prev.halfAnnounced === 'boolean') this.halfAnnounced = prev.halfAnnounced;
     return true;
   }
 

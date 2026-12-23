@@ -21,12 +21,59 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.6.0'
-      - name: Run 200-Stage DokuEngine QA
+      - name: Run Release Quality Gate (200 Stages + 56 Daily + Undo + Profanity + Android Integrity)
         run: |
+          set -euo pipefail
           node --check www/js/app.js
           node --check www/js/puzzles.js
           node --check www/js/engine.js
-          node -e "import('./www/js/stages200.js').then(({STAGES_200})=>import('./www/js/engine.js').then(({DokuEngine})=>{ for(const pz of STAGES_200){ const eng=new DokuEngine(pz); for(const [r,c] of pz.solution){ if(eng.grid[r][c]===2) continue; if(!eng.placeAcorn(r,c).ok) throw new Error('Stage '+pz.id); } if(!eng.cleared) throw new Error('Not cleared '+pz.id); } console.log('PASS: All 200 DokuDoku stages verified!'); }))"
+          node --check www/js/profanity.js
+          node --check www/js/ranking.js
+          node --check www/js/dailyPuzzles.js
+          node -e "
+          import('./www/js/stages200.js').then(async ({STAGES_200})=>{
+            const {DokuEngine} = await import('./www/js/engine.js');
+            const {DAILY_PUZZLES_BY_DAY} = await import('./www/js/dailyPuzzles.js');
+            const {validateNickname} = await import('./www/js/profanity.js');
+            for(const pz of STAGES_200){
+              const eng=new DokuEngine(pz);
+              for(const [r,c] of pz.solution){ if(eng.grid[r][c]===2) continue; if(!eng.placeAcorn(r,c).ok) throw new Error('Stage '+pz.id); }
+              if(!eng.cleared) throw new Error('Not cleared '+pz.id);
+            }
+            const first = STAGES_200[0];
+            const engU = new DokuEngine(first);
+            const [ur, uc] = first.solution.find(([r,c]) => engU.grid[r][c] !== 2);
+            engU.placeAcorn(ur, uc);
+            engU.undo();
+            if (engU.score !== 0 || engU.combo !== 0) throw new Error('Undo score rollback failed');
+            let dailyCnt = 0;
+            for (const dayList of DAILY_PUZZLES_BY_DAY) {
+              for (const dpz of dayList) {
+                dailyCnt++;
+                const eng = new DokuEngine(dpz);
+                for (const [r,c] of dpz.solution) { if (eng.grid[r][c]===2) continue; if (!eng.placeAcorn(r,c).ok) throw new Error('Daily '+dpz.id); }
+                if (!eng.cleared) throw new Error('Daily not cleared '+dpz.id);
+              }
+            }
+            if (dailyCnt !== 56) throw new Error('Expected 56 daily puzzles, got '+dailyCnt);
+            for (const ok of ['PLAYZIP','grape','시바견','새끼고양이','수학공식','도토리장인']) {
+              if (!validateNickname(ok).ok) throw new Error('False positive: '+ok);
+            }
+            for (const bad of ['시발','시1발','ㅅㅂ','f*ck','운영자','Admin']) {
+              if (validateNickname(bad).ok) throw new Error('Missed profanity: '+bad);
+            }
+            console.log('PASS: 200 stages + 56 daily + undo rollback + profanity QA passed!');
+          });
+          "
+          # 필수 안드로이드/정책 기능 누락 시 자동 빌드 실패 게이트
+          grep -q "play-services-ads" android/app/build.gradle
+          grep -q "app-update" android/app/build.gradle
+          grep -q "com.google.android.gms.permission.AD_ID" android/app/src/main/AndroidManifest.xml
+          grep -q "com.google.android.gms.ads.APPLICATION_ID" android/app/src/main/AndroidManifest.xml
+          grep -q "AndroidHaptics" android/app/src/main/java/com/gguingku/dokudoku/MainActivity.java
+          grep -q "AndroidAds" android/app/src/main/java/com/gguingku/dokudoku/MainActivity.java
+          grep -q "AppUpdateManager" android/app/src/main/java/com/gguingku/dokudoku/MainActivity.java
+          grep -q "Supabase" www/privacy.html
       - name: Generate Android Launcher Icons
         run: |
           python3 -m pip install --quiet pillow
@@ -60,11 +107,11 @@ jobs:
           AAB=android/app/build/outputs/bundle/release/app-release.aab
           test -s "$APK" && test -s "$AAB"
           mkdir -p handoff
-          cp "$APK" handoff/v0.6.14_DokuDoku_Preview.apk
-          cp "$AAB" handoff/v0.6.14_DokuDoku_PlayStore.aab
+          cp "$APK" handoff/v0.6.16_DokuDoku_Preview.apk
+          cp "$AAB" handoff/v0.6.16_DokuDoku_PlayStore.aab
           (cd handoff && sha256sum *.apk *.aab > SHA256SUMS.txt)
       - name: Publish Private Draft Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v0.6.14-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.6.14-beta (미리보기 APK & 정식 AAB)" --notes "도쿠도쿠 v0.6.14-beta (앱+서버 2중 욕설·비속어·초성·우회·운영자 사칭 닉네임 차단 기능 추가)."
+          gh release create "v0.6.16-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.6.16-beta (출시 품질 통합판 · 미리보기 APK & 정식 AAB)" --notes "도쿠도쿠 v0.6.16-beta: 안드로이드 단일 소스 통합(AdMob·진동·인앱업데이트·AD_ID) + 필수 기능 자동 빌드 게이트 + 비밀 토큰 랭킹 보안 + 서버 직접 점수 계산 + 데일리 전용 56종(요일별 난이도) & 상위% 복구 + 개인정보처리방침 최신화 + 욕설 오탐 수정 + 3판 후 닉네임 권유."

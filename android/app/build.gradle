@@ -15,8 +15,8 @@ android {
         applicationId 'com.gguingku.dokudoku'
         minSdk 26
         targetSdk 36
-        versionCode 41
-        versionName '0.6.14-beta'
+        versionCode 43
+        versionName '0.6.16-beta'
         manifestPlaceholders = [launcherLabel: '@string/app_name']
     }
 
@@ -72,4 +72,6 @@ android {
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.18.0'
+    implementation 'com.google.android.gms:play-services-ads:23.6.0'
+    implementation 'com.google.android.play:app-update:2.1.0'
 }

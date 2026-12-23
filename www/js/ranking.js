@@ -1,4 +1,4 @@
-// 도쿠도쿠(DokuDoku) v0.6.14 — Supabase 실시간 클라우드 랭킹 클라이언트 (어뷰징 방지 + 왕관 집계 + 판별 최단시간 + 욕설/사칭 2중 차단)
+// 도쿠도쿠(DokuDoku) v0.6.16 — Supabase 실시간 클라우드 랭킹 클라이언트 (비밀 토큰 보안 + 서버 직접 점수 + 데일리 상위 % + 욕설/사칭 2중 차단)
 import { validateNickname } from './profanity.js';
 
 const SUPABASE_URL = 'https://waxrgjgmodphcxcswqam.supabase.co';
@@ -16,9 +16,23 @@ export function formatTimeMs(ms) {
   return `${m}:${s}`;
 }
 
+function generateSecureToken() {
+  try {
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      const bytes = new Uint8Array(18);
+      crypto.getRandomValues(bytes);
+      return 'sec_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch {
+    // fallback
+  }
+  return 'sec_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+}
+
 export class CloudRanking {
   constructor() {
     this.playerId = this.loadOrCreatePlayerId();
+    this.playerSecret = this.loadOrCreatePlayerSecret();
     this.nickname = this.loadOrCreateNickname();
   }
 
@@ -31,8 +45,16 @@ export class CloudRanking {
     return id;
   }
 
+  loadOrCreatePlayerSecret() {
+    let sec = localStorage.getItem('dokudoku_player_secret');
+    if (!sec || sec.length < 12) {
+      sec = generateSecureToken();
+      localStorage.setItem('dokudoku_player_secret', sec);
+    }
+    return sec;
+  }
+
   loadOrCreateNickname() {
-    // 자동 생성(도쿠**) 없이 비워두고, 사용자가 직접 중복 없는 닉네임을 입력하도록 유지
     return (localStorage.getItem('dokudoku_nickname') || '').trim();
   }
 
@@ -40,6 +62,15 @@ export class CloudRanking {
     const clean = (rawNick || '').trim().slice(0, 16);
     if (!clean) return false;
     try {
+      const rpcRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/is_nickname_taken_rpc`, {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({ p_nickname: clean, p_player_id: this.playerId }),
+      });
+      if (rpcRes.ok) {
+        return Boolean(await rpcRes.json());
+      }
+      // 구버전 SQL 폴백
       const url = `${SUPABASE_URL}/rest/v1/player_scores?select=player_id,nickname&nickname=ilike.${encodeURIComponent(clean)}&limit=10`;
       const res = await fetch(url, { headers: HEADERS });
       if (!res.ok) return false;
@@ -55,33 +86,22 @@ export class CloudRanking {
     }
   }
 
-  async shouldRepromptNickname(hasClearedBefore = false) {
-    if (!this.nickname) return true;
+  async shouldRepromptNickname() {
+    if (!this.nickname) return false;
     try {
-      const url = `${SUPABASE_URL}/rest/v1/player_scores?select=player_id,nickname,total_score&player_id=eq.${encodeURIComponent(this.playerId)}&limit=1`;
-      const res = await fetch(url, { headers: HEADERS });
-      if (!res.ok) return false;
-      const rows = await res.json();
-      const serverMissingNick =
-        (rows.length === 0 && hasClearedBefore) ||
-        (rows.length > 0 && !(rows[0].nickname || '').trim());
-      if (serverMissingNick) {
-        this.nickname = '';
-        localStorage.removeItem('dokudoku_nickname');
-        return true;
-      }
-      // 만약 같은 닉네임을 더 높은 점수로 가진 다른 플레이어가 존재하면 낮은 점수 측 재입력 유도
-      const dupUrl = `${SUPABASE_URL}/rest/v1/player_scores?select=player_id,nickname,total_score&nickname=ilike.${encodeURIComponent(this.nickname)}&order=total_score.desc&limit=5`;
-      const dupRes = await fetch(dupUrl, { headers: HEADERS });
-      if (dupRes.ok) {
-        const dows = await dupRes.json();
-        const target = this.nickname.toLowerCase();
-        const matching = dows.filter((r) => (r.nickname || '').trim().toLowerCase() === target);
-        if (matching.length > 1 && matching[0].player_id !== this.playerId) {
+      const rpcRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/check_my_nickname_status`, {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({ p_player_id: this.playerId, p_nickname: this.nickname }),
+      });
+      if (rpcRes.ok) {
+        const missing = Boolean(await rpcRes.json());
+        if (missing) {
           this.nickname = '';
           localStorage.removeItem('dokudoku_nickname');
           return true;
         }
+        return false;
       }
     } catch {
       // 오프라인 무시
@@ -102,7 +122,11 @@ export class CloudRanking {
       const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/update_player_nickname`, {
         method: 'POST',
         headers: HEADERS,
-        body: JSON.stringify({ p_player_id: this.playerId, p_nickname: clean }),
+        body: JSON.stringify({
+          p_player_id: this.playerId,
+          p_nickname: clean,
+          p_player_secret: this.playerSecret,
+        }),
       });
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
@@ -124,7 +148,7 @@ export class CloudRanking {
     return { ok: true };
   }
 
-  async submitStageClear({ stageId, timeMs, scoreAdd, starsAdd, mistakes }) {
+  async submitStageClear({ stageId, timeMs, scoreAdd, starsAdd, mistakes, dailyDate = null }) {
     if (!this.nickname) return false;
     try {
       const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_stage_clear`, {
@@ -138,6 +162,8 @@ export class CloudRanking {
           p_score_add: Math.round(scoreAdd || 0),
           p_stars_add: Math.round(starsAdd || 1),
           p_mistakes: Math.round(mistakes || 0),
+          p_player_secret: this.playerSecret,
+          p_daily_date: dailyDate || null,
         }),
       });
       return res.ok;
@@ -148,20 +174,25 @@ export class CloudRanking {
 
   async fetchGlobalTop(limit = 30) {
     try {
-      // 먼저 왕관 집계 포함 RPC 호출, 아직 SQL 업그레이드 전이면 기존 테이블 폴백!
       const rpcRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_global_leaderboard`, {
         method: 'POST',
         headers: HEADERS,
-        body: JSON.stringify({ p_limit: limit }),
+        body: JSON.stringify({ p_limit: limit, p_viewer_id: this.playerId }),
       });
       if (rpcRes.ok) {
         return await rpcRes.json();
       }
-      const url = `${SUPABASE_URL}/rest/v1/player_scores?select=player_id,nickname,total_score,weekly_stars,max_stage&order=total_score.desc,updated_at.asc&limit=${limit}`;
-      const res = await fetch(url, { headers: HEADERS });
-      if (!res.ok) return null;
-      const rows = await res.json();
-      return rows.map((r) => ({ ...r, crowns: 0 }));
+      // 구버전 SQL 폴백
+      const oldRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_global_leaderboard`, {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({ p_limit: limit }),
+      });
+      if (oldRes.ok) {
+        const rows = await oldRes.json();
+        return rows.map((r) => ({ ...r, is_me: r.player_id === this.playerId }));
+      }
+      return null;
     } catch {
       return null;
     }
@@ -169,10 +200,35 @@ export class CloudRanking {
 
   async fetchStageTimeTop(stageId, limit = 20) {
     try {
+      const rpcRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_stage_time_leaderboard`, {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({ p_stage_id: stageId, p_limit: limit, p_viewer_id: this.playerId }),
+      });
+      if (rpcRes.ok) {
+        return await rpcRes.json();
+      }
       const url = `${SUPABASE_URL}/rest/v1/stage_records?select=player_id,nickname,best_time_ms,mistakes&stage_id=eq.${stageId}&nickname=not.is.null&order=best_time_ms.asc,updated_at.asc&limit=${limit}`;
       const res = await fetch(url, { headers: HEADERS });
       if (!res.ok) return null;
-      return await res.json();
+      const rows = await res.json();
+      return rows.map((r) => ({ ...r, is_me: r.player_id === this.playerId }));
+    } catch {
+      return null;
+    }
+  }
+
+  async fetchDailyPercentile(dailyDate, timeMs) {
+    if (!dailyDate) return null;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_daily_percentile`, {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({ p_daily_date: dailyDate, p_time_ms: Math.round(timeMs || 10000) }),
+      });
+      if (!res.ok) return null;
+      const rows = await res.json();
+      return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
     } catch {
       return null;
     }
