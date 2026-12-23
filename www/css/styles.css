@@ -1919,7 +1919,12 @@ html, body {
   box-shadow: 0 0 0 3px rgba(201, 118, 84, 0.22);
 }
 
-/* 1단계 실시간 인터랙티브 튜토리얼: 황금 반짝임 + 손가락 가이드 모션 */
+/* 5x5 튜토리얼: 황금 반짝임 + 가림 없는 정중앙 손가락 가이드 모션 */
+.tile-slot.tut-hand-slot {
+  position: relative;
+  z-index: 40;
+}
+
 .wood-tile.tut-glow {
   z-index: 6;
   animation: tutPulse 1.05s ease-in-out infinite !important;
@@ -1929,6 +1934,10 @@ html, body {
     inset 0 0 10px rgba(255, 248, 220, 0.55) !important;
 }
 
+.wood-tile.tut-hand-tile {
+  z-index: 40 !important;
+}
+
 @keyframes tutPulse {
   0%, 100% { transform: scale(1); filter: brightness(1.06); }
   50% { transform: scale(1.045); filter: brightness(1.16); }
@@ -1936,13 +1945,14 @@ html, body {
 
 .tut-hand {
   position: absolute;
-  right: -4px;
-  bottom: -10px;
-  z-index: 12;
-  font-size: 24px;
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -50%);
+  z-index: 45;
+  font-size: 25px;
   line-height: 1;
   pointer-events: none;
-  filter: drop-shadow(0 3px 4px rgba(32, 20, 10, 0.45));
+  filter: drop-shadow(0 3px 5px rgba(32, 20, 10, 0.52));
   animation: handTap 1.05s ease-in-out infinite;
 }
 
@@ -1951,17 +1961,17 @@ html, body {
 }
 
 @keyframes handTap {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  45% { transform: translate(-3px, -5px) scale(0.86); }
-  70% { transform: translate(0, 0) scale(1.05); }
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  45% { transform: translate(-50%, -58%) scale(0.84); }
+  70% { transform: translate(-50%, -50%) scale(1.06); }
 }
 
 @keyframes handDoubleTap {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  22% { transform: translate(-3px, -5px) scale(0.84); }
-  38% { transform: translate(0, 0) scale(1.02); }
-  56% { transform: translate(-3px, -5px) scale(0.84); }
-  75% { transform: translate(0, 0) scale(1.04); }
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  22% { transform: translate(-50%, -58%) scale(0.82); }
+  38% { transform: translate(-50%, -50%) scale(1.02); }
+  56% { transform: translate(-50%, -58%) scale(0.82); }
+  75% { transform: translate(-50%, -50%) scale(1.05); }
 }
 
 /* 실제 스마트폰 화면(19.5:9 / 20:9 등 긴 비율)에서도 트레이와 버튼·보드가 1px도 어긋나지 않도록 9:16 정밀 유지 */

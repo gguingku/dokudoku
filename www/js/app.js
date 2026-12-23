@@ -2,6 +2,7 @@
 
 import {
   PUZZLES,
+  TUTORIAL_PUZZLE,
   WOOD_PALETTE,
   ATELIER_TRAYS,
   ATELIER_TOKENS,
@@ -17,7 +18,7 @@ import { CloudRanking, formatTimeMs } from './ranking.js';
 import { getDailyPuzzleForDate } from './dailyPuzzles.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.17-beta';
+const APP_VERSION = 'v0.6.18-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -160,7 +161,9 @@ class DokuApp {
     this.seenRegionBarTip = false;
     this.seenSingleGlowTip = false;
     this.hasSetNickname = false;
-    this.interactiveTutStep = 0; // 0: 꺼짐, 1: 주변 한 칸 X, 2: 가로·세로줄 X, 3: 첫 도토리 더블탭
+    this.hasCompletedTutorial = false;
+    this.tutorialMode = false;
+    this.interactiveTutStep = 0; // 0: 꺼짐, 1: 주변 한 칸 X, 2: 가로·세로줄 X, 3: 첫 도토리 더블탭, 4: 남은 3개 직접 완성
 
     this.hints = 5;
     this.brooms = 3;
@@ -218,6 +221,11 @@ class DokuApp {
     this.loadProgress();
     this.ensureDecPastCleared();
     this.ensureDailyMissions();
+    const shouldRunTutFirst = !this.hasCompletedTutorial && this.clearedIds.size === 0;
+    if (shouldRunTutFirst) {
+      this.tutorialMode = true;
+      this.interactiveTutStep = 1;
+    }
     this.engine = new DokuEngine(this.getCurrentPuzzle());
 
     this.isDragging = false;
@@ -234,11 +242,8 @@ class DokuApp {
     this.resetIdleNudge();
     this.renderAll();
 
-    // v0.6.16: 첫 실행 시 게임을 해보기도 전에 닉네임부터 강요하지 않고 바로 튜토리얼·1단계 진입
-    if (this.stageIdx === 0 && this.clearedIds.size === 0) {
-      this.startInteractiveTutorial();
-    } else {
-      // 오늘의 퍼즐을 아직 완료하지 않았다면 앱 실행 시 오늘의 데일리 초대 팝업 표시
+    // v0.6.18: 첫 실행 시 전용 5×5 원목 튜토리얼 보드부터 자연스럽게 시작, 이후 오늘의 데일리 초대 확인
+    if (!shouldRunTutFirst) {
       this.maybeShowDailyInvite();
     }
     if (this.ranking.nickname) {
@@ -269,6 +274,9 @@ class DokuApp {
   }
 
   getCurrentPuzzle() {
+    if (this.tutorialMode) {
+      return TUTORIAL_PUZZLE;
+    }
     if (this.dailyModeKey) {
       return getDailyPuzzleForDate(this.dailyModeKey);
     }
@@ -296,6 +304,8 @@ class DokuApp {
       if (typeof d.seenRegionBarTip === 'boolean') this.seenRegionBarTip = d.seenRegionBarTip;
       if (typeof d.seenSingleGlowTip === 'boolean') this.seenSingleGlowTip = d.seenSingleGlowTip;
       if (typeof d.hasSetNickname === 'boolean') this.hasSetNickname = d.hasSetNickname;
+      if (typeof d.hasCompletedTutorial === 'boolean') this.hasCompletedTutorial = d.hasCompletedTutorial;
+      if (this.clearedIds.size > 0) this.hasCompletedTutorial = true;
       if (typeof d.hints === 'number') this.hints = d.hints;
       if (typeof d.brooms === 'number') this.brooms = d.brooms;
       if (typeof d.goldAcorns === 'number') this.goldAcorns = d.goldAcorns;
@@ -346,6 +356,7 @@ class DokuApp {
           seenRegionBarTip: this.seenRegionBarTip,
           seenSingleGlowTip: this.seenSingleGlowTip,
           hasSetNickname: this.hasSetNickname,
+          hasCompletedTutorial: this.hasCompletedTutorial,
           hints: this.hints,
           brooms: this.brooms,
           goldAcorns: this.goldAcorns,
@@ -743,7 +754,9 @@ class DokuApp {
     if (this.el.btnSpeedRelay) {
       this.el.btnSpeedRelay.addEventListener('click', () => {
         this.audio.playBoardReveal();
-        if (this.speedMode) {
+        if (this.tutorialMode) {
+          this.finishTutorialMode();
+        } else if (this.speedMode) {
           this.exitSpeedRelay();
         } else {
           this.startSpeedRelay();
@@ -935,6 +948,11 @@ class DokuApp {
     });
 
     this.el.btnNext.addEventListener('click', () => {
+      if (this.tutorialMode) {
+        this.audio.playButtonClick();
+        this.finishTutorialMode();
+        return;
+      }
       const stageId = !this.dailyModeKey ? PUZZLES[this.stageIdx].id : 0;
       if (stageId > 0 && stageId % 5 === 0) {
         this.hints += 2;
@@ -951,7 +969,11 @@ class DokuApp {
 
     this.el.btnReplay.addEventListener('click', () => {
       this.audio.playButtonClick();
-      this.resetStage();
+      if (this.tutorialMode) {
+        this.startInteractiveTutorial();
+      } else {
+        this.resetStage();
+      }
     });
     this.el.btnRefill.addEventListener('click', () => {
       this.requestRewardedAd('refill_lives', () => {
@@ -1069,12 +1091,7 @@ class DokuApp {
     });
     this.el.btnGuideAgain.addEventListener('click', () => {
       this.el.settingsModal.classList.remove('open');
-      if (this.stageIdx === 0 && !this.dailyModeKey) {
-        this.resetStage();
-        this.startInteractiveTutorial();
-      } else {
-        this.openTutorial();
-      }
+      this.startInteractiveTutorial();
     });
     this.el.btnWelcomeStart.addEventListener('click', async () => {
       const val = (this.el.welcomeNickInput.value || '').trim();
@@ -1226,6 +1243,8 @@ class DokuApp {
   switchStage(idx, targetMs = null) {
     this.speedMode = false;
     this.dailyModeKey = null;
+    this.tutorialMode = false;
+    this.interactiveTutStep = 0;
     this.stageIdx = idx;
     this.challengeTargetMs = targetMs;
     this.saveProgress();
@@ -1254,6 +1273,8 @@ class DokuApp {
 
   startDailyPuzzle(dateKey) {
     this.speedMode = false;
+    this.tutorialMode = false;
+    this.interactiveTutStep = 0;
     this.dailyModeKey = dateKey;
     this.el.metaModal.classList.remove('open');
     this.resetStage();
@@ -1271,6 +1292,7 @@ class DokuApp {
   startSpeedRelay() {
     this.speedMode = true;
     this.dailyModeKey = null;
+    this.tutorialMode = false;
     this.challengeTargetMs = null;
     this.interactiveTutStep = 0;
     this.speedScore = 0;
@@ -1476,14 +1498,25 @@ class DokuApp {
   }
 
   startInteractiveTutorial() {
-    if (this.dailyModeKey || this.stageIdx !== 0) return;
+    this.speedMode = false;
+    this.dailyModeKey = null;
+    this.challengeTargetMs = null;
+    this.tutorialMode = true;
     this.interactiveTutStep = 1;
-    this.renderCoach();
-    this.renderBoard();
+    this.resetStage();
+  }
+
+  finishTutorialMode() {
+    this.tutorialMode = false;
+    this.interactiveTutStep = 0;
+    this.hasCompletedTutorial = true;
+    this.seenBalloons = true;
+    this.saveProgress();
+    this.switchStage(this.stageIdx);
   }
 
   getInteractiveTutTargets() {
-    if (this.interactiveTutStep === 0 || this.dailyModeKey || this.stageIdx !== 0) return [];
+    if (!this.tutorialMode || this.interactiveTutStep === 0 || this.interactiveTutStep >= 4) return [];
     const pz = this.getCurrentPuzzle();
     if (!pz.starter) return [];
     const [sr, sc] = pz.starter;
@@ -1515,7 +1548,7 @@ class DokuApp {
       return list;
     }
     if (this.interactiveTutStep === 3) {
-      // ③ 유일하게 남은 첫 정답 칸 (예: (1, 0))
+      // ③ 유일하게 남은 첫 정답 칸 (5×5 튜토리얼 보드 [3, 0])
       const first = (pz.proofSteps && pz.proofSteps[0]) ? [pz.proofSteps[0][0], pz.proofSteps[0][1]] : null;
       if (first && this.engine.grid[first[0]][first[1]] !== 2) {
         return [first];
@@ -1525,7 +1558,7 @@ class DokuApp {
   }
 
   advanceInteractiveTutorialIfReady() {
-    if (this.interactiveTutStep === 0) return;
+    if (!this.tutorialMode || this.interactiveTutStep === 0 || this.interactiveTutStep >= 4) return;
     const targets = this.getInteractiveTutTargets();
     if (targets.length === 0) {
       if (this.interactiveTutStep === 1) {
@@ -1537,17 +1570,16 @@ class DokuApp {
         this.audio.playLineClear();
         this.vibrate('place');
       } else if (this.interactiveTutStep === 3) {
-        this.interactiveTutStep = 0;
+        this.interactiveTutStep = 4;
+        this.audio.playLineClear();
+        this.vibrate('place');
         this.showToast(this.t('tutLiveDone'));
-        if (!this.seenBalloons) {
-          setTimeout(() => this.openBalloons(), 1400);
-        }
       }
     }
   }
 
   openTutorial() {
-    this.openPracticeTutorial();
+    this.startInteractiveTutorial();
   }
 
   openPracticeTutorial() {
@@ -2537,15 +2569,21 @@ class DokuApp {
           : '';
     this.el.btnLevelPicker.classList.toggle('pill-hard', !this.dailyModeKey && !this.speedMode && pz.diff === 'hard');
     this.el.btnLevelPicker.classList.toggle('pill-boss', !this.dailyModeKey && !this.speedMode && pz.diff === 'boss');
-    this.el.btnLevelPicker.textContent = this.speedMode
-      ? this.t('speedTag').replace('{score}', String(this.speedScore))
-      : this.dailyModeKey
-        ? this.t('dailyTag').replace('{date}', this.dailyModeKey.slice(5))
-        : `${diffPrefix}${this.t('levelLabel').replace('{n}', pz.id)} ▾`;
+    this.el.btnLevelPicker.textContent = this.tutorialMode
+      ? this.t('tutTag')
+      : this.speedMode
+        ? this.t('speedTag').replace('{score}', String(this.speedScore))
+        : this.dailyModeKey
+          ? this.t('dailyTag').replace('{date}', this.dailyModeKey.slice(5))
+          : `${diffPrefix}${this.t('levelLabel').replace('{n}', pz.id)} ▾`;
 
     if (this.el.btnSpeedRelay) {
-      this.el.btnSpeedRelay.classList.toggle('active-speed', this.speedMode);
-      this.el.btnSpeedRelay.textContent = this.speedMode ? (this.lang === 'ko' ? '✕종료' : '✕Exit') : this.t('speedBtnLabel');
+      this.el.btnSpeedRelay.classList.toggle('active-speed', this.speedMode || this.tutorialMode);
+      this.el.btnSpeedRelay.textContent = this.tutorialMode
+        ? this.t('tutSkipBtn')
+        : this.speedMode
+          ? (this.lang === 'ko' ? '✕종료' : '✕Exit')
+          : this.t('speedBtnLabel');
     }
     this.renderAmbientParticles();
 
@@ -2580,7 +2618,7 @@ class DokuApp {
     const compact = totalIcons >= 7;
     this.el.regionBar.classList.toggle('compact', compact);
     const tokenImg = this.getActiveTokenImg();
-    const showRegionTip = !this.seenRegionBarTip && !this.dailyModeKey && this.getCurrentPuzzle().id >= 2;
+    const showRegionTip = !this.tutorialMode && !this.seenRegionBarTip && !this.dailyModeKey && this.getCurrentPuzzle().id >= 2;
     let tipAssigned = false;
     let html = '';
     for (let reg = 0; reg < targets.length; reg++) {
@@ -2657,46 +2695,20 @@ class DokuApp {
       this.el.coachBar.classList.remove('visible');
       return;
     }
-    if (!this.seenRegionBarTip && !this.dailyModeKey && this.getCurrentPuzzle().id >= 2 && this.interactiveTutStep === 0) {
+    if (this.tutorialMode) {
+      if (this.interactiveTutStep === 1) this.el.coachBar.textContent = this.t('tutLive1');
+      else if (this.interactiveTutStep === 2) this.el.coachBar.textContent = this.t('tutLive2');
+      else if (this.interactiveTutStep === 3) this.el.coachBar.textContent = this.t('tutLive3');
+      else this.el.coachBar.textContent = this.t('tutLiveDone');
+      this.el.coachBar.classList.add('visible');
+      return;
+    }
+    if (!this.seenRegionBarTip && !this.dailyModeKey && this.getCurrentPuzzle().id >= 2) {
       this.el.coachBar.textContent = this.t('regionTipPrompt');
       this.el.coachBar.classList.add('visible');
       return;
     }
-    if (this.dailyModeKey || this.stageIdx !== 0) {
-      this.el.coachBar.classList.remove('visible');
-      return;
-    }
-    if (this.interactiveTutStep === 1) {
-      this.el.coachBar.textContent = this.t('tutLive1');
-      this.el.coachBar.classList.add('visible');
-      return;
-    }
-    if (this.interactiveTutStep === 2) {
-      this.el.coachBar.textContent = this.t('tutLive2');
-      this.el.coachBar.classList.add('visible');
-      return;
-    }
-    if (this.interactiveTutStep === 3) {
-      this.el.coachBar.textContent = this.t('tutLive3');
-      this.el.coachBar.classList.add('visible');
-      return;
-    }
-    const placed = this.engine.countPlaced();
-    let xCount = 0;
-    for (let r = 0; r < this.engine.size; r++) {
-      for (let c = 0; c < this.engine.size; c++) {
-        if (this.engine.grid[r][c] === 1) xCount++;
-      }
-    }
-    if (placed === 1 && xCount < 4) {
-      this.el.coachBar.textContent = this.t('coachStep1');
-      this.el.coachBar.classList.add('visible');
-    } else if (placed === 1) {
-      this.el.coachBar.textContent = this.t('coachStep2');
-      this.el.coachBar.classList.add('visible');
-    } else {
-      this.el.coachBar.classList.remove('visible');
-    }
+    this.el.coachBar.classList.remove('visible');
   }
 
   renderModeState() {
@@ -2858,6 +2870,8 @@ class DokuApp {
         }
 
         if (tutHandKey === `${r},${c}`) {
+          cellWrap.classList.add('tut-hand-slot');
+          tile.classList.add('tut-hand-tile');
           tile.insertAdjacentHTML(
             'beforeend',
             `<span class="tut-hand ${this.interactiveTutStep === 3 ? 'double-tap' : ''}">👆</span>`
@@ -2894,8 +2908,11 @@ class DokuApp {
       }
     }
 
-    // 1~30단계 1칸 남음 자동 반짝임이 처음 등장한 순간 시연 설명 자동 표시
+    // 2~30단계 1칸 남음 자동 반짝임이 처음 등장한 순간 시연 설명 자동 표시 (5×5 튜토리얼 및 1단계에서는 방해 금지)
     if (
+      !this.tutorialMode &&
+      curPz &&
+      curPz.id >= 2 &&
       !this.seenSingleGlowTip &&
       singletonSet.size > 0 &&
       this.interactiveTutStep === 0 &&
@@ -3179,6 +3196,18 @@ class DokuApp {
   }
 
   handleStageClear() {
+    if (this.tutorialMode) {
+      this.hasCompletedTutorial = true;
+      this.seenBalloons = true;
+      this.interactiveTutStep = 0;
+      this.saveProgress();
+      this.playClearCelebration();
+      setTimeout(() => {
+        this.audio.playClear();
+        this.renderModals();
+      }, 650);
+      return;
+    }
     if (this.speedMode) {
       this.speedScore += 1;
       this.speedRelayWinsTotal += 1;
@@ -3406,6 +3435,18 @@ class DokuApp {
         this.el.clearMascot.style.transform = '';
       }
       const pz = this.getCurrentPuzzle();
+      if (this.tutorialMode) {
+        this.el.clearTitle.textContent = this.t('tutClearTitle');
+        this.el.clearSub.innerHTML = `<div class="clear-stat-row"><span class="clear-stat-pill">${this.t('tutClearSub')}</span></div>`;
+        if (this.el.dailySpeedPill) this.el.dailySpeedPill.style.display = 'none';
+        if (this.el.missionClearBox) this.el.missionClearBox.style.display = 'none';
+        this.el.giftBadge.style.display = 'none';
+        this.el.streakBadge.style.display = 'none';
+        this.el.btnDoubleGift.style.display = 'none';
+        this.el.btnNext.textContent = this.clearedIds.size > 0 ? this.t('tutReturnBtn') : this.t('tutClearBtn');
+        this.el.btnReplay.textContent = this.t('replay');
+        return;
+      }
       const stars = this.engine.mistakes === 0 ? 3 : 1;
       const isDaily = Boolean(this.dailyModeKey);
       const isLast = !isDaily && pz.id === PUZZLES.length;

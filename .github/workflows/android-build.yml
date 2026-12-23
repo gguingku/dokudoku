@@ -107,11 +107,11 @@ jobs:
           AAB=android/app/build/outputs/bundle/release/app-release.aab
           test -s "$APK" && test -s "$AAB"
           mkdir -p handoff
-          cp "$APK" handoff/v0.6.17_DokuDoku_Preview.apk
-          cp "$AAB" handoff/v0.6.17_DokuDoku_PlayStore.aab
+          cp "$APK" handoff/v0.6.18_DokuDoku_Preview.apk
+          cp "$AAB" handoff/v0.6.18_DokuDoku_PlayStore.aab
           (cd handoff && sha256sum *.apk *.aab > SHA256SUMS.txt)
       - name: Publish Private Draft Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v0.6.17-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.6.17-beta (입체 나무 나침반 + v0.6.16 통합판 · 미리보기 APK & 정식 AAB)" --notes "도쿠도쿠 v0.6.17-beta: v0.6.16 출시 품질 통합판 기반 + 둥근 입체 나무 나침반 아이콘 리뉴얼, 나침반 한 줄 규칙 명확화, 미확인 기믹 연쇄 시연 가이드 적용."
+          gh release create "v0.6.18-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.6.18-beta (전용 5×5 원목 튜토리얼 개편 · 미리보기 APK & 정식 AAB)" --notes "도쿠도쿠 v0.6.18-beta: 전용 5×5 원목 튜토리얼 보드 신설(1단계 분리), 손가락 가림/칸 어긋남 완전 해결, 저화질 2차 튜토리얼 팝업 제거 후 자연스럽게 1단계 진입."
