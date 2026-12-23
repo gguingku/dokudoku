@@ -107,11 +107,11 @@ jobs:
           AAB=android/app/build/outputs/bundle/release/app-release.aab
           test -s "$APK" && test -s "$AAB"
           mkdir -p handoff
-          cp "$APK" handoff/v0.6.19_DokuDoku_Preview.apk
-          cp "$AAB" handoff/v0.6.19_DokuDoku_PlayStore.aab
+          cp "$APK" handoff/v0.6.20_DokuDoku_Preview.apk
+          cp "$AAB" handoff/v0.6.20_DokuDoku_PlayStore.aab
           (cd handoff && sha256sum *.apk *.aab > SHA256SUMS.txt)
       - name: Publish Private Draft Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v0.6.19-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.6.19-beta (5×5 연속 드래그 × 시연 & 터치 안정화 · 미리보기 APK & 정식 AAB)" --notes "도쿠도쿠 v0.6.19-beta: 5×5 튜토리얼 내 꾹 눌러 연속 드래그 × 표시 트랙 및 슬라이드 손가락 시연 추가, 모바일 터치 드래그 도중 타일 DOM 유지 처리로 연속 드래그 반응성 개선."
+          gh release create "v0.6.20-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.6.20-beta (9단계 친절한 5×5 완주 튜토리얼 · 미리보기 APK & 정식 AAB)" --notes "도쿠도쿠 v0.6.20-beta: 5×5 튜토리얼을 처음부터 마지막 별자리 완성까지 9단계로 세밀하게 안내 (3칸 가로 드래그, 떨어진 칸 관통 드래그, 황금 1칸 반짝임 설명+더블탭, 마지막 주변 × 및 별자리 마무리까지 완주)."

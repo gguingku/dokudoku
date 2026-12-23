@@ -18,7 +18,7 @@ import { CloudRanking, formatTimeMs } from './ranking.js';
 import { getDailyPuzzleForDate } from './dailyPuzzles.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.19-beta';
+const APP_VERSION = 'v0.6.20-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -1513,7 +1513,7 @@ class DokuApp {
   }
 
   getInteractiveTutTargets() {
-    if (!this.tutorialMode || this.interactiveTutStep === 0 || this.interactiveTutStep >= 4) return [];
+    if (!this.tutorialMode || this.interactiveTutStep === 0 || this.interactiveTutStep > 9) return [];
     const pz = this.getCurrentPuzzle();
     if (!pz.starter) return [];
     const [sr, sc] = pz.starter;
@@ -1545,42 +1545,68 @@ class DokuApp {
       return list;
     }
     if (this.interactiveTutStep === 3) {
-      // ③ 유일하게 남은 첫 정답 칸 (5×5 튜토리얼 보드 [3, 0])
-      const first = (pz.proofSteps && pz.proofSteps[0]) ? [pz.proofSteps[0][0], pz.proofSteps[0][1]] : null;
-      if (first && this.engine.grid[first[0]][first[1]] !== 2) {
-        return [first];
-      }
+      return this.engine.grid[3][0] !== 2 ? [[3, 0]] : [];
+    }
+    if (this.interactiveTutStep === 4) {
+      // ④ (3,0)과 같은 가로줄 3칸 연속 드래그: [3,2],[3,3],[3,4]
+      return [[3, 2], [3, 3], [3, 4]].filter(([r, c]) => this.engine.grid[r][c] === 0);
+    }
+    if (this.interactiveTutStep === 5) {
+      // ⑤ 파란 구역 정답 [4,2] 더블탭 배치
+      return this.engine.grid[4][2] !== 2 ? [[4, 2]] : [];
+    }
+    if (this.interactiveTutStep === 6) {
+      // ⑥ 떨어져 있는 바닥 줄 한 번에 가로질러 드래그: [4,0] .. [4,3],[4,4]
+      return [[4, 0], [4, 3], [4, 4]].filter(([r, c]) => this.engine.grid[r][c] === 0);
+    }
+    if (this.interactiveTutStep === 7) {
+      // ⑦ 분홍 1칸 남음 반짝임 [2,3] 더블탭 배치
+      return this.engine.grid[2][3] !== 2 ? [[2, 3]] : [];
+    }
+    if (this.interactiveTutStep === 8) {
+      // ⑧ [2,3] 주변/가로세로 [0,3],[2,4] × 표시
+      return [[0, 3], [2, 4]].filter(([r, c]) => this.engine.grid[r][c] === 0);
+    }
+    if (this.interactiveTutStep === 9) {
+      // ⑨ 마지막 별자리 [0,4] 더블탭 마무리 완성
+      return this.engine.grid[0][4] !== 2 ? [[0, 4]] : [];
     }
     return [];
   }
 
   advanceInteractiveTutorialIfReady() {
-    if (!this.tutorialMode || this.interactiveTutStep === 0 || this.interactiveTutStep >= 4) return;
-    const targets = this.getInteractiveTutTargets();
-    if (targets.length === 0) {
-      if (this.interactiveTutStep === 1) {
-        this.interactiveTutStep = 2;
-        this.audio.playLineClear();
-        this.vibrate('place');
-      } else if (this.interactiveTutStep === 2) {
-        this.interactiveTutStep = 3;
-        this.audio.playLineClear();
-        this.vibrate('place');
-      } else if (this.interactiveTutStep === 3) {
-        this.interactiveTutStep = 4;
-        this.audio.playLineClear();
-        this.vibrate('place');
-        this.showToast(this.t('tutLiveDone'));
+    if (!this.tutorialMode || this.interactiveTutStep === 0 || this.interactiveTutStep > 9) return;
+    let moved = false;
+    while (this.interactiveTutStep <= 9 && this.getInteractiveTutTargets().length === 0) {
+      moved = true;
+      if (this.interactiveTutStep < 9) {
+        this.interactiveTutStep += 1;
+      } else {
+        this.interactiveTutStep = 10;
+        break;
       }
+    }
+    if (moved) {
+      this.audio.playLineClear();
+      this.vibrate('place');
     }
   }
 
   getTutDragGuide(tutTargets) {
     if (!this.tutorialMode || !tutTargets || tutTargets.length === 0) return null;
-    if (this.interactiveTutStep === 3) {
+    if ([3, 5, 7, 9].includes(this.interactiveTutStep)) {
       return { mode: 'double', start: tutTargets[0], dx: 0, dy: 0 };
     }
-    if (this.interactiveTutStep === 1 || this.interactiveTutStep === 2) {
+    if (this.interactiveTutStep === 6) {
+      // 떨어져 있는 [4,0] ↔ [4,3]/[4,4] 를 가로질러 한 번에 드래그하는 전용 가이드 레일
+      const cols = tutTargets.map(([, c]) => c);
+      const minC = Math.min(...cols);
+      const maxC = Math.max(...cols);
+      if (maxC > minC) {
+        return { mode: 'drag', dir: 'H', start: [4, minC], dx: maxC - minC, dy: 0 };
+      }
+    }
+    if (this.interactiveTutStep === 1 || this.interactiveTutStep === 2 || this.interactiveTutStep === 4) {
       const n = this.engine.size;
       const tSet = new Set(tutTargets.map(([r, c]) => `${r},${c}`));
       let best = null;
@@ -2737,10 +2763,10 @@ class DokuApp {
       return;
     }
     if (this.tutorialMode) {
-      if (this.interactiveTutStep === 1) this.el.coachBar.textContent = this.t('tutLive1');
-      else if (this.interactiveTutStep === 2) this.el.coachBar.textContent = this.t('tutLive2');
-      else if (this.interactiveTutStep === 3) this.el.coachBar.textContent = this.t('tutLive3');
-      else this.el.coachBar.textContent = this.t('tutLiveDone');
+      const stepKey = this.interactiveTutStep >= 1 && this.interactiveTutStep <= 9
+        ? `tutLive${this.interactiveTutStep}`
+        : 'tutLiveDone';
+      this.el.coachBar.textContent = this.t(stepKey);
       this.el.coachBar.classList.add('visible');
       return;
     }
