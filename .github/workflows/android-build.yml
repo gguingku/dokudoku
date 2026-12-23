@@ -107,11 +107,11 @@ jobs:
           AAB=android/app/build/outputs/bundle/release/app-release.aab
           test -s "$APK" && test -s "$AAB"
           mkdir -p handoff
-          cp "$APK" handoff/v0.6.16_DokuDoku_Preview.apk
-          cp "$AAB" handoff/v0.6.16_DokuDoku_PlayStore.aab
+          cp "$APK" handoff/v0.6.17_DokuDoku_Preview.apk
+          cp "$AAB" handoff/v0.6.17_DokuDoku_PlayStore.aab
           (cd handoff && sha256sum *.apk *.aab > SHA256SUMS.txt)
       - name: Publish Private Draft Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v0.6.16-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.6.16-beta (출시 품질 통합판 · 미리보기 APK & 정식 AAB)" --notes "도쿠도쿠 v0.6.16-beta: 안드로이드 단일 소스 통합(AdMob·진동·인앱업데이트·AD_ID) + 필수 기능 자동 빌드 게이트 + 비밀 토큰 랭킹 보안 + 서버 직접 점수 계산 + 데일리 전용 56종(요일별 난이도) & 상위% 복구 + 개인정보처리방침 최신화 + 욕설 오탐 수정 + 3판 후 닉네임 권유."
+          gh release create "v0.6.17-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.6.17-beta (입체 나무 나침반 + v0.6.16 통합판 · 미리보기 APK & 정식 AAB)" --notes "도쿠도쿠 v0.6.17-beta: v0.6.16 출시 품질 통합판 기반 + 둥근 입체 나무 나침반 아이콘 리뉴얼, 나침반 한 줄 규칙 명확화, 미확인 기믹 연쇄 시연 가이드 적용."

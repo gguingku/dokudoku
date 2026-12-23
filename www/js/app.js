@@ -17,7 +17,7 @@ import { CloudRanking, formatTimeMs } from './ranking.js';
 import { getDailyPuzzleForDate } from './dailyPuzzles.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.16-beta';
+const APP_VERSION = 'v0.6.17-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -59,6 +59,22 @@ const WOOD_KNOT_SVG = `
   <ellipse cx="20" cy="20" rx="7.2" ry="5.2" fill="rgba(82, 56, 34, 0.24)" stroke="rgba(72, 48, 28, 0.62)" stroke-width="1.5"/>
   <circle cx="20" cy="20" r="2.6" fill="rgba(68, 44, 24, 0.68)"/>
 </svg>`;
+
+function buildCompassSvg(dir, extraClass = '') {
+  const deg = dir === 'R' ? 90 : dir === 'D' ? 180 : dir === 'L' ? 270 : 0;
+  return `
+  <svg class="compass-dial ${extraClass}" viewBox="0 0 36 36" aria-hidden="true">
+    <circle cx="18" cy="18" r="15.5" fill="#9E6D3B" stroke="#5A3918" stroke-width="1.8"/>
+    <circle cx="18" cy="18" r="12.5" fill="#FFF7E6" stroke="#D1AD75" stroke-width="1.2"/>
+    <circle cx="18" cy="7.2" r="1" fill="#A68255"/><circle cx="28.8" cy="18" r="1" fill="#A68255"/>
+    <circle cx="18" cy="28.8" r="1" fill="#A68255"/><circle cx="7.2" cy="18" r="1" fill="#A68255"/>
+    <g transform="rotate(${deg} 18 18)">
+      <polygon points="18,6.5 22.8,19 18,16.5 13.2,19" fill="#C94B38" stroke="#7A2315" stroke-width="1" stroke-linejoin="round"/>
+      <polygon points="18,28 21,18.8 18,16.8 15,18.8" fill="#5D442B"/>
+    </g>
+    <circle cx="18" cy="18" r="2.3" fill="#F2C86B" stroke="#5A3918" stroke-width="0.9"/>
+  </svg>`;
+}
 
 function buildCarvedXSvg(carveColor) {
   return `
@@ -1107,6 +1123,9 @@ class DokuApp {
       this.audio.playBoardReveal();
       this.stopMiniBoardDemo();
       this.el.guideModal.classList.remove('open');
+      // 한 판에 미확인 신규 규칙이 여러 개면 순서대로 전부 시연 안내
+      const curPz = this.getCurrentPuzzle();
+      if (curPz) this.showNextUnseenGimmickGuide(curPz);
     });
 
     this.el.boardGrid.addEventListener('pointermove', (e) => {
@@ -1171,15 +1190,8 @@ class DokuApp {
     this.switchStage(nextIdx);
   }
 
-  switchStage(idx, targetMs = null) {
-    this.speedMode = false;
-    this.dailyModeKey = null;
-    this.stageIdx = idx;
-    this.challengeTargetMs = targetMs;
-    this.saveProgress();
-    this.resetStage();
-
-    const pz = PUZZLES[idx];
+  showNextUnseenGimmickGuide(pz) {
+    if (!pz) return false;
     const hasTwin = (pz.regTargets || []).includes(2);
     const hasMoss = (pz.moss || []).length > 0;
     const hasComp = (pz.compasses || []).length > 0;
@@ -1188,19 +1200,38 @@ class DokuApp {
       this.seenCompassGuide = true;
       this.saveProgress();
       this.openDemoGuide('compass', this.t('compassGuideTitle'), this.t('compassGuideDesc'));
-    } else if (hasMoss && !this.seenMossGuide) {
+      return true;
+    }
+    if (hasMoss && !this.seenMossGuide) {
       this.seenMossGuide = true;
       this.saveProgress();
       this.openDemoGuide('moss', this.t('mossGuideTitle'), this.t('mossGuideDesc'));
-    } else if (hasTwin && !this.seenTwinGuide) {
+      return true;
+    }
+    if (hasTwin && !this.seenTwinGuide) {
       this.seenTwinGuide = true;
       this.saveProgress();
       this.openDemoGuide('twin', this.t('twinGuideTitle'), this.t('twinGuideDesc'));
-    } else if (!pz.starter && !this.seenBlankGuide) {
+      return true;
+    }
+    if (!pz.starter && !this.seenBlankGuide) {
       this.seenBlankGuide = true;
       this.saveProgress();
       this.openDemoGuide('blank', this.t('blankGuideTitle'), this.t('blankGuideDesc'));
+      return true;
     }
+    return false;
+  }
+
+  switchStage(idx, targetMs = null) {
+    this.speedMode = false;
+    this.dailyModeKey = null;
+    this.stageIdx = idx;
+    this.challengeTargetMs = targetMs;
+    this.saveProgress();
+    this.resetStage();
+
+    this.showNextUnseenGimmickGuide(PUZZLES[idx]);
 
     if (this.pendingAutoCrossRefill) {
       this.pendingAutoCrossRefill = false;
@@ -1226,6 +1257,8 @@ class DokuApp {
     this.dailyModeKey = dateKey;
     this.el.metaModal.classList.remove('open');
     this.resetStage();
+    // 데일리에서도 나침반·이끼·쌍둥이 등 미확인 기믹을 만나면 즉시 시연 설명 표시
+    this.showNextUnseenGimmickGuide(this.getCurrentPuzzle());
   }
 
   getSpeedRelayPuzzle() {
@@ -1781,11 +1814,11 @@ class DokuApp {
       compass: {
         cols: 3,
         colors: ['dc-sage', 'dc-peach', 'dc-peach', 'dc-sky', 'dc-sky', 'dc-butter', 'dc-sage', 'dc-butter', 'dc-butter'],
-        comp: { idx: 3, arrow: '→' },
+        comp: { idx: 4, dir: 'R' },
         steps: [
-          { x: [], a: [], glow: [3] },
-          { x: [], a: [], glow: [4, 5] },
-          { x: [4], a: [5], glow: [] },
+          { x: [], a: [], glow: [4] },
+          { x: [3, 4], a: [], glow: [5] },
+          { x: [3, 4], a: [5], glow: [] },
         ],
       },
     };
@@ -1806,7 +1839,7 @@ class DokuApp {
           return `
             <div class="demo-cell ${isMoss ? 'dc-moss' : cls} ${isGlow ? 'dc-glow' : ''}">
               ${isTwin ? '<span class="demo-twin">×2</span>' : ''}
-              ${hasA ? `<img class="demo-acorn" src="${tokenImg}" alt="" />` : hasX ? '<span class="demo-x">×</span>' : isMoss ? '🌿' : isComp ? `<span class="demo-comp">${cfg.comp.arrow}</span>` : ''}
+              ${hasA ? `<img class="demo-acorn" src="${tokenImg}" alt="" />` : hasX && isComp ? `${buildCompassSvg(cfg.comp.dir, 'cornered')}<span class="demo-x">×</span>` : hasX ? '<span class="demo-x">×</span>' : isMoss ? '🌿' : isComp ? buildCompassSvg(cfg.comp.dir, 'demo-comp-dial') : ''}
             </div>`;
         })
         .join('');
@@ -2781,7 +2814,7 @@ class DokuApp {
           tile.insertAdjacentHTML('beforeend', '<span class="twin-tag">×2</span>');
         }
         if (compDir && !mossed) {
-          tile.insertAdjacentHTML('beforeend', `<span class="compass-tag" title="나침반">${COMPASS_ARROWS[compDir]}</span>`);
+          tile.insertAdjacentHTML('beforeend', buildCompassSvg(compDir, state === 1 || state === 3 ? 'cornered' : ''));
         }
 
         if (blocked) {
@@ -2797,7 +2830,7 @@ class DokuApp {
             }
           }
         } else {
-          if (this.patternAid && state === 0) {
+          if (this.patternAid && state === 0 && !compDir) {
             tile.insertAdjacentHTML('beforeend', getCarvedPattern(reg));
           }
           if (state === 1) {
