@@ -107,11 +107,11 @@ jobs:
           AAB=android/app/build/outputs/bundle/release/app-release.aab
           test -s "$APK" && test -s "$AAB"
           mkdir -p handoff
-          cp "$APK" handoff/v0.6.21_DokuDoku_Preview.apk
-          cp "$AAB" handoff/v0.6.21_DokuDoku_PlayStore.aab
+          cp "$APK" handoff/v0.6.22_DokuDoku_Preview.apk
+          cp "$AAB" handoff/v0.6.22_DokuDoku_PlayStore.aab
           (cd handoff && sha256sum *.apk *.aab > SHA256SUMS.txt)
       - name: Publish Private Draft Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v0.6.21-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.6.21-beta (안드로이드 실행 경로 수정 긴급 패치 · 미리보기 APK & 정식 AAB)" --notes "도쿠도쿠 v0.6.21-beta: 로컬 빌드 APK/AAB 에셋 루트 경로(assets/index.html) 교정으로 실행 오류(ERR_INVALID_RESPONSE) 완전 해결 + 9단계 5×5 완주 튜토리얼 포함."
+          gh release create "v0.6.22-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.6.22-beta (AAA 전면 폴리싱 · A안 슬림 트레이 · 나침반 방향 명확화 · 시연 보드 정비)" --notes "도쿠도쿠 v0.6.22-beta: 6종 원목 트레이 A안 슬림 테두리/무결점 결 정제(보드 폭 91% 정사각형 확장), 단방향 대형 촉 나침반 리뉴얼, 모든 안내 미니보드 1:1 정사각형+음각 X+연결 구역 정비, 안드로이드 배너 하단 여백 정리."

@@ -40,8 +40,8 @@ html, body {
   position: absolute;
   inset: 0;
   z-index: 1;
-  transform: scale(1.23);
-  transform-origin: 50% 49.5%;
+  transform: scale(1);
+  transform-origin: 50% 50%;
 }
 
 .tray-img {
@@ -58,8 +58,8 @@ html, body {
 .top-table-bar {
   position: absolute;
   top: 2.2%;
-  left: 6%;
-  right: 6%;
+  left: 4%;
+  right: 4%;
   z-index: 6;
   display: flex;
   flex-direction: row;
@@ -70,18 +70,19 @@ html, body {
 
 .top-left-group {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .speed-pill-btn {
   background: linear-gradient(135deg, #FFF2CF 0%, #F7D488 100%);
   border: 1.5px solid #C99137;
   color: #6B3C0C;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 900;
-  padding: 4px 8px;
+  padding: 4px 7px;
+  white-space: nowrap;
   border-radius: 999px;
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(133, 86, 22, 0.16);
@@ -803,12 +804,12 @@ html, body {
   filter: drop-shadow(1px 2px 2px rgba(56, 38, 22, 0.32)) drop-shadow(0 0 6px rgba(217, 122, 84, 0.65));
 }
 
-.wk-back   { left: 17.2%; top: 24.0%; width: 8.9%; height: 5.0%; }
-.wk-pause  { left: 73.9%; top: 24.0%; width: 8.9%; height: 5.0%; }
-.wk-b0 { left: 21.5%; top: 70.9%; width: 8.8%; height: 4.95%; }
-.wk-b1 { left: 37.8%; top: 70.9%; width: 8.8%; height: 4.95%; }
-.wk-b2 { left: 54.1%; top: 70.9%; width: 8.8%; height: 4.95%; }
-.wk-b3 { left: 70.4%; top: 70.9%; width: 8.8%; height: 4.95%; }
+.wk-back   { left: 6.2%; top: 16.9%; width: 8.6%; height: 4.84%; }
+.wk-pause  { left: 85.2%; top: 16.9%; width: 8.6%; height: 4.84%; }
+.wk-b0 { left: 22.8%; top: 79.8%; width: 8.8%; height: 4.95%; }
+.wk-b1 { left: 45.6%; top: 79.8%; width: 8.8%; height: 4.95%; }
+.wk-b2 { left: 54.1%; top: 79.8%; width: 8.8%; height: 4.95%; }
+.wk-b3 { left: 68.4%; top: 79.8%; width: 8.8%; height: 4.95%; }
 
 .broom-badge { background: #64805A; }
 .gold-badge  { background: #C27B2B; }
@@ -880,9 +881,10 @@ html, body {
   background: #4A3928;
   color: #FCF7EF;
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
-  padding: 5px 14px;
+  padding: 5px 10px;
+  white-space: nowrap;
   border-radius: 999px;
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(74, 57, 40, 0.2);
@@ -986,25 +988,26 @@ html, body {
    ========================================================================= */
 .wood-bead {
   position: absolute;
-  top: 25.1%;
-  width: 4.9%;
-  height: 2.75%;
+  top: 19.34%;
+  width: 5.5%;
+  height: 3.1%;
+  transform: translate(-50%, -50%);
   z-index: 7;
   pointer-events: none;
   object-fit: contain;
-  filter: drop-shadow(2.5px 3.5px 2.5px rgba(55, 38, 22, 0.44));
+  filter: drop-shadow(2px 3px 2.5px rgba(55, 38, 22, 0.44));
   transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), filter 0.32s ease;
 }
 
 .wood-bead.gone {
   opacity: 0;
-  transform: scale(0.35) translateY(-6px);
+  transform: translate(-50%, -50%) scale(0.35) translateY(-6px);
   filter: drop-shadow(0 0 0 rgba(0, 0, 0, 0));
 }
 
-.wb-0 { left: 39.3%; }
-.wb-1 { left: 47.5%; }
-.wb-2 { left: 55.7%; }
+.wb-0 { left: 41.8%; }
+.wb-1 { left: 50.0%; }
+.wb-2 { left: 58.2%; }
 
 /* 색상별 도토리 배치 현황바 (구슬과 퍼즐판 사이 여유 공간에 정밀 고정) */
 .region-bar {
@@ -1068,7 +1071,7 @@ html, body {
 /* 1단계 입문 실시간 코치 배너 (상단 1줄 바 아래 여유 공간에 배치 — 트레이와 겹침 없음) */
 .coach-bar {
   position: absolute;
-  top: 9.2%;
+  top: 8.4%;
   left: 50%;
   transform: translateX(-50%);
   z-index: 12;
@@ -1169,10 +1172,10 @@ html, body {
 /* 원목 트레이 중앙 퍼즐 영역 — 트레이 테두리·블록 간격 최소화로 10×10도 시원하게 최대 확장 */
 .board-bed {
   position: absolute;
-  left: 14.3%;
-  top: 31.3%;
-  width: 71.4%;
-  height: 38.6%;
+  left: 4.5%;
+  top: 26.8%;
+  width: 91.0%;
+  height: 51.19%;
   z-index: 5;
   display: grid;
   touch-action: none;
@@ -1530,32 +1533,39 @@ html, body {
 .compass-dial {
   position: relative;
   z-index: 2;
-  width: 66%;
-  height: 66%;
+  width: 76%;
+  height: 76%;
   pointer-events: none;
-  filter: drop-shadow(0 1.5px 2px rgba(64, 42, 18, 0.32));
+  filter: drop-shadow(0 1.5px 2px rgba(64, 42, 18, 0.34));
 }
 
 .compass-dial.cornered {
   position: absolute;
-  bottom: 1.5px;
-  right: 1.5px;
+  bottom: 1px;
+  right: 1px;
   z-index: 4;
-  width: 40%;
-  height: 40%;
-  opacity: 0.92;
+  width: 44%;
+  height: 44%;
+  opacity: 0.96;
 }
 
 .compass-dial.demo-comp-dial {
-  width: 74%;
-  height: 74%;
+  width: 82%;
+  height: 82%;
 }
 
 .demo-cell .compass-dial.cornered {
-  width: 42%;
-  height: 42%;
+  width: 45%;
+  height: 45%;
   bottom: 1px;
   right: 1px;
+}
+
+.guide-title-compass {
+  width: 22px;
+  height: 22px;
+  vertical-align: -5px;
+  margin-right: 4px;
 }
 
 .wood-tile.moss-tile {
@@ -1786,6 +1796,14 @@ html, body {
   background: rgba(58, 44, 31, 0.78);
   color: rgba(252, 247, 239, 0.75);
   font-size: 10.5px;
+}
+
+.ad-safe-zone.native-ad-hidden {
+  height: 2px;
+  background: transparent;
+  color: transparent;
+  overflow: hidden;
+  padding: 0;
 }
 
 /* 모달 (클리어 · 기회소진 · 설정 · 첫판 가이드) */
@@ -2046,8 +2064,8 @@ html, body {
     background: transparent;
   }
   .tray-zoom {
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.9) 5%, #000 11%, #000 89%, rgba(0, 0, 0, 0.9) 95%, transparent 100%);
-    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.9) 5%, #000 11%, #000 89%, rgba(0, 0, 0, 0.9) 95%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.94) 4%, #000 9%, #000 91%, rgba(0, 0, 0, 0.94) 96%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.94) 4%, #000 9%, #000 91%, rgba(0, 0, 0, 0.94) 96%, transparent 100%);
   }
   .top-table-bar {
     top: max(1.6%, env(safe-area-inset-top, 6px));
@@ -2055,10 +2073,9 @@ html, body {
 }
 
 /* =========================================================================
-   v0.6.0 전면 UI/UX 폴리싱 (14-1 ~ 14-7 피드백 전량 반영)
+   v0.6.22 AAA A안 슬림 테두리 + 위아래 배경 자연 연장 + 균형 3버튼 정렬
    ========================================================================= */
 
-/* 14-4: 위·아래 여백 색깔 이질감·단차 0% (상단 4% / 하단 96% 실제 원목·린넨 텍스처를 1.23배 폭 맞춰 위아래 끝까지 자연 연장) */
 .viewport {
   position: relative;
   overflow: hidden;
@@ -2070,24 +2087,24 @@ html, body {
   position: fixed;
   left: 0;
   right: 0;
-  height: 22vh;
+  height: 11.5vh;
   z-index: 0;
-  background-image: var(--tray-bg-url, url('../assets/tray_birch.jpg'));
-  background-size: calc(min(100vw, 100dvh * 756 / 1344) * 1.23) auto;
+  background-image: var(--tray-bg-url, url('../assets/tray_birch.jpg?v=082'));
+  background-size: min(100vw, calc(100dvh * 756 / 1344)) auto;
   background-repeat: no-repeat;
   pointer-events: none;
 }
 .viewport::before {
   top: 0;
-  background-position: 50% 4%;
-  -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 65%, transparent 100%);
+  background-position: 50% 0%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
 }
 .viewport::after {
   bottom: 0;
-  background-position: 50% 96%;
-  -webkit-mask-image: linear-gradient(to top, #000 65%, transparent 100%);
-  mask-image: linear-gradient(to top, #000 65%, transparent 100%);
+  background-position: 50% 100%;
+  -webkit-mask-image: linear-gradient(to top, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 55%, transparent 100%);
 }
 .game-stage {
   position: relative;
@@ -2117,11 +2134,11 @@ html, body {
   letter-spacing: -0.2px;
 }
 
-/* 14-1: 색상별 남은 말 현황바를 보드판 상단과 일체형 탭으로 통합 (bottom 기준 고정 -> 모든 폰에서 겹침 0.0px 수학적 보장!) */
+/* 색상별 남은 말 현황바를 보드판 상단과 일체형 탭으로 통합 */
 .region-bar {
   top: auto;
-  bottom: 67.8%;
-  padding: 2.5px 10px 2.5px;
+  bottom: 73.2%;
+  padding: 2px 9px;
   border-radius: 12px 12px 0 0;
   background: rgba(253, 248, 238, 0.96);
   border: 1px solid rgba(112, 86, 58, 0.24);
@@ -2129,22 +2146,27 @@ html, body {
   box-shadow: 0 -2px 6px rgba(74, 57, 40, 0.1);
 }
 .region-bar.compact {
-  padding: 2px 7px 2px;
+  padding: 2px 7px;
   gap: 2px;
 }
 .board-bed {
-  top: 32.2%;
-  height: 37.5%;
+  left: 4.5%;
+  width: 91.0%;
+  top: 26.8%;
+  height: 51.19%;
 }
 .fx-layer {
-  top: 32.2%;
-  height: 37.5%;
+  left: 4.5%;
+  width: 91.0%;
+  top: 26.8%;
+  height: 51.19%;
 }
 
-/* 하단 빗자루 제거 후 3버튼 균형 중앙 정렬 (보드와 넉넉한 여백 확보로 배지 겹침 방지) */
-.wk-b0 { left: 24.5%; top: 71.7%; width: 9.2%; height: 5.1%; }
-.wk-b1 { left: 45.4%; top: 71.7%; width: 9.2%; height: 5.1%; }
-.wk-b3 { left: 66.3%; top: 71.7%; width: 9.2%; height: 5.1%; }
+/* 하단 3버튼 균형 정렬 (보드와 하단 테두리 사이 넉넉한 원목 바닥 공간 확보) */
+.wk-b0 { left: 22.8%; top: 79.8%; width: 8.8%; height: 4.95%; }
+.wk-b1 { left: 45.6%; top: 79.8%; width: 8.8%; height: 4.95%; }
+.wk-b3 { left: 68.4%; top: 79.8%; width: 8.8%; height: 4.95%; }
+.bottom-table-area { gap: 5px; }
 
 /* 14-2 -> 14-7 스타일: 튀지 않으면서 명확하고 세련된 톤온톤 워터마크 패턴 */
 .carved-pat {
@@ -2683,15 +2705,15 @@ html, body {
   50% { transform: translate(-50%, -4px); }
 }
 
-/* 신기능 첫 작동 시연 미니 보드 */
+/* 신기능 첫 작동 시연 미니 보드 (모든 칸 1:1 정사각형 + 원목 입체감) */
 .demo-mini-box {
-  background: #E2CCA9;
-  border: 2.5px solid #C6A980;
+  background: linear-gradient(180deg, #E8D2AE 0%, #DBBE91 100%);
+  border: 2.5px solid #BE9E72;
   border-radius: 16px;
-  padding: 8px;
+  padding: 9px;
   margin: 0 auto 10px;
-  width: 148px;
-  box-shadow: inset 0 2px 6px rgba(68, 48, 28, 0.22);
+  width: 156px;
+  box-shadow: inset 0 2px 6px rgba(68, 48, 28, 0.22), 0 4px 10px rgba(68, 48, 28, 0.12);
 }
 .demo-mini-grid {
   display: grid;
@@ -2700,7 +2722,15 @@ html, body {
   aspect-ratio: 1 / 1;
 }
 .demo-cell {
-  border-radius: 6px;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: visible;
+  border-radius: 7px;
+  border-bottom: 2.5px solid rgba(90, 62, 34, 0.22);
+  border-right: 1.5px solid rgba(90, 62, 34, 0.14);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2708,7 +2738,7 @@ html, body {
   font-weight: 900;
   font-size: 13px;
   color: #5C432B;
-  box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.48), inset 0 -2px 0 rgba(0,0,0,0.14);
+  box-shadow: inset 1.5px 1.5px 0 rgba(255,255,255,0.58), 1px 2px 3px rgba(56, 38, 22, 0.18);
 }
 .demo-cell.dc-sage { background: #B8CBAE; }
 .demo-cell.dc-peach { background: #F1BE93; }
@@ -2716,14 +2746,20 @@ html, body {
 .demo-cell.dc-butter { background: #F3DF9E; }
 .demo-cell.dc-moss { background: #748B66; color: #EFF7EA; }
 .demo-cell.dc-glow {
-  box-shadow: inset 0 0 0 2.5px rgba(246, 198, 86, 0.98), 0 0 8px rgba(246, 198, 86, 0.72);
-  filter: brightness(1.12);
+  box-shadow: 0 0 0 2px #FFF8DE, 0 0 10px 2px rgba(246, 186, 62, 0.85), inset 0 0 6px rgba(255, 248, 220, 0.55);
+  filter: brightness(1.1);
 }
 .demo-cell img.demo-acorn {
-  width: 78%;
-  height: 78%;
+  width: 80%;
+  height: 80%;
   object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgba(54, 36, 18, 0.32));
   animation: demoPopIn 0.26s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+.demo-cell .carved-x {
+  width: 72%;
+  height: 72%;
+  animation: demoPopIn 0.22s ease both;
 }
 .demo-cell .demo-x {
   color: #5C432B;

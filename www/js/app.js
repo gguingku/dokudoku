@@ -18,7 +18,7 @@ import { CloudRanking, formatTimeMs } from './ranking.js';
 import { getDailyPuzzleForDate } from './dailyPuzzles.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.21-beta';
+const APP_VERSION = 'v0.6.22-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -64,16 +64,14 @@ const WOOD_KNOT_SVG = `
 function buildCompassSvg(dir, extraClass = '') {
   const deg = dir === 'R' ? 90 : dir === 'D' ? 180 : dir === 'L' ? 270 : 0;
   return `
-  <svg class="compass-dial ${extraClass}" viewBox="0 0 36 36" aria-hidden="true">
-    <circle cx="18" cy="18" r="15.5" fill="#9E6D3B" stroke="#5A3918" stroke-width="1.8"/>
-    <circle cx="18" cy="18" r="12.5" fill="#FFF7E6" stroke="#D1AD75" stroke-width="1.2"/>
-    <circle cx="18" cy="7.2" r="1" fill="#A68255"/><circle cx="28.8" cy="18" r="1" fill="#A68255"/>
-    <circle cx="18" cy="28.8" r="1" fill="#A68255"/><circle cx="7.2" cy="18" r="1" fill="#A68255"/>
+  <svg class="compass-dial ${extraClass}" viewBox="-3 -3 42 42" aria-hidden="true">
+    <circle cx="18" cy="18" r="15.8" fill="#8E5E30" stroke="#4D2F14" stroke-width="1.6"/>
+    <circle cx="18" cy="18" r="13.0" fill="#FFF8EB" stroke="#D7B274" stroke-width="1.3"/>
     <g transform="rotate(${deg} 18 18)">
-      <polygon points="18,6.5 22.8,19 18,16.5 13.2,19" fill="#C94B38" stroke="#7A2315" stroke-width="1" stroke-linejoin="round"/>
-      <polygon points="18,28 21,18.8 18,16.8 15,18.8" fill="#5D442B"/>
+      <polygon points="18,-2.2 23.4,4.2 12.6,4.2" fill="#D93626" stroke="#FFF8EB" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M18 4.4 L26.5 18.4 L20.6 16.8 L20.6 26.8 L15.4 26.8 L15.4 16.8 L9.5 18.4 Z" fill="#D93626" stroke="#6E1B12" stroke-width="1.1" stroke-linejoin="round"/>
     </g>
-    <circle cx="18" cy="18" r="2.3" fill="#F2C86B" stroke="#5A3918" stroke-width="0.9"/>
+    <circle cx="18" cy="18" r="2.2" fill="#F4CE6A" stroke="#5A3918" stroke-width="0.9"/>
   </svg>`;
 }
 
@@ -1857,7 +1855,7 @@ class DokuApp {
     const configs = {
       singleton: {
         cols: 3,
-        colors: ['dc-sage', 'dc-sage', 'dc-peach', 'dc-sage', 'dc-sky', 'dc-peach', 'dc-butter', 'dc-sky', 'dc-peach'],
+        colors: ['dc-sage', 'dc-sage', 'dc-peach', 'dc-sage', 'dc-sky', 'dc-peach', 'dc-sky', 'dc-sky', 'dc-peach'],
         steps: [
           { x: [], a: [], glow: [] },
           { x: [0], a: [], glow: [] },
@@ -1867,11 +1865,11 @@ class DokuApp {
       },
       blank: {
         cols: 3,
-        colors: ['dc-sage', 'dc-peach', 'dc-peach', 'dc-sage', 'dc-sky', 'dc-peach', 'dc-butter', 'dc-sky', 'dc-butter'],
+        colors: ['dc-sage', 'dc-peach', 'dc-peach', 'dc-sage', 'dc-sky', 'dc-sky', 'dc-butter', 'dc-butter', 'dc-sky'],
         steps: [
           { x: [], a: [], glow: [] },
-          { x: [0], a: [], glow: [] },
-          { x: [0], a: [3], glow: [3] },
+          { x: [0], a: [], glow: [3] },
+          { x: [0], a: [3], glow: [] },
           { x: [0, 4, 6, 7], a: [3], glow: [] },
         ],
       },
@@ -1879,9 +1877,9 @@ class DokuApp {
         cols: 4,
         colors: [
           'dc-sage', 'dc-sage', 'dc-peach', 'dc-peach',
-          'dc-sage', 'dc-sky', 'dc-peach', 'dc-butter',
-          'dc-sky', 'dc-sky', 'dc-butter', 'dc-butter',
-          'dc-peach', 'dc-butter', 'dc-sage', 'dc-sky',
+          'dc-sage', 'dc-sky', 'dc-sky', 'dc-peach',
+          'dc-sage', 'dc-sky', 'dc-sky', 'dc-peach',
+          'dc-butter', 'dc-butter', 'dc-butter', 'dc-butter',
         ],
         steps: [
           { x: [], a: [], glow: [] },
@@ -1903,7 +1901,7 @@ class DokuApp {
       },
       moss: {
         cols: 3,
-        colors: ['dc-sage', 'dc-peach', 'dc-peach', 'dc-sage', 'dc-peach', 'dc-sky', 'dc-butter', 'dc-sky', 'dc-sky'],
+        colors: ['dc-sage', 'dc-peach', 'dc-peach', 'dc-sage', 'dc-peach', 'dc-sky', 'dc-butter', 'dc-butter', 'dc-sky'],
         steps: [
           { x: [], a: [], moss: [4], glow: [] },
           { x: [4], a: [], moss: [4], glow: [] },
@@ -1912,7 +1910,7 @@ class DokuApp {
       },
       compass: {
         cols: 3,
-        colors: ['dc-sage', 'dc-peach', 'dc-peach', 'dc-sky', 'dc-sky', 'dc-butter', 'dc-sage', 'dc-butter', 'dc-butter'],
+        colors: ['dc-sage', 'dc-sage', 'dc-peach', 'dc-sky', 'dc-sky', 'dc-peach', 'dc-butter', 'dc-butter', 'dc-peach'],
         comp: { idx: 4, dir: 'R' },
         steps: [
           { x: [], a: [], glow: [4] },
@@ -1923,6 +1921,7 @@ class DokuApp {
     };
 
     const cfg = configs[kind] || configs.singleton;
+    const rows = Math.ceil(cfg.colors.length / cfg.cols);
     let stepIdx = 0;
 
     const draw = () => {
@@ -1938,11 +1937,11 @@ class DokuApp {
           return `
             <div class="demo-cell ${isMoss ? 'dc-moss' : cls} ${isGlow ? 'dc-glow' : ''}">
               ${isTwin ? '<span class="demo-twin">×2</span>' : ''}
-              ${hasA ? `<img class="demo-acorn" src="${tokenImg}" alt="" />` : hasX && isComp ? `${buildCompassSvg(cfg.comp.dir, 'cornered')}<span class="demo-x">×</span>` : hasX ? '<span class="demo-x">×</span>' : isMoss ? '🌿' : isComp ? buildCompassSvg(cfg.comp.dir, 'demo-comp-dial') : ''}
+              ${hasA ? `<img class="demo-acorn" src="${tokenImg}" alt="" />` : hasX && isComp ? `${buildCompassSvg(cfg.comp.dir, 'cornered')}${buildCarvedXSvg('#5C432B')}` : hasX ? buildCarvedXSvg('#5C432B') : isMoss ? '🌿' : isComp ? buildCompassSvg(cfg.comp.dir, 'demo-comp-dial') : ''}
             </div>`;
         })
         .join('');
-      containerEl.innerHTML = `<div class="demo-mini-grid" style="grid-template-columns:repeat(${cfg.cols},1fr)">${cells}</div>`;
+      containerEl.innerHTML = `<div class="demo-mini-grid" style="grid-template-columns:repeat(${cfg.cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr))">${cells}</div>`;
       stepIdx++;
     };
 
@@ -1951,7 +1950,11 @@ class DokuApp {
   }
 
   openDemoGuide(kind, title, desc) {
-    this.el.guideTitle.textContent = title;
+    if (kind === 'compass') {
+      this.el.guideTitle.innerHTML = `${buildCompassSvg('R', 'guide-title-compass')}<span>${title}</span>`;
+    } else {
+      this.el.guideTitle.textContent = title;
+    }
     this.el.guideBody.innerHTML = `<div class="demo-mini-box" id="guideDemoBox"></div><p class="guide-single">${desc}</p>`;
     this.startMiniBoardDemo(document.getElementById('guideDemoBox'), kind);
     this.el.btnGuideOk.textContent = this.t('guideOk');
@@ -2784,10 +2787,12 @@ class DokuApp {
     const showTip = !this.dailyModeKey && pz.id <= 10;
     this.el.tipBar.style.display = showTip ? 'block' : 'none';
     this.el.tipBar.textContent = this.t('tipMark');
-    // 안드로이드 네이티브 앱에서는 실제 AdMob 배너가 하단에 붙으므로 웹 안내 문구 투명화
+    // 안드로이드 네이티브 앱에서는 실제 AdMob 배너가 하단에 붙으므로 웹 하단 영역을 겹침 없이 깔끔하게 축소
     if (window.AndroidAds) {
       this.el.adSlot.textContent = '';
-      this.el.adSlot.style.background = 'transparent';
+      this.el.adSlot.classList.add('native-ad-hidden');
+    } else {
+      this.el.adSlot.classList.remove('native-ad-hidden');
     }
   }
 

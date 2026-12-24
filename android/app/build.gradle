@@ -15,8 +15,8 @@ android {
         applicationId 'com.gguingku.dokudoku'
         minSdk 26
         targetSdk 36
-        versionCode 48
-        versionName '0.6.21-beta'
+        versionCode 49
+        versionName '0.6.22-beta'
         manifestPlaceholders = [launcherLabel: '@string/app_name']
     }
 

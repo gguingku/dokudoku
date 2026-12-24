@@ -48,12 +48,12 @@ export const WOOD_PALETTE = [
 
 // 계절별 원목 공방 진열장 — 실제 나노바나나 원목판 & 나무 소품 말 컬렉션 (단계 달성 시 즉시 해금 및 장착)
 export const ATELIER_TRAYS = [
-  { id: 'birch', img: 'assets/tray_birch.jpg?v=061', thumb: 'assets/thumb_birch.jpg', name: { ko: '자작나무', en: 'Sunlit Birch' }, unlockStage: 1, cond: { ko: '기본 지급', en: 'Default' }, desc: { ko: '북유럽 햇살을 머금은 밝고 고운 자작나무 원목 트레이입니다.', en: 'Warm pale birch wood carved with a soft satin hand-rubbed finish.' } },
-  { id: 'walnut', img: 'assets/tray_walnut.jpg', thumb: 'assets/thumb_walnut.jpg', name: { ko: '호두나무', en: 'Walnut' }, unlockStage: 30, cond: { ko: '30단계 달성', en: 'Clear Lv.30' }, desc: { ko: '깊고 진한 갈색 나뭇결이 차분한 집중감을 주는 고급 호두나무 트레이입니다.', en: 'Rich dark espresso walnut grain crafted for calm, deep focus.' } },
-  { id: 'cherry', img: 'assets/tray_cherry.jpg', thumb: 'assets/thumb_cherry.jpg', name: { ko: '체리우드', en: 'Cherry Wood' }, unlockStage: 70, cond: { ko: '70단계 달성', en: 'Clear Lv.70' }, desc: { ko: '시간이 지날수록 은은한 복숭아빛 온기가 깊어지는 체리 원목 트레이입니다.', en: 'Warm blush-amber cherry timber that deepens in tone as you play.' } },
-  { id: 'hinoki', img: 'assets/tray_hinoki.jpg', thumb: 'assets/thumb_hinoki.jpg', name: { ko: '편백나무', en: 'Hinoki' }, unlockStage: 120, cond: { ko: '120단계 달성', en: 'Clear Lv.120' }, desc: { ko: '맑은 숲속 피톤치드 향기가 느껴지는 듯한 정갈한 편백 원목 트레이입니다.', en: 'Fragrant Japanese hinoki cypress with serene minimalist fine lines.' } },
-  { id: 'bamboo', img: 'assets/tray_bamboo.jpg', thumb: 'assets/thumb_bamboo.jpg', name: { ko: '여름 대나무', en: 'Bamboo' }, unlockStage: 150, cond: { ko: '150단계 달성', en: 'Clear Lv.150' }, desc: { ko: '푸른 여름 바람과 반딧불이가 스치는 상쾌한 대나무 결 트레이입니다.', en: 'Crisp woven summer bamboo alive with cool evening breeze.' } },
-  { id: 'mahogany', img: 'assets/tray_mahogany.jpg', thumb: 'assets/thumb_mahogany.jpg', name: { ko: '장인의 마호가니', en: 'Mahogany' }, unlockStage: 200, cond: { ko: '200단계 정복', en: 'Clear Lv.200' }, desc: { ko: '도쿠도쿠 200단계를 모두 정복한 장인에게만 허락되는 붉은 마호가니 트레이입니다.', en: 'Royal heirloom crimson mahogany reserved for grandmasters of all 200 stages.' } },
+  { id: 'birch', img: 'assets/tray_birch.jpg?v=082', thumb: 'assets/thumb_birch.jpg?v=082', name: { ko: '자작나무', en: 'Sunlit Birch' }, unlockStage: 1, cond: { ko: '기본 지급', en: 'Default' }, desc: { ko: '북유럽 햇살을 머금은 밝고 고운 자작나무 원목 트레이입니다.', en: 'Warm pale birch wood carved with a soft satin hand-rubbed finish.' } },
+  { id: 'walnut', img: 'assets/tray_walnut.jpg?v=082', thumb: 'assets/thumb_walnut.jpg?v=082', name: { ko: '호두나무', en: 'Walnut' }, unlockStage: 30, cond: { ko: '30단계 달성', en: 'Clear Lv.30' }, desc: { ko: '깊고 진한 갈색 나뭇결이 차분한 집중감을 주는 고급 호두나무 트레이입니다.', en: 'Rich dark espresso walnut grain crafted for calm, deep focus.' } },
+  { id: 'cherry', img: 'assets/tray_cherry.jpg?v=082', thumb: 'assets/thumb_cherry.jpg?v=082', name: { ko: '체리우드', en: 'Cherry Wood' }, unlockStage: 70, cond: { ko: '70단계 달성', en: 'Clear Lv.70' }, desc: { ko: '시간이 지날수록 은은한 복숭아빛 온기가 깊어지는 체리 원목 트레이입니다.', en: 'Warm blush-amber cherry timber that deepens in tone as you play.' } },
+  { id: 'hinoki', img: 'assets/tray_hinoki.jpg?v=082', thumb: 'assets/thumb_hinoki.jpg?v=082', name: { ko: '편백나무', en: 'Hinoki' }, unlockStage: 120, cond: { ko: '120단계 달성', en: 'Clear Lv.120' }, desc: { ko: '맑은 숲속 피톤치드 향기가 느껴지는 듯한 정갈한 편백 원목 트레이입니다.', en: 'Fragrant Japanese hinoki cypress with serene minimalist fine lines.' } },
+  { id: 'bamboo', img: 'assets/tray_bamboo.jpg?v=082', thumb: 'assets/thumb_bamboo.jpg?v=082', name: { ko: '여름 대나무', en: 'Bamboo' }, unlockStage: 150, cond: { ko: '150단계 달성', en: 'Clear Lv.150' }, desc: { ko: '푸른 여름 바람과 반딧불이가 스치는 상쾌한 대나무 결 트레이입니다.', en: 'Crisp woven summer bamboo alive with cool evening breeze.' } },
+  { id: 'mahogany', img: 'assets/tray_mahogany.jpg?v=082', thumb: 'assets/thumb_mahogany.jpg?v=082', name: { ko: '장인의 마호가니', en: 'Mahogany' }, unlockStage: 200, cond: { ko: '200단계 정복', en: 'Clear Lv.200' }, desc: { ko: '도쿠도쿠 200단계를 모두 정복한 장인에게만 허락되는 붉은 마호가니 트레이입니다.', en: 'Royal heirloom crimson mahogany reserved for grandmasters of all 200 stages.' } },
 ];
 
 export const ATELIER_TOKENS = [
@@ -286,7 +286,7 @@ export const I18N = {
     twinGuideDesc: '이제 [×2] 표시가 있는 넓은 색깔 구역에는 도토리가 정확히 2개 들어가요! 물론 두 도토리도 서로 한 칸 이내에는 붙을 수 없어요.',
     mossGuideTitle: '🌿 새 장애물 · 이끼 덮인 칸!',
     mossGuideDesc: '4장부터 이끼가 덮여 색깔이 숨겨진 칸이 등장해요. × 표시만으로는 색이 보이지 않으며, 주변 2칸 이내에 도토리를 놓아야 이끼가 걷히며 색깔이 드러납니다!',
-    compassGuideTitle: '🧭 새 단서 · 나무 나침반!',
+    compassGuideTitle: '새 단서 · 나무 나침반!',
     compassGuideDesc: '고난이도 판에서 경우의 수를 줄여주는 나무 나침반 단서예요!\n나침반이 놓인 「딱 그 한 줄(가로 또는 세로 1줄)」 안에서 화살표 바늘이 가리키는 방향 쪽에 반드시 도토리가 있습니다.\n👉 색깔과 무관하게 그 줄의 나침반 칸 본인과 반대쪽(뒤쪽) 칸들은 전부 ×로 지울 수 있어요!',
     guideOk: '알겠어요!',
     dailyTitle: '365일 오늘의 달력',
@@ -494,7 +494,7 @@ export const I18N = {
     twinGuideDesc: 'Wide regions marked [×2] must hold exactly 2 wooden acorns — still never touching within 1 square!',
     mossGuideTitle: '🌿 New Obstacle · Mossy Tiles!',
     mossGuideDesc: 'Moss hides tile colors in Chapter 4. Marking × keeps the moss hidden—place a wooden acorn within 2 squares to lift the moss and reveal its color!',
-    compassGuideTitle: '🧭 New Clue · Wooden Compass!',
+    compassGuideTitle: 'New Clue · Wooden Compass!',
     compassGuideDesc: 'A helpful clue that narrows down tough boards! Along that single row or column only, an acorn sits somewhere in the direction the compass points. Mark × on the compass tile itself and every square behind it in that line—regardless of color!',
     guideOk: 'Got it!',
     dailyTitle: '365-Day Wooden Calendar',
