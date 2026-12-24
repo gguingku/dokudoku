@@ -107,11 +107,11 @@ jobs:
           AAB=android/app/build/outputs/bundle/release/app-release.aab
           test -s "$APK" && test -s "$AAB"
           mkdir -p handoff
-          cp "$APK" handoff/v0.6.20_DokuDoku_Preview.apk
-          cp "$AAB" handoff/v0.6.20_DokuDoku_PlayStore.aab
+          cp "$APK" handoff/v0.6.21_DokuDoku_Preview.apk
+          cp "$AAB" handoff/v0.6.21_DokuDoku_PlayStore.aab
           (cd handoff && sha256sum *.apk *.aab > SHA256SUMS.txt)
       - name: Publish Private Draft Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v0.6.20-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.6.20-beta (9단계 친절한 5×5 완주 튜토리얼 · 미리보기 APK & 정식 AAB)" --notes "도쿠도쿠 v0.6.20-beta: 5×5 튜토리얼을 처음부터 마지막 별자리 완성까지 9단계로 세밀하게 안내 (3칸 가로 드래그, 떨어진 칸 관통 드래그, 황금 1칸 반짝임 설명+더블탭, 마지막 주변 × 및 별자리 마무리까지 완주)."
+          gh release create "v0.6.21-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.6.21-beta (안드로이드 실행 경로 수정 긴급 패치 · 미리보기 APK & 정식 AAB)" --notes "도쿠도쿠 v0.6.21-beta: 로컬 빌드 APK/AAB 에셋 루트 경로(assets/index.html) 교정으로 실행 오류(ERR_INVALID_RESPONSE) 완전 해결 + 9단계 5×5 완주 튜토리얼 포함."
