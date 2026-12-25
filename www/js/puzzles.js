@@ -34,26 +34,26 @@ export const TUTORIAL_PUZZLE = {
 };
 
 export const WOOD_PALETTE = [
-  { fill: '#B6C7AE', edge: '#8FA386', deep: '#778C6E', carve: '#5F7357', name: { ko: '세이지 그린', en: 'Sage Green' } },
-  { fill: '#F0BC91', edge: '#D09464', deep: '#B87B4C', carve: '#996237', name: { ko: '살구색', en: 'Warm Apricot' } },
-  { fill: '#B2CBE0', edge: '#84A3BD', deep: '#6A8AA6', carve: '#4E6D89', name: { ko: '하늘색', en: 'Powder Blue' } },
-  { fill: '#F2E3B3', edge: '#CFB97D', deep: '#B59E61', carve: '#917B42', name: { ko: '노란 크림', en: 'Butter Cream' } },
-  { fill: '#E8B2BA', edge: '#C78892', deep: '#AD6D77', carve: '#8E525C', name: { ko: '로즈 핑크', en: 'Dusty Rose' } },
-  { fill: '#CEC0DB', edge: '#A693B8', deep: '#8C78A0', carve: '#6E5B82', name: { ko: '라벤더', en: 'Soft Lavender' } },
-  { fill: '#9DD1C4', edge: '#72AE9F', deep: '#589686', carve: '#3F7A6B', name: { ko: '민트 청자', en: 'Celadon Mint' } },
-  { fill: '#D5BFA6', edge: '#B29678', deep: '#987C5E', carve: '#7A6045', name: { ko: '샌드 모카', en: 'Sand Mocha' } },
-  { fill: '#9EB3CF', edge: '#748EB0', deep: '#5A7496', carve: '#415A7A', name: { ko: '슬레이트 블루', en: 'Slate Blue' } },
-  { fill: '#E3A48B', edge: '#C27D62', deep: '#A86348', carve: '#8A4930', name: { ko: '테라코타', en: 'Warm Terracotta' } },
+  { fill: '#B5CAAB', edge: '#8FA386', deep: '#778C6E', carve: '#5F7357', name: { ko: '세이지 그린', en: 'Sage Green' } },
+  { fill: '#FABB87', edge: '#D09464', deep: '#B87B4C', carve: '#996237', name: { ko: '살구색', en: 'Warm Apricot' } },
+  { fill: '#ADCBE5', edge: '#84A3BD', deep: '#6A8AA6', carve: '#4E6D89', name: { ko: '하늘색', en: 'Powder Blue' } },
+  { fill: '#F9E7AC', edge: '#CFB97D', deep: '#B59E61', carve: '#917B42', name: { ko: '노란 크림', en: 'Butter Cream' } },
+  { fill: '#EEACB6', edge: '#C78892', deep: '#AD6D77', carve: '#8E525C', name: { ko: '로즈 핑크', en: 'Dusty Rose' } },
+  { fill: '#CEBDDE', edge: '#A693B8', deep: '#8C78A0', carve: '#6E5B82', name: { ko: '라벤더', en: 'Soft Lavender' } },
+  { fill: '#97D7C7', edge: '#72AE9F', deep: '#589686', carve: '#3F7A6B', name: { ko: '민트 청자', en: 'Celadon Mint' } },
+  { fill: '#DABFA1', edge: '#B29678', deep: '#987C5E', carve: '#7A6045', name: { ko: '샌드 모카', en: 'Sand Mocha' } },
+  { fill: '#99B2D4', edge: '#748EB0', deep: '#5A7496', carve: '#415A7A', name: { ko: '슬레이트 블루', en: 'Slate Blue' } },
+  { fill: '#EDA081', edge: '#C27D62', deep: '#A86348', carve: '#8A4930', name: { ko: '테라코타', en: 'Warm Terracotta' } },
 ];
 
 // 계절별 원목 공방 진열장 — 실제 나노바나나 원목판 & 나무 소품 말 컬렉션 (단계 달성 시 즉시 해금 및 장착)
 export const ATELIER_TRAYS = [
-  { id: 'birch', img: 'assets/tray_birch.jpg?v=082', thumb: 'assets/thumb_birch.jpg?v=082', name: { ko: '자작나무', en: 'Sunlit Birch' }, unlockStage: 1, cond: { ko: '기본 지급', en: 'Default' }, desc: { ko: '북유럽 햇살을 머금은 밝고 고운 자작나무 원목 트레이입니다.', en: 'Warm pale birch wood carved with a soft satin hand-rubbed finish.' } },
-  { id: 'walnut', img: 'assets/tray_walnut.jpg?v=082', thumb: 'assets/thumb_walnut.jpg?v=082', name: { ko: '호두나무', en: 'Walnut' }, unlockStage: 30, cond: { ko: '30단계 달성', en: 'Clear Lv.30' }, desc: { ko: '깊고 진한 갈색 나뭇결이 차분한 집중감을 주는 고급 호두나무 트레이입니다.', en: 'Rich dark espresso walnut grain crafted for calm, deep focus.' } },
-  { id: 'cherry', img: 'assets/tray_cherry.jpg?v=082', thumb: 'assets/thumb_cherry.jpg?v=082', name: { ko: '체리우드', en: 'Cherry Wood' }, unlockStage: 70, cond: { ko: '70단계 달성', en: 'Clear Lv.70' }, desc: { ko: '시간이 지날수록 은은한 복숭아빛 온기가 깊어지는 체리 원목 트레이입니다.', en: 'Warm blush-amber cherry timber that deepens in tone as you play.' } },
-  { id: 'hinoki', img: 'assets/tray_hinoki.jpg?v=082', thumb: 'assets/thumb_hinoki.jpg?v=082', name: { ko: '편백나무', en: 'Hinoki' }, unlockStage: 120, cond: { ko: '120단계 달성', en: 'Clear Lv.120' }, desc: { ko: '맑은 숲속 피톤치드 향기가 느껴지는 듯한 정갈한 편백 원목 트레이입니다.', en: 'Fragrant Japanese hinoki cypress with serene minimalist fine lines.' } },
-  { id: 'bamboo', img: 'assets/tray_bamboo.jpg?v=082', thumb: 'assets/thumb_bamboo.jpg?v=082', name: { ko: '여름 대나무', en: 'Bamboo' }, unlockStage: 150, cond: { ko: '150단계 달성', en: 'Clear Lv.150' }, desc: { ko: '푸른 여름 바람과 반딧불이가 스치는 상쾌한 대나무 결 트레이입니다.', en: 'Crisp woven summer bamboo alive with cool evening breeze.' } },
-  { id: 'mahogany', img: 'assets/tray_mahogany.jpg?v=082', thumb: 'assets/thumb_mahogany.jpg?v=082', name: { ko: '장인의 마호가니', en: 'Mahogany' }, unlockStage: 200, cond: { ko: '200단계 정복', en: 'Clear Lv.200' }, desc: { ko: '도쿠도쿠 200단계를 모두 정복한 장인에게만 허락되는 붉은 마호가니 트레이입니다.', en: 'Royal heirloom crimson mahogany reserved for grandmasters of all 200 stages.' } },
+  { id: 'birch', img: 'assets/tray_birch.jpg?v=090', thumb: 'assets/thumb_birch.jpg?v=090', name: { ko: '자작나무', en: 'Sunlit Birch' }, unlockStage: 1, cond: { ko: '기본 지급', en: 'Default' }, desc: { ko: '북유럽 햇살을 머금은 밝고 고운 자작나무 원목 트레이입니다.', en: 'Warm pale birch wood carved with a soft satin hand-rubbed finish.' } },
+  { id: 'walnut', img: 'assets/tray_walnut.jpg?v=090', thumb: 'assets/thumb_walnut.jpg?v=090', name: { ko: '호두나무', en: 'Walnut' }, unlockStage: 30, cond: { ko: '30단계 달성', en: 'Clear Lv.30' }, desc: { ko: '깊고 진한 갈색 나뭇결이 차분한 집중감을 주는 고급 호두나무 트레이입니다.', en: 'Rich dark espresso walnut grain crafted for calm, deep focus.' } },
+  { id: 'cherry', img: 'assets/tray_cherry.jpg?v=090', thumb: 'assets/thumb_cherry.jpg?v=090', name: { ko: '체리우드', en: 'Cherry Wood' }, unlockStage: 70, cond: { ko: '70단계 달성', en: 'Clear Lv.70' }, desc: { ko: '시간이 지날수록 은은한 복숭아빛 온기가 깊어지는 체리 원목 트레이입니다.', en: 'Warm blush-amber cherry timber that deepens in tone as you play.' } },
+  { id: 'hinoki', img: 'assets/tray_hinoki.jpg?v=090', thumb: 'assets/thumb_hinoki.jpg?v=090', name: { ko: '편백나무', en: 'Hinoki' }, unlockStage: 120, cond: { ko: '120단계 달성', en: 'Clear Lv.120' }, desc: { ko: '맑은 숲속 피톤치드 향기가 느껴지는 듯한 정갈한 편백 원목 트레이입니다.', en: 'Fragrant Japanese hinoki cypress with serene minimalist fine lines.' } },
+  { id: 'bamboo', img: 'assets/tray_bamboo.jpg?v=090', thumb: 'assets/thumb_bamboo.jpg?v=090', name: { ko: '여름 대나무', en: 'Bamboo' }, unlockStage: 150, cond: { ko: '150단계 달성', en: 'Clear Lv.150' }, desc: { ko: '푸른 여름 바람과 반딧불이가 스치는 상쾌한 대나무 결 트레이입니다.', en: 'Crisp woven summer bamboo alive with cool evening breeze.' } },
+  { id: 'mahogany', img: 'assets/tray_mahogany.jpg?v=090', thumb: 'assets/thumb_mahogany.jpg?v=090', name: { ko: '장인의 마호가니', en: 'Mahogany' }, unlockStage: 200, cond: { ko: '200단계 정복', en: 'Clear Lv.200' }, desc: { ko: '도쿠도쿠 200단계를 모두 정복한 장인에게만 허락되는 붉은 마호가니 트레이입니다.', en: 'Royal heirloom crimson mahogany reserved for grandmasters of all 200 stages.' } },
 ];
 
 export const ATELIER_TOKENS = [
@@ -176,7 +176,7 @@ export const I18N = {
     conflictReg: '같은 색 구역에 이미 도토리가 있어요',
     conflictAdj: '도토리 주변 한 칸 이내에는 붙여 놓을 수 없어요',
     wrongCell: '이 칸에는 도토리가 들어갈 수 없어요',
-    comboWords: ['Nice!', 'Great!', 'Perfect!', 'Excellent!', 'Amazing!', 'Unbelievable!', 'Unreal!'],
+    comboWords: ['좋아요!', '멋져요!', '완벽해요!', '최고예요!', '대단해요!', '믿을 수 없어!', '전설이야!'],
     hintWrongX: '이 칸에는 ×가 아니라 말이 들어가야 해요! 이 칸의 ×를 지울까요?',
     hintApply: '적용',
     adRefillHint: '힌트가 0개예요! 짧은 광고를 보고 힌트 +2개를 무료로 받을까요?',

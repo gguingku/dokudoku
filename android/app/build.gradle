@@ -15,8 +15,8 @@ android {
         applicationId 'com.gguingku.dokudoku'
         minSdk 26
         targetSdk 36
-        versionCode 49
-        versionName '0.6.22-beta'
+        versionCode 50
+        versionName '0.7.0-beta'
         manifestPlaceholders = [launcherLabel: '@string/app_name']
     }
 
@@ -49,6 +49,14 @@ android {
             versionNameSuffix '-preview'
             matchingFallbacks = ['debug']
             manifestPlaceholders = [launcherLabel: '도쿠도쿠 미리보기']
+        }
+        // 클로드 작업판: 스토어판·기존 미리보기와 겹치지 않는 별도 앱으로 설치된다
+        claude {
+            initWith debug
+            applicationIdSuffix '.claude'
+            versionNameSuffix '-claude'
+            matchingFallbacks = ['debug']
+            manifestPlaceholders = [launcherLabel: '도쿠도쿠 클로드판']
         }
         release {
             if (releaseKeystorePath && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {

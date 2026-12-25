@@ -1227,7 +1227,7 @@ html, body {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background-image: url('../assets/tile_grain.png');
+  background-image: url('../assets/tile_grain.jpg');
   background-size: 160px 160px;
   mix-blend-mode: multiply;
   opacity: 0.16;
@@ -2089,7 +2089,7 @@ html, body {
   right: 0;
   height: 11.5vh;
   z-index: 0;
-  background-image: var(--tray-bg-url, url('../assets/tray_birch.jpg?v=082'));
+  background-image: var(--tray-bg-url, url('../assets/tray_birch.jpg?v=090'));
   background-size: min(100vw, calc(100dvh * 756 / 1344)) auto;
   background-repeat: no-repeat;
   pointer-events: none;

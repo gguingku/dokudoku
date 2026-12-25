@@ -16,9 +16,10 @@ import { WoodAudio } from './audio.js';
 import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 import { getDailyPuzzleForDate } from './dailyPuzzles.js';
+import { Reactions } from './reactions.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.6.22-beta';
+const APP_VERSION = 'v0.7.0-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -236,6 +237,7 @@ class DokuApp {
 
     this.bindEls();
     this.bindEvents();
+    this.initCast();
     this.startStageTimer();
     this.resetIdleNudge();
     this.renderAll();
@@ -836,10 +838,12 @@ class DokuApp {
     this.el.btnUndo.addEventListener('click', () => {
       if (this.engine.undo()) {
         this.hintCell = null;
-        this.audio.playUnmark();
+        this.audio.sfx('undo');
+        const before = this.cast.actors.size;
         this.renderRegionBar();
         this.renderBoard();
         this.renderCoach();
+        if (this.cast.actors.size < before) this.onCastUndo();
       } else {
         this.audio.playButtonClick();
       }
@@ -1149,6 +1153,7 @@ class DokuApp {
       const c = Number(tile.dataset.c);
       const res = this.engine.setMark(r, c, this.dragTarget);
       if (res !== null) {
+        this.onCastMark(r, c, res);
         if (res.next === 1) {
           this.dragStreak++;
           this.audio.playWoodTick(this.dragStreak);
@@ -1189,6 +1194,7 @@ class DokuApp {
   }
 
   goAfterClear() {
+    this.endParty();
     if (this.dailyModeKey) {
       this.dailyModeKey = null;
       this.resetStage();
@@ -1335,6 +1341,9 @@ class DokuApp {
   }
 
   resetStage() {
+    this.endParty();
+    this.hush();
+    this.wakeCast(true);
     this.hintCell = null;
     this.closeSpotlightHint();
     this.justLoaded = true;
@@ -1387,6 +1396,8 @@ class DokuApp {
         this.el.btnHint.classList.add('nudge-bounce');
       }
     }, 15000);
+    clearTimeout(this.dozeTimer);
+    this.dozeTimer = setTimeout(() => this.dozeCast(), 24000);
   }
 
   openSpotlightHint() {
@@ -1412,8 +1423,7 @@ class DokuApp {
       this.el.hintBubble.textContent = this.t('hintWrongX');
       this.el.btnHintApply.textContent = this.t('hintApply');
       this.el.btnHintCancel.textContent = this.t('close');
-      this.startHintMascot();
-      this.el.hintSpotlight.classList.add('open');
+        this.el.hintSpotlight.classList.add('open');
       return;
     }
 
@@ -1438,14 +1448,7 @@ class DokuApp {
     this.el.hintBubble.textContent = msg;
     this.el.btnHintApply.textContent = this.t('hintApply');
     this.el.btnHintCancel.textContent = this.t('close');
-    this.startHintMascot();
     this.el.hintSpotlight.classList.add('open');
-  }
-
-  startHintMascot() {
-    if (this.el.hintMascot) {
-      this.el.hintMascot.style.display = 'none';
-    }
   }
 
   highlightSpotTile(r, c) {
@@ -1457,9 +1460,6 @@ class DokuApp {
 
   closeSpotlightHint() {
     this.activeHintAction = null;
-    if (this.el && this.el.hintMascot) {
-      this.el.hintMascot.style.display = 'none';
-    }
     if (this.el && this.el.hintSpotlight) {
       this.el.hintSpotlight.classList.remove('open');
     }
@@ -2261,14 +2261,15 @@ class DokuApp {
 
     if (imgSrc) {
       this.el.inspectHeroImg.src = imgSrc;
-      this.el.inspectHeroImg.style.display = 'block';
+      this.showHero('inspect', this.el.inspectHeroImg, kind, id, unlocked ? 'greet' : 'sleep');
+      if (kind === 'token' && !unlocked) this.portraits.inspect.box.style.filter = 'grayscale(0.75) opacity(0.72)';
       this.el.inspectHeroImg.style.filter = unlocked ? '' : 'grayscale(0.75) opacity(0.72)';
       this.el.inspectHeroEmoji.style.display = 'none';
     } else {
       this.el.inspectHeroEmoji.textContent = emoji;
       this.el.inspectHeroEmoji.style.display = 'block';
       this.el.inspectHeroEmoji.style.filter = unlocked ? '' : 'grayscale(0.7) opacity(0.68)';
-      this.el.inspectHeroImg.style.display = 'none';
+      this.showHero('inspect', this.el.inspectHeroImg, null);
     }
 
     this.el.inspectTitle.textContent = item.name[this.lang];
@@ -2552,6 +2553,7 @@ class DokuApp {
     clearTimeout(this.toastTimer);
     this.el.toast.textContent = msg;
     this.el.toast.classList.toggle('error', isErr);
+    this.hush();
     this.el.toast.classList.add('show');
     this.toastTimer = setTimeout(() => {
       this.el.toast.classList.remove('show');
@@ -2626,9 +2628,6 @@ class DokuApp {
     if (this.el.lblNavDaily) this.el.lblNavDaily.textContent = this.t('lblDaily') || (this.lang === 'ko' ? '달력' : 'Daily');
     if (this.el.lblNavAtelier) this.el.lblNavAtelier.textContent = this.t('lblAtelier') || (this.lang === 'ko' ? '공방' : 'Shop');
     if (this.el.lblNavLeague) this.el.lblNavLeague.textContent = this.t('lblLeague') || (this.lang === 'ko' ? '랭킹' : 'Rank');
-    document.querySelectorAll('.modal-acorn').forEach((im) => {
-      im.src = this.getActiveTokenImg();
-    });
 
     const pz = this.getCurrentPuzzle();
     const diffPrefix =
@@ -2822,10 +2821,10 @@ class DokuApp {
       this.el.boardGrid.dataset.boardSig = boardSig;
     }
 
-    const outerPad = isNine ? '1.15px' : isDense ? '1.8px' : '2.6px';
-    const innerPad = isNine ? '0.35px' : isDense ? '0.5px' : '0.7px';
-    const outerRad = isNine ? '4.5px' : isDense ? '6.5px' : '9px';
-    const innerRad = isNine ? '1.2px' : isDense ? '1.8px' : '2.8px';
+    const outerPad = isNine ? '1.5px' : isDense ? '2.2px' : '3.2px';
+    const innerPad = isNine ? '0.5px' : isDense ? '0.75px' : '1px';
+    const outerRad = isNine ? '6px' : isDense ? '9px' : '13px';
+    const innerRad = isNine ? '2px' : isDense ? '3px' : '4.5px';
     const activeTokenImg = this.getActiveTokenImg();
 
     // 각 ×2 쌍둥이 구역의 첫 번째 칸을 찾아 ×2 배지 표시
@@ -2879,7 +2878,7 @@ class DokuApp {
           cellWrap = document.createElement('div');
           cellWrap.className = 'tile-slot';
           cellWrap.style.paddingTop = sameT ? innerPad : outerPad;
-          cellWrap.style.paddingBottom = sameB ? innerPad : outerPad;
+          cellWrap.style.paddingBottom = `calc(${sameB ? innerPad : outerPad} + ${isNine ? 2 : isDense ? 2.6 : 3.4}px)`;
           cellWrap.style.paddingLeft = sameL ? innerPad : outerPad;
           cellWrap.style.paddingRight = sameR ? innerPad : outerPad;
 
@@ -2898,6 +2897,9 @@ class DokuApp {
           const rBL = !sameB && !sameL ? outerRad : innerRad;
           tile.style.borderRadius = `${rTL} ${rTR} ${rBR} ${rBL}`;
         }
+        tile.style.setProperty('--gx', `${(c / (n - 1)) * 100}%`);
+        tile.style.setProperty('--gy', `${(r / (n - 1)) * 100}%`);
+        tile.style.setProperty('--gs', `${n * 100}%`);
         tile.style.setProperty('--tile-fill', mossed ? '#7A916B' : pal.fill);
         tile.style.setProperty('--tile-edge', mossed ? '#5D7350' : pal.edge);
         tile.style.setProperty('--tile-deep', mossed ? '#495D3E' : pal.deep);
@@ -2945,6 +2947,7 @@ class DokuApp {
           } else if (state === 3) {
             tile.insertAdjacentHTML('beforeend', buildCarvedXSvg('#B84B3C'));
             tile.lastElementChild.classList.add('is-error');
+            if (this.justErrorKey === `${r},${c}`) tile.lastElementChild.classList.add('is-late');
           } else if (state === 2) {
             const img = document.createElement('img');
             img.className = 'acorn-img';
@@ -2989,6 +2992,7 @@ class DokuApp {
             if (this.isDragging && !this.placeMode) {
               const res = this.engine.setMark(r, c, this.dragTarget);
               if (res !== null) {
+                this.onCastMark(r, c, res);
                 if (res.next === 1) {
                   this.dragStreak++;
                   this.audio.playWoodTick(this.dragStreak);
@@ -3011,6 +3015,8 @@ class DokuApp {
         }
       }
     }
+
+    this.syncCast(boardSig);
 
     // 2~30단계 1칸 남음 자동 반짝임이 처음 등장한 순간 시연 설명 자동 표시 (5×5 튜토리얼 및 1단계에서는 방해 금지)
     if (
@@ -3093,6 +3099,7 @@ class DokuApp {
       this.renderRegionBar();
       this.renderCoach();
       this.renderBoard();
+      this.onCastPlace(r, c, res);
       if (res.cleared) {
         this.handleStageClear();
       }
@@ -3102,12 +3109,18 @@ class DokuApp {
     } else if (res.mistake) {
       this.winStreak = 0;
       this.saveProgress();
-      this.audio.playWoodError();
       this.vibrate('error');
       this.renderBeads();
+      this.justErrorKey = `${r},${c}`;
+      setTimeout(() => { this.justErrorKey = ''; }, 1300);
       this.renderBoard();
-      this.flashConflicts(r, c);
-      this.showToast(this.t(res.reason), true);
+      this.onCastMistake(r, c, res);
+      const errEngine = this.engine.puzzle;
+      setTimeout(() => {
+        if (this.engine.puzzle !== errEngine || this.engine.grid[r][c] !== 3) return;
+        this.flashConflicts(r, c);
+        this.showToast(this.t(res.reason), true);
+      }, 330);
       if (res.gameOver) {
         if (this.speedMode) {
           setTimeout(() => {
@@ -3115,9 +3128,9 @@ class DokuApp {
               this.engine.load(this.getSpeedRelayPuzzle());
               this.renderAll();
             }
-          }, 420);
+          }, 1300);
         } else {
-          setTimeout(() => this.renderModals(), 420);
+          setTimeout(() => this.renderModals(), 2700);
         }
       }
     }
@@ -3160,36 +3173,9 @@ class DokuApp {
     });
   }
 
-  playClearCelebration() {
+  playClearCelebration(done) {
     this.vibrate('clear');
-    // 1. 클리어 시 보드 위 모든 말이 기분 좋게 통통 점프!
-    const tokens = this.el.boardGrid.querySelectorAll('.acorn-img');
-    tokens.forEach((im, idx) => {
-      im.style.setProperty('--cel-delay', `${idx * 0.08}s`);
-      im.classList.add('celebrate');
-    });
-    // 2. 상용급 원목 나뭇잎·황금 꽃가루(Confetti) 36개 흩날림!
-    if (this.el.confettiLayer) {
-      this.el.confettiLayer.innerHTML = '';
-      const colors = ['#E8B064', '#C97654', '#8FA386', '#F2D68A', '#E49DA4', '#B2CBE0'];
-      for (let i = 0; i < 36; i++) {
-        const piece = document.createElement('span');
-        piece.className = 'confetti-piece';
-        piece.style.left = `${4 + Math.random() * 92}%`;
-        piece.style.backgroundColor = colors[i % colors.length];
-        piece.style.width = `${7 + Math.random() * 6}px`;
-        piece.style.height = `${7 + Math.random() * 8}px`;
-        piece.style.borderRadius = i % 2 === 0 ? '50% 0 50% 0' : '3px';
-        piece.style.setProperty('--dur', `${1.4 + Math.random() * 1.1}s`);
-        piece.style.setProperty('--del', `${Math.random() * 0.45}s`);
-        piece.style.setProperty('--drift', `${(Math.random() - 0.5) * 90}px`);
-        piece.style.setProperty('--rot', `${360 + Math.random() * 540}deg`);
-        this.el.confettiLayer.appendChild(piece);
-      }
-      setTimeout(() => {
-        if (this.el.confettiLayer) this.el.confettiLayer.innerHTML = '';
-      }, 2800);
-    }
+    this.partyThen(done);
   }
 
   checkAndShowNewReward() {
@@ -3232,13 +3218,13 @@ class DokuApp {
     this.pendingReward = item;
     this.stopMiniBoardDemo();
     if (item.id === 'autoCross' && this.el.rewardDemoBox) {
-      this.el.rewardPreviewImg.style.display = 'none';
+      this.showHero('reward', this.el.rewardPreviewImg, null);
       this.el.rewardDemoBox.style.display = 'block';
       this.startMiniBoardDemo(this.el.rewardDemoBox, 'autoCross');
     } else {
       if (this.el.rewardDemoBox) this.el.rewardDemoBox.style.display = 'none';
-      this.el.rewardPreviewImg.style.display = 'block';
       this.el.rewardPreviewImg.src = item.img;
+      this.showHero('reward', this.el.rewardPreviewImg, 'feature');
     }
     this.el.rewardTitle.textContent = this.t('featUnlockTitle');
     this.el.rewardSub.textContent = this.t(item.subKey);
@@ -3251,8 +3237,9 @@ class DokuApp {
     this.pendingReward = item;
     this.stopMiniBoardDemo();
     if (this.el.rewardDemoBox) this.el.rewardDemoBox.style.display = 'none';
-    this.el.rewardPreviewImg.style.display = 'block';
     this.el.rewardPreviewImg.src = item.img;
+    this.showHero('reward', this.el.rewardPreviewImg, item.kind, item.id, 'dance2');
+    this.audio.playClear();
     this.el.rewardTitle.textContent = this.t('rewardUnlockTitle');
     this.el.rewardSub.textContent = this.t('rewardUnlockSub').replace('{name}', item.name[this.lang]);
     this.el.btnRewardEquip.textContent = this.t('rewardEquipNow');
@@ -3277,14 +3264,14 @@ class DokuApp {
         const del = (-(idx * 0.9)).toFixed(1);
         if (this.selectedTray === 'cherry') {
           const sz = 12 + (idx % 3) * 2;
-          buf += `<span class="ambient-mote" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px">🌸</span>`;
+          buf += `<span class="ambient-mote petal" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px"></span>`;
         } else if (this.selectedTray === 'bamboo') {
           const sz = 7 + (idx % 3) * 2;
           buf += `<span class="ambient-mote dot-mote firefly" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px"></span>`;
         } else if (month === 11) {
           const sz = 12 + (idx % 3) * 2;
           const glyph = idx % 3 === 0 ? '❅' : '❄️';
-          buf += `<span class="ambient-mote snow-mote" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px">${glyph}</span>`;
+          buf += `<span class="ambient-mote flake" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px"></span>`;
         } else {
           const sz = 7 + (idx % 4) * 2;
           buf += `<span class="ambient-mote dot-mote" style="--sx:${sx}%;--dx:${dx}px;--dur:${dur}s;--del:${del}s;--sz:${sz}px"></span>`;
@@ -3305,11 +3292,7 @@ class DokuApp {
       this.seenBalloons = true;
       this.interactiveTutStep = 0;
       this.saveProgress();
-      this.playClearCelebration();
-      setTimeout(() => {
-        this.audio.playClear();
-        this.renderModals();
-      }, 650);
+      this.playClearCelebration(() => this.renderModals());
       return;
     }
     if (this.speedMode) {
@@ -3321,14 +3304,17 @@ class DokuApp {
       this.evaluateBadges();
       this.saveProgress();
       this.renderItemBadges();
-      this.audio.playClear();
+      this.audio.sfx('star3', { delay: 0.2 });
+      this.cast.confetti(26);
+      this.cast.all.forEach((q, i) => q.play('cheer', 0.2 + i * 0.03));
+      this.mascot.play('flip');
       this.showToast(this.t('speedPlusSec'));
       setTimeout(() => {
         if (!this.speedMode) return;
         this.justLoaded = true;
         this.engine.load(this.getSpeedRelayPuzzle());
         this.renderAll();
-      }, 380);
+      }, 780);
       return;
     }
 
@@ -3478,13 +3464,12 @@ class DokuApp {
     this.evaluateBadges();
     this.saveProgress();
     this.renderItemBadges();
-    this.playClearCelebration();
-
-    setTimeout(() => {
-      this.audio.playClear();
+    this.playClearCelebration(() => {
       this.renderModals();
-      this.checkAndShowNewReward();
-    }, 880);
+      setTimeout(() => {
+        if (this.engine.cleared) this.checkAndShowNewReward();
+      }, 1500);
+    });
   }
 
   onTileDown(r, c) {
@@ -3496,6 +3481,10 @@ class DokuApp {
       return;
     }
 
+    if (this.engine.grid[r][c] === 2) {
+      this.onCastPoke(r, c);
+      return;
+    }
     const key = `${r},${c}`;
     const now = Date.now();
     const isDouble = this.lastTap.key === key && now - this.lastTap.time < 340;
@@ -3512,6 +3501,7 @@ class DokuApp {
       this.dragTarget = cur === 1 ? 0 : 1;
       const res = this.engine.setMark(r, c, this.dragTarget);
       if (res !== null) {
+        this.onCastMark(r, c, res);
         if (res.next === 1) {
           this.audio.playWoodTick(0);
           this.vibrate('tap');
@@ -3533,10 +3523,10 @@ class DokuApp {
     if (this.speedMode) return;
     this.el.clearModal.classList.toggle('open', this.engine.cleared);
     if (this.engine.cleared) {
-      if (this.el.clearMascot) {
-        this.el.clearMascot.classList.remove('trophy-dancing');
-        this.el.clearMascot.src = this.getActiveTokenImg();
-        this.el.clearMascot.style.transform = '';
+      const starKey = `${this.stageStartTime}`;
+      if (this.starsShownFor !== starKey) {
+        this.starsShownFor = starKey;
+        this.stampStars(this.tutorialMode || this.engine.mistakes === 0 ? 3 : 1);
       }
       const pz = this.getCurrentPuzzle();
       if (this.tutorialMode) {
@@ -3635,6 +3625,8 @@ class DokuApp {
   }
 }
 
+Object.assign(DokuApp.prototype, Reactions);
+
 window.addEventListener('DOMContentLoaded', () => {
-  new DokuApp();
+  window.__doku = new DokuApp();
 });

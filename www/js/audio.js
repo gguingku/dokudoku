@@ -1,4 +1,10 @@
-// 원목 보드게임 전용 다채로운 ASMR 효과음 + 잔잔한 오르골 배경음 엔진
+// 도쿠도쿠 소리 엔진 — 실제 악기 음원으로 연주한 배경음악 3곡 + 효과음. (제작: tools/audio/audio.py)
+const DIR = 'assets/audio/';
+const COMBO = 8;
+const SFX = ['tick', 'unmark', 'click', 'thock', 'reveal', 'line', 'wave', 'err', 'eek', 'bump', 'poof', 'giggle', 'flip', 'dizzy', 'hint', 'undo', 'sleepy', 'star1', 'star2', 'star3', 'over', 'reward', 'clear'];
+for (let i = 1; i <= COMBO; i++) SFX.push(`combo${i}`);
+// 파일 앞뒤에 0.2초씩 이어지는 여유가 있어, 가운데 한 바퀴(len초)만 반복하면 이음매가 없다
+const BGM = { main: { f: 'bgm_main', len: 87.2727273, v: 0.42 }, winter: { f: 'bgm_winter', len: 87.2727273, v: 0.42 }, speed: { f: 'bgm_speed', len: 27.8260870, v: 0.42 } };
 
 export class WoodAudio {
   constructor() {
@@ -6,18 +12,19 @@ export class WoodAudio {
     this.bgmEnabled = true;
     this.isBackgrounded = false;
     this.ctx = null;
-    this.bgmTimer = null;
-    this.bgmStep = 0;
+    this.raw = new Map();
+    this.buf = new Map();
+    this.bgm = null;
+    this.track = 'main';
+    this.lastAt = {};
+    for (const n of SFX) this._fetch(n);
     this._bindLifecycle();
   }
 
   _bindLifecycle() {
     const onHide = () => this.pauseAll();
     const onShow = () => this.resumeAll();
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) onHide();
-      else onShow();
-    });
+    document.addEventListener('visibilitychange', () => (document.hidden ? onHide() : onShow()));
     window.addEventListener('pagehide', onHide);
     window.addEventListener('blur', onHide);
     window.addEventListener('focus', onShow);
@@ -26,293 +33,112 @@ export class WoodAudio {
     window.__onAppResume = onShow;
   }
 
+  _fetch(name) {
+    if (!this.raw.has(name)) this.raw.set(name, fetch(`${DIR}${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+    return this.raw.get(name);
+  }
+
+  _load(name) {
+    if (!this.buf.has(name)) {
+      this.buf.set(name, null);
+      this._fetch(name).then((ab) => ab && this.ctx && new Promise((ok, no) => this.ctx.decodeAudioData(ab, ok, no)))
+        .then((b) => { if (b) this.buf.set(name, b); }).catch(() => {});
+    }
+    return this.buf.get(name);
+  }
+
   pauseAll() {
     this.isBackgrounded = true;
-    this.stopBgm();
-    if (this.ctx && this.ctx.state === 'running') {
-      this.ctx.suspend().catch(() => {});
-    }
+    if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
   }
 
   resumeAll() {
     this.isBackgrounded = false;
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
-    if (this.bgmEnabled && this.ctx) {
-      this.startBgmIfNeeded();
-    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    if (this.ctx) this.startBgmIfNeeded();
   }
 
   ensureCtx() {
     if (this.isBackgrounded) return null;
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) this.ctx = new AC();
+      if (!AC) return null;
+      this.ctx = new AC({ latencyHint: 'interactive' });
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -12; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
+      comp.connect(this.ctx.destination);
+      this.sfxBus = this.ctx.createGain(); this.sfxBus.gain.value = 0.9; this.sfxBus.connect(comp);
+      this.bgmBus = this.ctx.createGain(); this.bgmBus.connect(comp);
+      for (const n of SFX) this._load(n);
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     return this.ctx;
   }
 
-  // 첫 사용자 터치 후 잔잔한 칼림바/피아노 오르골 BGM 자동 시작
+  // 효과음 하나 재생 (delay초 뒤, rate로 음높이, gap초 안의 중복은 무시)
+  sfx(name, { v = 1, rate = 1, delay = 0, gap = 0.03 } = {}) {
+    if (!this.enabled) return;
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    this.startBgmIfNeeded();
+    const b = this._load(name);
+    const at = ctx.currentTime + delay;
+    if (!b || at - (this.lastAt[name] ?? -9) < gap) return;
+    this.lastAt[name] = at;
+    const s = ctx.createBufferSource(); const g = ctx.createGain();
+    s.buffer = b; s.playbackRate.value = rate; g.gain.value = v;
+    s.connect(g); g.connect(this.sfxBus); s.start(at);
+    return { s, g };
+  }
+
+  // 큰 소리가 날 때 음악을 잠깐 줄인다
+  duck(level = 0.3, sec = 1) {
+    if (!this.ctx) return;
+    const p = this.bgmBus.gain; const t = this.ctx.currentTime;
+    p.cancelScheduledValues(t); p.setTargetAtTime(level, t, 0.05); p.setTargetAtTime(1, t + sec, 0.5);
+  }
+
+  setTrack(name) {
+    if (this.track === name) return;
+    this.track = name;
+    if (this.bgm) { this.stopBgm(); this.startBgmIfNeeded(); }
+  }
+
   startBgmIfNeeded() {
-    if (!this.bgmEnabled || this.isBackgrounded || this.bgmTimer) return;
-    const melody = [
-      261.63, 329.63, 392.0, 523.25,
-      293.66, 349.23, 440.0, 523.25,
-      246.94, 329.63, 392.0, 493.88,
-      220.0, 261.63, 329.63, 392.0,
-    ];
-    this.bgmTimer = setInterval(() => {
-      if (!this.bgmEnabled || this.isBackgrounded || document.hidden || !this.ctx || this.ctx.state !== 'running') return;
-      const freq = melody[this.bgmStep % melody.length];
-      this.bgmStep++;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.0005, now);
-      gain.gain.linearRampToValueAtTime(0.022, now + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.0005, now + 1.15);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + 1.2);
-    }, 950);
+    if (!this.bgmEnabled || this.isBackgrounded || this.bgm || !this.ctx) return;
+    const def = BGM[this.track]; const b = this._load(def.f);
+    if (!b) { clearTimeout(this.bgmWait); this.bgmWait = setTimeout(() => this.startBgmIfNeeded(), 300); return; }
+    const s = this.ctx.createBufferSource(); const g = this.ctx.createGain(); const t = this.ctx.currentTime;
+    s.buffer = b; s.loop = true; s.loopStart = 0.1; s.loopEnd = 0.1 + def.len;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(def.v, t + 1.2);
+    s.connect(g); g.connect(this.bgmBus); s.start(t, 0.2);
+    this.bgm = { s, g };
   }
 
   stopBgm() {
-    if (this.bgmTimer) {
-      clearInterval(this.bgmTimer);
-      this.bgmTimer = null;
-    }
+    clearTimeout(this.bgmWait);
+    if (!this.bgm) return;
+    const { s, g } = this.bgm; const t = this.ctx.currentTime;
+    g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.15); s.stop(t + 0.9);
+    this.bgm = null;
   }
 
-  // 보드 시작 시 파도처럼 펼쳐지는 경쾌한 '포로로록!' 실로폰 스윕
-  playBoardReveal() {
-    if (!this.enabled) return;
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [392, 440, 523.25, 587.33, 659.25].forEach((f, i) => {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, now + i * 0.045);
-      g.gain.setValueAtTime(0.001, now + i * 0.045);
-      g.gain.linearRampToValueAtTime(0.055, now + i * 0.045 + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.045 + 0.16);
-      osc.connect(g);
-      g.connect(ctx.destination);
-      osc.start(now + i * 0.045);
-      osc.stop(now + i * 0.045 + 0.18);
-    });
-  }
-
-  // 한 줄·색 구역이 동시에 완성될 때 황금 물결 화음 (재미요소 A)
-  playGoldenWaveChord() {
-    if (!this.enabled) return;
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(f, now + i * 0.052);
-      g.gain.setValueAtTime(0.001, now + i * 0.052);
-      g.gain.linearRampToValueAtTime(0.068, now + i * 0.052 + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.052 + 0.28);
-      osc.connect(g);
-      g.connect(ctx.destination);
-      osc.start(now + i * 0.052);
-      osc.stop(now + i * 0.052 + 0.3);
-    });
-  }
-
-  // 한 줄/열/구역 X 정리가 깔끔히 끝났을 때 경쾌한 '딩동!' Clear 효과음
-  playLineClear() {
-    if (!this.enabled) return;
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [783.99, 1046.5].forEach((f, i) => {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, now + i * 0.06);
-      g.gain.setValueAtTime(0.001, now + i * 0.06);
-      g.gain.linearRampToValueAtTime(0.075, now + i * 0.06 + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.06 + 0.24);
-      osc.connect(g);
-      g.connect(ctx.destination);
-      osc.start(now + i * 0.06);
-      osc.stop(now + i * 0.06 + 0.26);
-    });
-  }
-
-  // 원목 버튼 누르는 경쾌한 '딸깍' 소리
-  playButtonClick() {
-    if (!this.enabled) return;
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    this.startBgmIfNeeded();
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(520, now);
-    osc.frequency.exponentialRampToValueAtTime(240, now + 0.032);
-    gain.gain.setValueAtTime(0.09, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.04);
-  }
-
-  // X 표시 긋기 '똑·똑·똑' (드래그 연속 시 음높이가 미세하게 올라가며 손맛 극대화)
-  playWoodTick(streak = 0) {
-    if (!this.enabled) return;
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    this.startBgmIfNeeded();
-    const now = ctx.currentTime;
-    const pitchBoost = Math.min(streak, 8) * 32;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(640 + pitchBoost, now);
-    osc.frequency.exponentialRampToValueAtTime(280 + pitchBoost * 0.4, now + 0.045);
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.11, now + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.055);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.06);
-  }
-
-  // X 지우기 (부드럽고 낮은 원목 소리)
-  playUnmark() {
-    if (!this.enabled) return;
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(340, now);
-    osc.frequency.exponentialRampToValueAtTime(210, now + 0.05);
-    gain.gain.setValueAtTime(0.07, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.06);
-  }
-
-  // 나무 도토리 배치 '탁!' + 콤보에 따라 상승하는 따뜻한 마림바 2화음
-  playAcornPlace(combo = 1) {
-    if (!this.enabled) return;
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    this.startBgmIfNeeded();
-    const now = ctx.currentTime;
-    const scale = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99];
-    const freq = scale[Math.min(combo - 1, scale.length - 1)];
-
-    // 물리적 나무 타격 '탁!'
-    const knock = ctx.createOscillator();
-    const kGain = ctx.createGain();
-    knock.type = 'triangle';
-    knock.frequency.setValueAtTime(440, now);
-    knock.frequency.exponentialRampToValueAtTime(155, now + 0.036);
-    kGain.gain.setValueAtTime(0.15, now);
-    kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
-    knock.connect(kGain);
-    kGain.connect(ctx.destination);
-    knock.start(now);
-    knock.stop(now + 0.045);
-
-    // 마림바 화음 (근음 + 5도 배음)
-    [freq, freq * 1.498].forEach((f, idx) => {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, now + 0.012 + idx * 0.03);
-      g.gain.setValueAtTime(0.001, now + 0.012 + idx * 0.03);
-      g.gain.linearRampToValueAtTime(idx === 0 ? 0.11 : 0.055, now + 0.025 + idx * 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.36 + idx * 0.05);
-      osc.connect(g);
-      g.connect(ctx.destination);
-      osc.start(now + 0.012 + idx * 0.03);
-      osc.stop(now + 0.42 + idx * 0.05);
-    });
-  }
-
-  // 힌트 알림 맑은 나무 종소리
-  playHint() {
-    if (!this.enabled) return;
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [659.25, 987.77].forEach((f, i) => {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, now + i * 0.07);
-      g.gain.setValueAtTime(0.001, now + i * 0.07);
-      g.gain.linearRampToValueAtTime(0.08, now + i * 0.07 + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.07 + 0.3);
-      osc.connect(g);
-      g.connect(ctx.destination);
-      osc.start(now + i * 0.07);
-      osc.stop(now + i * 0.07 + 0.32);
-    });
-  }
-
-  // 오답 시 둔탁한 나무 충돌 + 구슬 굴러가는 소리
-  playWoodError() {
-    if (!this.enabled) return;
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [195, 148, 122].forEach((f, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(f, now + i * 0.075);
-      gain.gain.setValueAtTime(0.095 - i * 0.02, now + i * 0.075);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.075 + 0.11);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.075);
-      osc.stop(now + i * 0.075 + 0.12);
-    });
-  }
-
-  // 클리어 팡파르 (따뜻한 마림바 5음 아르페지오)
-  playClear() {
-    if (!this.enabled) return;
-    const ctx = this.ensureCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [523.25, 659.25, 783.99, 987.77, 1046.5].forEach((f, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, now + i * 0.08);
-      gain.gain.setValueAtTime(0.001, now + i * 0.08);
-      gain.gain.linearRampToValueAtTime(0.11, now + i * 0.08 + 0.014);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.08 + 0.48);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.08);
-      osc.stop(now + i * 0.08 + 0.5);
-    });
+  playBoardReveal() { this.sfx('reveal', { v: 0.8 }); }
+  playGoldenWaveChord() { this.sfx('wave', { v: 0.9 }); }
+  playLineClear() { this.sfx('line', { v: 0.85 }); }
+  playButtonClick() { this.sfx('click', { v: 0.8 }); }
+  // × 새기기: 쭉 그을수록 음이 5음계로 올라간다
+  playWoodTick(streak = 0) { this.sfx('tick', { rate: 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19][Math.min(streak, 8)] / 12), v: 0.8 }); }
+  playUnmark() { this.sfx('unmark', { v: 0.8 }); }
+  playAcornPlace(combo = 1) { this.sfx('thock', { delay: 0.12, v: 0.95 }); this.sfx(`combo${Math.min(Math.max(combo, 1), COMBO)}`, { delay: 0.16, v: 0.85 }); }
+  playHint() { this.sfx('hint'); }
+  playWoodError() { this.sfx('err'); }
+  playClear() { this.duck(0.35, 1.6); this.sfx('reward'); }
+  // 판을 끝냈을 때의 짧은 축하 연주. stopParty로 언제든 부드럽게 끊는다
+  playParty() { this.duck(0, 7.6); this.party = this.sfx('clear', { v: 0.95 }); }
+  stopParty() {
+    if (!this.party || !this.ctx) return;
+    const t = this.ctx.currentTime; this.party.g.gain.setTargetAtTime(0, t, 0.12); this.party.s.stop(t + 0.7); this.party = null;
+    this.bgmBus.gain.cancelScheduledValues(t); this.bgmBus.gain.setTargetAtTime(1, t + 0.2, 0.4);
   }
 }
