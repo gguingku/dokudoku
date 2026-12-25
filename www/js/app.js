@@ -141,6 +141,9 @@ function hashDateToStageIdx(dateKey) {
   return 15 + (Math.abs(h) % (PUZZLES.length - 15));
 }
 
+// 시험 앱(.claude)에서만: 모든 단계·말·트레이를 열고, 랭킹에는 점수를 올리지 않는다
+const TEST_ALL = ['appassets.androidplatform.net', 'localhost'].includes(location.hostname) && location.search.includes('all=1');
+
 class DokuApp {
   constructor() {
     const navLang = (navigator.language || 'ko').toLowerCase();
@@ -211,6 +214,7 @@ class DokuApp {
 
     this.audio = new WoodAudio();
     this.ranking = new CloudRanking();
+    if (TEST_ALL) this.ranking.submitStageClear = async () => false;
     this.stageStartTime = Date.now();
     this.stageElapsedMs = 0;
     this.timerInterval = null;
@@ -218,6 +222,11 @@ class DokuApp {
     this.activeHintAction = null;
     this.activeRankTab = 'global';
     this.loadProgress();
+    if (TEST_ALL) {
+      for (const x of ATELIER_TOKENS) this.claimedRewards.add(`token:${x.id}`);
+      for (const x of ATELIER_TRAYS) this.claimedRewards.add(`tray:${x.id}`);
+      this.claimedRewards.add('feature:autoCross');
+    }
     this.ensureDecPastCleared();
     this.ensureDailyMissions();
     const shouldRunTutFirst = !this.hasCompletedTutorial && this.clearedIds.size === 0;
@@ -262,6 +271,7 @@ class DokuApp {
   }
 
   getMaxUnlockedId() {
+    if (TEST_ALL) return PUZZLES.length;
     let maxCleared = 0;
     for (const id of this.clearedIds) {
       if (id > maxCleared) maxCleared = id;
@@ -420,6 +430,7 @@ class DokuApp {
   }
 
   isTrayUnlocked(tr) {
+    if (TEST_ALL) return true;
     if (tr.comingSoon) return false;
     return this.getHighestClearedStage() >= (tr.unlockStage || 1);
   }
@@ -485,6 +496,7 @@ class DokuApp {
   }
 
   isTokenUnlocked(tk) {
+    if (TEST_ALL) return true;
     if (tk.comingSoon) return false;
     if (tk.unlockMonth) {
       const mStr = String(tk.unlockMonth).padStart(2, '0');

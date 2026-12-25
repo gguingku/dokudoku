@@ -111,7 +111,9 @@ public class MainActivity extends Activity {
             }
         });
 
-        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
+        // 시험 앱(.claude)은 모든 단계를 골라 볼 수 있게 연다
+        String testFlag = getPackageName().endsWith(".claude") ? "?all=1" : "";
+        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html" + testFlag);
 
         initMobileAds(bannerHolder);
         checkInAppUpdate();
