@@ -19,7 +19,7 @@ import { getDailyPuzzleForDate } from './dailyPuzzles.js';
 import { Reactions } from './reactions.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.7.0-beta';
+const APP_VERSION = 'v0.7.1-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -141,7 +141,7 @@ function hashDateToStageIdx(dateKey) {
   return 15 + (Math.abs(h) % (PUZZLES.length - 15));
 }
 
-// 시험 앱(.claude)에서만: 모든 단계·말·트레이를 열고, 랭킹에는 점수를 올리지 않는다
+// 시험 앱(.test)에서만: 모든 단계·말·트레이를 열고, 랭킹에는 점수를 올리지 않는다
 const TEST_ALL = ['appassets.androidplatform.net', 'localhost'].includes(location.hostname) && location.search.includes('all=1');
 
 class DokuApp {

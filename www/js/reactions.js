@@ -55,7 +55,7 @@ export const Reactions = {
     mount(this.el.clearMascot, 'clear', 'dance0');
     mount(document.querySelector('#welcomeModal .modal-acorn'), 'welcome', 'greet');
     mount(document.querySelector('#guideModal .modal-acorn'), 'guide', 'point');
-    mount(document.querySelector('#speedModal .modal-acorn'), 'speed', 'dance1', 'hedgehog');
+    mount(document.querySelector('#speedModal .modal-acorn'), 'speed', 'dance1', 'acorn');
     mount(this.el.hintMascot, 'hint', 'point');
     const over = document.createElement('img');
     document.querySelector('#overModal .modal-card').prepend(over);

@@ -1,6 +1,6 @@
-// 도쿠도쿠 캐릭터 엔진 — 나무 말 13종이 살아 움직이도록 몸·얼굴·손발을 매 프레임 그린다.
-// 몸통은 원목 이미지, 표정과 팔다리는 실시간. 모든 동작은 스프링으로 이어져 끊기지 않는다.
-import { CAST } from './castData.js';
+// 도쿠도쿠 캐릭터 엔진 — 완성된 그림을 순서대로 넘기고, 뛰기·착지·떨림만 스프링으로 더한다.
+// 얼굴이나 팔다리를 코드로 그리지 않고, 그림을 늘이거나 휘지 않는다.
+import { CAST, SEQ, SHEETS, sheetSrc } from './castData.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -23,26 +23,24 @@ function getImg(src) {
   return im;
 }
 const ready = (im) => im && (im.complete === undefined || (im.complete && im.naturalWidth > 0));
-const tintCache = new Map();
-// 손·발은 밝은 단풍나무 한 벌을 캐릭터 색으로 물들여 쓴다
-function tinted(src, color) {
-  const key = src + color;
-  if (tintCache.has(key)) return tintCache.get(key);
+// 큰 그림을 작은 칸에 그릴 때 거칠어지지 않게, 쓰는 크기로 한 번 줄여 두고 다시 쓴다
+const cuts = new Map();
+function cutout(src, sx, sy, sw, sh, px) {
+  const key = `${src}|${sx}|${sy}|${px}`;
+  let c = cuts.get(key);
+  if (c) return c;
   const im = getImg(src);
   if (!ready(im)) return null;
-  const c = document.createElement('canvas');
-  c.width = im.naturalWidth;
-  c.height = im.naturalHeight;
-  const g = c.getContext('2d');
-  g.drawImage(im, 0, 0);
-  if (color) {
-    g.globalCompositeOperation = 'multiply';
-    g.fillStyle = color;
-    g.fillRect(0, 0, c.width, c.height);
-    g.globalCompositeOperation = 'destination-in';
-    g.drawImage(im, 0, 0);
+  if (cuts.size > 240) cuts.clear();
+  let from = im; let [x, y, w, h] = [sx, sy, sw, sh];
+  for (;;) {
+    const nw = Math.max(px, Math.ceil(w / 2)); const nh = Math.round((nw * sh) / sw);
+    c = document.createElement('canvas'); c.width = nw; c.height = nh;
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(from, x, y, w, h, 0, 0, nw, nh);
+    if (nw <= px) break;
+    from = c; x = 0; y = 0; w = nw; h = nh;
   }
-  tintCache.set(key, c);
+  cuts.set(key, c);
   return c;
 }
 
@@ -130,9 +128,11 @@ const ACT = {
   hum: [2.0, (k, t, p, a) => { p.bend = Math.sin(t * 6.3) * 0.08; p.rot = Math.sin(t * 6.3) * 0.05; a.face('closed', 'smile'); if (a.every('n', 0.8)) a.fx('note'); p.fr = Math.max(0, Math.sin(t * 6.3)) * 0.06; }],
   peek: [1.8, (k, t, p, a) => { p.turn = k < 0.45 ? -1 : k < 0.9 ? 1 : 0; p.rot = p.turn * 0.05; a.face('dot', 'cat'); p.browUp = 0.5; }],
   sneeze: [1.4, (k, t, p, a) => { if (t < 0.8) { a.face('sleepy', 'o'); p.nod = -0.9 * (t / 0.8); p.sq = -0.12 * (t / 0.8); } else { if (a.once('a')) { a.vel.sq = 10; a.vel.rot = 3 * a.side; a.fx('dust'); } a.face('squeeze', 'wavy'); p.nod = 0.8; p.blush = 0.9; } }],
+  breathe: [1.6, () => {}],
   wiggle: [1.1, (k, t, p, a) => { p.bend = Math.sin(t * 17) * 0.09; a.face('dot', 'cat'); }],
 };
-const IDLES = ['peek', 'hum', 'stretch', 'wiggle', 'yawn', 'hop', 'sneeze', 'greet'];
+const IDLES = ['breathe', 'breathe', 'breathe', 'hum', 'stretch', 'yawn', 'hop', 'greet'];
+
 
 /* ---------- 이펙트 입자 ---------- */
 class Particles {
@@ -195,7 +195,8 @@ export class Actor {
   }
   setToken(id) {
     if (this.id === id) return;
-    this.id = id; this.def = CAST[id] || CAST.acorn; this.img = getImg(this.def.img);
+    this.id = id; this.def = CAST[id] || CAST.acorn;
+    if (this.def.img) getImg(this.def.img); else SHEETS.forEach((n) => getImg(sheetSrc(n)));
   }
   setNow(k, v) { this.cur[k] = v; this.vel[k] = 0; }
   face(e, m) { this.eye = e; this.mouth = m; }
@@ -243,8 +244,8 @@ export class Actor {
     this.eye = 'dot'; this.mouth = this.mood === 'nervous' ? 'wavy' : this.mood === 'hyped' ? 'open' : 'smile';
     if (this.mood === 'nervous') { p.brow = -0.7; p.browUp = 0.4; }
     if (this.act) {
-      const [dur, fn] = ACT[this.act]; this.actT += dt;
-      if (this.actT >= dur) { const was = this.act; this.act = null; this.setNow('spinX', 1); if (was === 'oops') this.dead = true; } else fn(this.actT / dur, this.actT, p, this);
+      const [base, fn] = ACT[this.act]; const seq = this.def.sheet && SEQ[this.act]; const dur = seq?.dur || base; this.actT += dt;
+      if (this.actT >= dur) { const was = this.act; this.act = null; this.setNow('spinX', 1); if (was === 'oops') this.dead = true; } else if (seq?.solo || this.act === 'cheer' && seq) this.soloAct(p); else fn(this.actT / dur, this.actT, p, this);
     } else if (this.idleOn && this.time > this.idleAt) {
       this.play(this.mood === 'nervous' ? 'nervous' : pick(IDLES));
     }
@@ -253,115 +254,50 @@ export class Actor {
     const h = Math.min(dt, 0.034) / 2;
     for (const k of KEYS) { const [K, D] = SPRING[k]; for (let i = 0; i < 2; i++) { this.vel[k] += ((p[k] - this.cur[k]) * K - this.vel[k] * D) * h; this.cur[k] += this.vel[k] * h; } }
   }
+  // 그림 자체에 큰 동작이 담긴 춤·울음은 흔들림을 덧붙이지 않고 효과만 낸다
+  soloAct(p) {
+    p.sq = 0; p.rot = 0;
+    if (this.act.startsWith('dance')) { if (this.every('n', 1)) this.fx('note'); } else if (this.act === 'cheer' && this.once('s')) this.fx('spark');
+  }
+  // 지금 보여 줄 그림: [시트, 장, 뛰는 높이]
+  frame() {
+    const seq = this.act && SEQ[this.act];
+    if (!seq) {
+      if (this.mood === 'hyped') return ['hop', 5, 0];
+      if (this.mood === 'nervous') return ['startled', 4, 0];
+      return ['idle', this.cur.open < 0.35 ? 4 : this.cur.open < 0.8 ? 3 : 0, 0];
+    }
+    let t = this.actT; let i = 0;
+    const total = (from) => seq.f.slice(from).reduce((n, q) => n + q[2], 0);
+    if (seq.loop !== undefined) { const all = total(0); if (t >= all) t = all - total(seq.loop) + ((t - all) % total(seq.loop)); }
+    while (i < seq.f.length - 1 && t >= seq.f[i][2]) { t -= seq.f[i][2]; i++; }
+    const [name, n, sec, up = 0] = seq.f[i];
+    return [name, n, Math.sin(Math.PI * clamp(t / sec, 0, 1)) * up];
+  }
   draw(g, shadow = true) {
-    if (!ready(this.img)) return;
     const c = this.cur; const d = this.def; const S = this.size; if (c.scale < 0.02 || c.alpha < 0.02) return;
-    const leg = d.leg || 0; const B = d.body * S; const sq = clamp(c.sq, -0.42, 0.42); const sy = 1 - sq; const sx = 1 + sq * 0.85;
+    let im; let w; let h; let foot; let up = 0; const r0 = g.getTransform().a || 1;
+    if (d.sheet) {
+      let n; let name; [name, n, up] = this.frame();
+      if (!ready(getImg(sheetSrc(name)))) { name = 'idle'; n = 0; }
+      const q = d.sheet; w = h = (S * d.zoom * q.size) / q.height; foot = (w * q.foot) / q.size;
+      im = cutout(sheetSrc(name), (n % 3) * q.size, n > 2 ? q.size : 0, q.size, q.size, Math.min(q.size, Math.ceil(w * r0)));
+    } else {
+const [bx, by, bw, bh] = d.box; const k = Math.min((S * 0.95) / bh, (S * 0.98) / bw); w = bw * k; h = foot = bh * k;
+      im = cutout(d.img, bx, by, bw, bh, Math.min(bw, Math.ceil(w * r0)));
+    }
+    if (!im) return;
+    const y = c.y - up; const sq = clamp(c.sq, -0.06, 0.06); // 나무답게: 눌림은 아주 조금만
     // 바닥 그림자
     if (shadow) {
-      const lift = clamp(-c.y * 1.4, 0, 1); g.save(); g.translate(this.cx + c.x * S + S * 0.045 + lift * S * 0.1, this.cy - S * 0.01 + lift * S * 0.06); g.scale(1, 0.32);
-      const r = S * 0.36 * (1 - lift * 0.4) * c.scale * sx; const gr = g.createRadialGradient(0, 0, r * 0.1, 0, 0, r); gr.addColorStop(0, `rgba(50,30,14,${0.46 * (1 - lift * 0.55)})`); gr.addColorStop(0.55, `rgba(50,30,14,${0.24 * (1 - lift * 0.55)})`); gr.addColorStop(1, 'rgba(50,30,14,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.restore();
+      const lift = clamp(-y * 1.4, 0, 1); g.save(); g.translate(this.cx + c.x * S + S * 0.03 + lift * S * 0.08, this.cy - S * 0.01 + lift * S * 0.06); g.scale(1, 0.3);
+      const r = S * 0.4 * (1 - lift * 0.4) * c.scale; const gr = g.createRadialGradient(0, 0, r * 0.1, 0, 0, r); gr.addColorStop(0, `rgba(50,30,14,${0.46 * (1 - lift * 0.55)})`); gr.addColorStop(0.55, `rgba(50,30,14,${0.24 * (1 - lift * 0.55)})`); gr.addColorStop(1, 'rgba(50,30,14,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.restore();
     }
     g.save(); g.globalAlpha = clamp(c.alpha, 0, 1);
-    const piv = S * 0.42; // 공중에서는 몸 가운데를 축으로 돈다
-    const air = clamp(-c.y * 3, 0, 1) * piv;
-    g.translate(this.cx + c.x * S, this.cy + c.y * S - air); g.rotate(c.rot); g.translate(0, air); g.scale(c.scale, c.scale);
-    const flip = Math.abs(c.spinX) < 0.08 ? 0.08 * Math.sign(c.spinX || 1) : c.spinX; const back = flip < 0;
-    const legH = leg * S * (1 - sq * 0.8);
-    const P = (u, v) => { const w = clamp(v, 0, 1.1); return [(u * sx * (1 + sq * 0.25 * Math.sin(Math.PI * clamp(v, 0, 1))) + c.bend * w * w) * B * flip, -legH - v * B * sy]; };
-    // 다리·발
-    if (leg) {
-      const foot = tinted('assets/limb_foot.png', d.limb); const fs = S * 0.25;
-      for (const s of [-1, 1]) {
-        const up = (s < 0 ? c.fl : c.fr) + clamp(-c.y * 0.12, 0, 0.05); const hx = s * d.hip * S; const [bx, by] = P(s * d.hip * 0.8, 0.12); const fx = hx * (1 + sq * 0.5); const fy = -up * S;
-        tube(g, bx, by, bx + s * S * 0.02, (by + fy) / 2, fx, fy - S * 0.05, S * 0.052);
-        if (foot) { g.save(); g.translate(fx + s * S * 0.025, fy - S * 0.045); g.scale(s, 1); g.rotate(-up * 2.2); g.drawImage(foot, -fs / 2, -fs / 2, fs, fs); g.restore(); }
-      }
-    }
-    // 팔: 뒤로 가야 할 손은 몸보다 먼저
-    const arms = [[-1, c.lx, c.ly], [1, c.rx, c.ry]];
-    const front = (hx) => Math.abs(hx) < 0.31;
-    for (const a of arms) if (!front(a[1])) this.arm(g, P, a, S);
-    // 몸통(가로 띠로 잘라 휘고 눌리게)
-    const im = this.img; const iw = im.naturalWidth; const ih = im.naturalHeight; const N = clamp(Math.round(S / 5), 10, 34);
-    for (let i = 0; i < N; i++) {
-      const v1 = 1 - i / N; const v0 = 1 - (i + 1) / N; const [cx1, y1] = P(0, v1); const [cx0, y0] = P(0, v0); const [rx] = P(0.5, (v0 + v1) / 2); const mid = (cx0 + cx1) / 2; const hw = Math.abs(rx - P(0, (v0 + v1) / 2)[0]);
-      const ov = i < N - 1 ? 0.7 : 0; const sh = ih / N;
-      g.save(); if (back) { g.translate(mid, 0); g.scale(-1, 1); g.translate(-mid, 0); }
-      g.drawImage(im, 0, i * sh, iw, sh + (ov / (y0 - y1)) * sh, mid - hw, y1, hw * 2, y0 - y1 + ov); g.restore();
-    }
-    if (!back) this.drawFace(g, P, B, sx * Math.abs(flip), sy);
-    for (const a of arms) if (front(a[1])) this.arm(g, P, a, S);
+    const air = clamp(-y * 3, 0, 1) * S * 0.45; // 공중에서는 몸 가운데를 축으로 돈다
+    g.translate(this.cx + c.x * S, this.cy + y * S - air); g.rotate(c.rot); g.translate(0, air); g.scale(c.scale * (1 + sq * 0.6), c.scale * (1 - sq));
+    g.drawImage(im, -w / 2, -foot, w, h);
     g.restore();
-  }
-  arm(g, P, [s, hx, hy], S) {
-    const d = this.def; const [ax, ay] = P(s * d.arm[0], d.arm[1]); const x = hx * S * (d.reach || 1); const y = -hy * S - (d.leg || 0) * S * 0.6;
-    const mx = (ax + x) / 2 + s * S * 0.07; const my = (ay + y) / 2 + (y > ay ? -S * 0.01 : S * 0.07);
-    tube(g, ax, ay, mx, my, x, y, S * 0.05);
-    const open = this.cur.hand > 0.5; const im = tinted(open ? 'assets/limb_hand.png' : 'assets/limb_fist.png', d.limb);
-    if (im) { const hs = S * 0.25; g.save(); g.translate(x, y); g.scale(s, 1); if (open) { g.rotate(clamp((s * (x - mx)) / S, -0.3, 0.4) * 1.4); g.drawImage(im, -hs / 2, -hs * 0.62, hs, hs); } else g.drawImage(im, -hs / 2, -hs / 2, hs, hs); g.restore(); }
-  }
-  drawFace(g, P, B, fx, fy) {
-    const d = this.def; const c = this.cur; const f = d.face; const T = d.fixedNose ? 0.022 : 0.05;
-    const u0 = f.x - 0.5 + clamp(c.turn, -1, 1) * T; const v0 = 1 - f.y - clamp(c.nod, -1, 1) * T * 0.8; const [ox, oy] = P(u0, v0);
-    g.save(); g.translate(ox, oy); g.rotate((f.tilt || 0) + c.bend * 0.5); g.scale(fx, fy);
-    const E = f.eye * B; const gap = f.gap * B; const ivory = f.ivory;
-    const tw = 1 - Math.abs(c.turn) * 0.12;
-    if (c.blush > 0.02 && f.blush !== 0) for (const s of [-1, 1]) {
-      const bx = s * gap * 1.42; const by = E * 1.75; const r = E * 1.55; const gr = g.createRadialGradient(bx, by, 0, bx, by, r); const a = clamp(c.blush, 0, 1.2) * 0.62; gr.addColorStop(0, `rgba(238,104,88,${a})`); gr.addColorStop(1, 'rgba(238,104,88,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(bx, by, r, r * 0.8, 0, 0, TAU); g.fill();
-    }
-    for (const s of [-1, 1]) { g.save(); g.translate(s * gap, 0); g.scale(s * c.turn > 0 ? tw : 1, 1); drawEye(g, this.eye, E, c.open, s, c.turn, c.nod, ivory, this.time); g.restore(); }
-    if (Math.abs(c.brow) > 0.08 || c.browUp > 0.15) {
-      g.strokeStyle = d.ink || '#4A2B18'; g.lineWidth = E * 0.42; g.lineCap = 'round';
-      for (const s of [-1, 1]) { const by = -E * (1.95 + clamp(c.browUp, 0, 1) * 0.75); const tl = c.brow * E * 0.5; g.beginPath(); g.moveTo(s * (gap - E * 0.85), by + tl); g.quadraticCurveTo(s * gap, by - E * 0.25, s * (gap + E * 0.85), by - tl * 0.6); g.stroke(); }
-    }
-    const m = f.mouth; g.translate((m.x - f.x) * B, (m.y - f.y) * B); drawMouth(g, this.mouth, m.s * B, d.ink, ivory); g.restore();
-  }
-}
-
-function tube(g, x0, y0, mx, my, x1, y1, w) {
-  g.lineCap = 'round';
-  const go = () => { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1, y1); g.stroke(); };
-  g.strokeStyle = '#4B2716'; g.lineWidth = w; go();
-  g.save(); g.translate(-w * 0.14, -w * 0.12); g.strokeStyle = '#8A5233'; g.lineWidth = w * 0.42; go(); g.restore();
-}
-function drawEye(g, type, r, open, s, tx, ty, ivory, time) {
-  const ink = '#2E1A10'; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = ink; g.lineWidth = r * 0.5;
-  const lineEye = (fn) => { if (ivory) { g.save(); g.strokeStyle = '#FFF4DC'; g.lineWidth = r * 1.1; fn(); g.restore(); } fn(); };
-  const sclera = (k = 1) => { g.fillStyle = '#FFF6E2'; g.beginPath(); g.ellipse(0, 0, r * 1.55 * k, r * 1.75 * k, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(70,40,20,.4)'; g.lineWidth = r * 0.14; g.stroke(); };
-  if (type === 'happy') return lineEye(() => { g.beginPath(); g.moveTo(-r * 1.05, r * 0.45); g.quadraticCurveTo(0, -r * 1.35, r * 1.05, r * 0.45); g.stroke(); });
-  if (type === 'closed') return lineEye(() => { g.beginPath(); g.moveTo(-r, -r * 0.1); g.quadraticCurveTo(0, r * 0.95, r, -r * 0.1); g.stroke(); });
-  if (type === 'squeeze') return lineEye(() => { g.beginPath(); g.moveTo(s * r * 0.85, -r * 0.8); g.lineTo(-s * r * 0.75, 0); g.lineTo(s * r * 0.85, r * 0.8); g.stroke(); });
-  if (type === 'spiral') { sclera(1.05); g.strokeStyle = ink; g.lineWidth = r * 0.27; g.beginPath(); for (let i = 0; i <= 34; i++) { const a = i * 0.42 + time * 7 * s; const q = (i / 34) * r * 1.35; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.stroke(); return; }
-  if (type === 'star') { g.fillStyle = '#F7B92F'; g.strokeStyle = '#FFF8E4'; g.lineWidth = r * 0.35; g.rotate(Math.sin(time * 9) * 0.2); g.beginPath(); for (let i = 0; i < 10; i++) { const q = i % 2 ? r * 0.75 : r * 1.65; const a = -Math.PI / 2 + (i * Math.PI) / 5; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.stroke(); g.fill(); return; }
-  if (type === 'heart') { g.fillStyle = '#E9596A'; heartPath(g, r * 1.4); g.fill(); return; }
-  if (type === 'shock') { sclera(1.12); g.fillStyle = ink; g.beginPath(); g.arc(tx * r * 0.4, ty * r * 0.4, r * 0.55, 0, TAU); g.fill(); return; }
-  let o = type === 'sleepy' ? Math.min(open, 0.35) : open;
-  const big = type === 'wow' ? 1.28 : type === 'cry' ? 1.2 : 1;
-  if (ivory) sclera(o < 0.3 ? 0.9 : 1);
-  if (o < 0.2) { g.strokeStyle = ink; g.lineWidth = r * 0.45; g.beginPath(); g.moveTo(-r * 0.9, 0); g.quadraticCurveTo(0, r * 0.35, r * 0.9, 0); g.stroke(); return; }
-  g.save(); const px = ivory ? tx * r * 0.45 : 0; const py = ivory ? ty * r * 0.45 : 0; g.translate(px, py); g.scale(big, big * clamp(o, 0, 1.2));
-  const gr = g.createRadialGradient(-r * 0.2, r * 0.5, r * 0.1, 0, 0, r * 1.3); gr.addColorStop(0, '#7A4A2C'); gr.addColorStop(0.55, '#3B2114'); gr.addColorStop(1, '#22120A');
-  g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, r, r * 1.25, 0, 0, TAU); g.fill();
-  g.fillStyle = '#FFFFFF'; g.beginPath(); g.ellipse(-r * 0.3 + tx * r * 0.22, -r * 0.48 + ty * r * 0.2, r * 0.36, r * 0.42, 0, 0, TAU); g.fill();
-  g.globalAlpha *= 0.75; g.beginPath(); g.arc(r * 0.36 + tx * r * 0.18, r * 0.42, r * (type === 'cry' ? 0.32 : 0.17), 0, TAU); g.fill();
-  g.restore();
-}
-function drawMouth(g, type, s, ink = '#4A2B18', ivory) {
-  g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = s * 0.17; g.strokeStyle = ink;
-  const line = (fn) => { if (ivory) { g.save(); g.strokeStyle = '#FFF4DC'; g.lineWidth = s * 0.42; fn(); g.restore(); } fn(); };
-  const hole = (path) => { path(); g.fillStyle = '#6A2318'; g.fill(); g.save(); path(); g.clip(); g.fillStyle = '#E98074'; g.beginPath(); g.ellipse(0, s * 0.78, s * 0.52, s * 0.42, 0, 0, TAU); g.fill(); g.restore(); path(); g.lineWidth = s * 0.11; if (ivory) g.strokeStyle = '#FFF4DC'; g.stroke(); };
-  switch (type) {
-    case 'smile': return line(() => { g.beginPath(); g.moveTo(-s * 0.5, 0); g.quadraticCurveTo(0, s * 0.62, s * 0.5, 0); g.stroke(); });
-    case 'cat': return line(() => { g.beginPath(); g.moveTo(-s * 0.55, 0); g.quadraticCurveTo(-s * 0.28, s * 0.45, 0, 0); g.quadraticCurveTo(s * 0.28, s * 0.45, s * 0.55, 0); g.stroke(); });
-    case 'open': return hole(() => { g.beginPath(); g.moveTo(-s * 0.72, -s * 0.08); g.quadraticCurveTo(0, s * 0.1, s * 0.72, -s * 0.08); g.quadraticCurveTo(s * 0.62, s * 0.92, 0, s * 0.92); g.quadraticCurveTo(-s * 0.62, s * 0.92, -s * 0.72, -s * 0.08); g.closePath(); });
-    case 'yawn': return hole(() => { g.beginPath(); g.ellipse(0, s * 0.35, s * 0.46, s * 0.66, 0, 0, TAU); });
-    case 'o': return hole(() => { g.beginPath(); g.ellipse(0, s * 0.28, s * 0.27, s * 0.36, 0, 0, TAU); });
-    case 'tiny': return line(() => { g.beginPath(); g.arc(0, s * 0.15, s * 0.12, 0, TAU); g.stroke(); });
-    case 'flat': return line(() => { g.beginPath(); g.moveTo(-s * 0.3, s * 0.15); g.lineTo(s * 0.3, s * 0.15); g.stroke(); });
-    case 'pout': return line(() => { g.beginPath(); g.moveTo(-s * 0.32, s * 0.32); g.quadraticCurveTo(0, -s * 0.12, s * 0.32, s * 0.32); g.stroke(); });
-    case 'frown': return hole(() => { g.beginPath(); g.moveTo(-s * 0.6, s * 0.72); g.quadraticCurveTo(-s * 0.5, -s * 0.05, 0, -s * 0.05); g.quadraticCurveTo(s * 0.5, -s * 0.05, s * 0.6, s * 0.72); g.quadraticCurveTo(0, s * 0.4, -s * 0.6, s * 0.72); g.closePath(); });
-    case 'wavy': return line(() => { g.beginPath(); g.moveTo(-s * 0.6, s * 0.22); g.quadraticCurveTo(-s * 0.4, -s * 0.14, -s * 0.2, s * 0.2); g.quadraticCurveTo(0, s * 0.5, s * 0.2, s * 0.2); g.quadraticCurveTo(s * 0.4, -s * 0.14, s * 0.6, s * 0.22); g.stroke(); });
   }
 }
 
@@ -455,5 +391,5 @@ export class Portrait {
     const g = fitCanvas(this.cv, w, h); const a = this.actor; a.size = h * this.fill; a.cx = w / 2; a.cy = h * 0.93; a.step(dt); a.draw(g, this.shadow); a.fxs.step(dt); a.fxs.draw(g);
   }
 }
-export function preloadCast(id) { getImg((CAST[id] || CAST.acorn).img); getImg('assets/limb_hand.png'); getImg('assets/limb_fist.png'); getImg('assets/limb_foot.png'); getImg('assets/star_gold.png'); }
+export function preloadCast() { SHEETS.forEach((n) => getImg(sheetSrc(n))); getImg('assets/star_gold.png'); }
 export const __debug = { ACT, stages, frame };

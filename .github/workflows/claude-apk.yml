@@ -94,11 +94,11 @@ jobs:
           APK=android/app/build/outputs/apk/claude/app-claude.apk
           test -s "$APK"
           unzip -l "$APK" | grep -q "assets/index.html"
-          unzip -l "$APK" | grep -q "assets/assets/cast/acorn.webp"
+          unzip -l "$APK" | grep -q "assets/assets/acorn/dance.webp"
           unzip -l "$APK" | grep -q "assets/assets/audio/bgm_main.mp3"
-          mkdir -p handoff && cp "$APK" handoff/v0.7.0_DokuDoku_Claude.apk
+          mkdir -p handoff && cp "$APK" handoff/v0.7.1_DokuDoku_Claude.apk
           (cd handoff && sha256sum *.apk > SHA256SUMS.txt)
       - name: Publish Private Draft Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "claude-v0.7.0-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.7.0 클로드판 (시험용)" --notes "살아 움직이는 캐릭터 13종 · 새 음악과 효과음 · 원목 트레이 6종 · 결과 연출. 기존 앱과 따로 설치됩니다."
+        run: gh release create "claude-v0.7.1-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.7.1 시험판" --notes "새 그림으로 움직이는 도토리 · 새 음악과 효과음 · 원목 트레이 6종 · 결과 연출. 기존 앱과 따로 설치됩니다."
