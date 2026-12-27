@@ -138,6 +138,11 @@ function hashDateToStageIdx(dateKey) {
 
 // 시험 앱(.test)에서만: 모든 단계·말·트레이를 열고, 랭킹에는 점수를 올리지 않는다
 const TEST_ALL = ['appassets.androidplatform.net', 'localhost'].includes(location.hostname) && location.search.includes('all=1');
+// 다른 사람이 지은 별명은 글자로만 보여준다 (태그로 해석되지 않게)
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+// 정식 버전인가 (버전 이름에 -beta가 없고 시험 앱이 아님)
+const IS_OFFICIAL = !APP_VERSION.includes('-') && !TEST_ALL;
+const KEEP_ON_OFFICIAL = ['lang', 'sound', 'bgm', 'patternAid', 'hapticEnabled', 'rewardPopupEnabled', 'hasSetNickname'];
 
 class DokuApp {
   constructor() {
@@ -300,7 +305,12 @@ class DokuApp {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return;
-      const d = JSON.parse(raw);
+      let d = JSON.parse(raw);
+      // 시험 기간에 저장된 기록이면 정식 버전에서 딱 한 번 처음부터 시작한다 (언어·소리 같은 설정과 별명은 남긴다)
+      const fromTest = IS_OFFICIAL && !(d.officialSave >= 1);
+      if (fromTest) d = Object.fromEntries(KEEP_ON_OFFICIAL.filter((k) => k in d).map((k) => [k, d[k]]));
+      // 정식 기록 표시는 시험판으로 열어도 잃지 않는다
+      this.officialSave = IS_OFFICIAL || d.officialSave >= 1 ? 1 : 0;
       if (typeof d.stageIdx === 'number' && d.stageIdx >= 0 && d.stageIdx < PUZZLES.length) this.stageIdx = d.stageIdx;
       if (Array.isArray(d.clearedIds)) this.clearedIds = new Set(d.clearedIds);
       if (Array.isArray(d.dailyCleared)) this.dailyCleared = new Set(d.dailyCleared);
@@ -344,6 +354,7 @@ class DokuApp {
       if (typeof d.flawlessTotal === 'number') this.flawlessTotal = d.flawlessTotal;
       if (typeof d.speedRelayBest === 'number') this.speedRelayBest = d.speedRelayBest;
       if (typeof d.speedRelayWinsTotal === 'number') this.speedRelayWinsTotal = d.speedRelayWinsTotal;
+      if (fromTest) this.saveProgress();
     } catch {
       // 기본값 사용
     }
@@ -354,6 +365,7 @@ class DokuApp {
       localStorage.setItem(
         SAVE_KEY,
         JSON.stringify({
+          officialSave: IS_OFFICIAL ? 1 : this.officialSave || 0,
           stageIdx: this.stageIdx,
           clearedIds: Array.from(this.clearedIds),
           dailyCleared: Array.from(this.dailyCleared),
@@ -1523,6 +1535,7 @@ class DokuApp {
     this.el.welcomeTitle.textContent = this.t('welcomeTitle');
     this.el.welcomeSub.textContent = this.t(isReprompt ? 'nickRepromptSub' : 'welcomeSub');
     this.el.welcomeNickInput.value = '';
+    this.el.welcomeNickInput.placeholder = this.lang === 'ko' ? '닉네임 입력' : 'Nickname';
     this.el.btnWelcomeStart.textContent = this.t('welcomeBtn');
     this.el.welcomeModal.classList.add('open');
   }
@@ -1867,7 +1880,7 @@ class DokuApp {
       return;
     }
     const isKo = this.lang === 'ko';
-    this.el.confirmTitle.textContent = isKo ? '🎬 놓친 도전 · 충전 안내' : '🎬 Confirm';
+    this.el.confirmTitle.textContent = isKo ? '🎬 놓친 도전 · 충전 안내' : '🎬 One More Chance';
     this.el.confirmBody.textContent = message;
     this.el.btnConfirmOk.textContent = isKo ? '바로 진행하기' : 'Continue';
     this.el.btnConfirmCancel.textContent = isKo ? '취소' : 'Cancel';
@@ -2405,10 +2418,6 @@ class DokuApp {
     this.el.metaModal.classList.add('open');
   }
 
-  formatScore(n) {
-    return `${Number(n).toLocaleString()}${this.lang === 'ko' ? '점' : ' pts'}`;
-  }
-
   buildPodiumHtml(rows, isTimeMode) {
     if (!rows || rows.length === 0) return '';
     const r1 = rows[0] || null;
@@ -2418,12 +2427,12 @@ class DokuApp {
       if (!row) {
         return `<div class="podium-slot"><div class="podium-block podium-${rank}">-</div></div>`;
       }
-      const val = isTimeMode ? formatTimeMs(row.best_time_ms) : this.formatScore(row.total_score);
+      const val = isTimeMode ? formatTimeMs(row.best_time_ms) : `${this.points(row.total_score)}`;
       const crown = rank === 1 ? '👑' : rank === 2 ? '🥈' : '🥉';
       return `
         <div class="podium-slot">
           <div class="podium-crown">${crown}</div>
-          <div class="podium-name">${row.nickname}</div>
+          <div class="podium-name">${esc(row.nickname)}</div>
           <div class="podium-val">${val}</div>
           <div class="podium-block podium-${rank}">${rank}</div>
         </div>`;
@@ -2462,7 +2471,7 @@ class DokuApp {
     this.el.metaTitle.textContent = this.t('leagueTitle');
     this.el.metaBody.innerHTML = `
       <div class="nick-row">
-        <input type="text" class="nick-input" id="nickInput" maxlength="16" value="${this.ranking.nickname}" />
+        <input type="text" class="nick-input" id="nickInput" maxlength="16" value="${esc(this.ranking.nickname)}" />
         <button type="button" class="nick-save-btn" id="btnSaveNick">${this.t('nickSave')}</button>
       </div>
       <div class="rank-tabs">
@@ -2577,15 +2586,15 @@ class DokuApp {
             const isMe = Boolean(row.is_me) || row.player_id === this.ranking.playerId;
             const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
             const crownBadge = row.crowns > 0 ? `<span class="crown-pill">👑 ${row.crowns}</span>` : '';
-            return `<div class="league-row ${isMe ? 'me' : ''}"><span>${medal} ${row.nickname}${crownBadge}</span><strong>${this.formatScore(row.total_score)}</strong></div>`;
+            return `<div class="league-row ${isMe ? 'me' : ''}"><span>${medal} ${esc(row.nickname)}${crownBadge}</span><strong>${this.points(row.total_score)}</strong></div>`;
           })
           .join('');
         const myIdx = rows.findIndex((r) => Boolean(r.is_me) || r.player_id === this.ranking.playerId);
         if (myIdx >= 0) {
           const me = rows[myIdx];
-          myStickyEl.innerHTML = `<span>${this.t('myRankLabel')} #${myIdx + 1} · ${me.nickname}${me.crowns > 0 ? ` 👑${me.crowns}` : ''}</span><span>${this.formatScore(me.total_score)}</span>`;
+          myStickyEl.innerHTML = `<span>${this.t('myRankLabel')} #${myIdx + 1} · ${esc(me.nickname)}${me.crowns > 0 ? ` 👑${me.crowns}` : ''}</span><span>${this.points(me.total_score)}</span>`;
         } else {
-          myStickyEl.innerHTML = `<span>${this.t('myRankLabel')} (${this.ranking.nickname})</span><span>${this.t('myUnranked')}</span>`;
+          myStickyEl.innerHTML = `<span>${this.t('myRankLabel')} (${esc(this.ranking.nickname)})</span><span>${this.t('myUnranked')}</span>`;
         }
       }
     } else {
@@ -2604,12 +2613,12 @@ class DokuApp {
           .map((row, idx) => {
             const isMe = Boolean(row.is_me) || row.player_id === this.ranking.playerId;
             const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
-            return `<div class="league-row ${isMe ? 'me' : ''}"><span>${medal} ${row.nickname}</span><strong>⏱️ ${formatTimeMs(row.best_time_ms)}</strong></div>`;
+            return `<div class="league-row ${isMe ? 'me' : ''}"><span>${medal} ${esc(row.nickname)}</span><strong>⏱️ ${formatTimeMs(row.best_time_ms)}</strong></div>`;
           })
           .join('');
         const myIdx = rows.findIndex((r) => Boolean(r.is_me) || r.player_id === this.ranking.playerId);
         if (myIdx >= 0) {
-          myStickyEl.innerHTML = `<span>Lv.${viewStageId} #${myIdx + 1} · ${rows[myIdx].nickname}</span><span>⏱️ ${formatTimeMs(rows[myIdx].best_time_ms)}</span>`;
+          myStickyEl.innerHTML = `<span>Lv.${viewStageId} #${myIdx + 1} · ${esc(rows[myIdx].nickname)}</span><span>⏱️ ${formatTimeMs(rows[myIdx].best_time_ms)}</span>`;
         } else {
           myStickyEl.innerHTML = `<span>Lv.${viewStageId} ${this.t('myRankLabel')}</span><span>${this.t('myUnranked')}</span>`;
         }
@@ -2637,6 +2646,8 @@ class DokuApp {
     document.getElementById('btnGuideAgain').before(b);
     apply();
   }
+
+  points(n) { return Number(n).toLocaleString() + (this.lang === 'ko' ? '점' : ' pts'); }
 
   // 광고를 실제로 보여줄 때만 단추에 (광고 보기)를 붙인다
   adLabel(key) {
@@ -2713,10 +2724,8 @@ class DokuApp {
     }
   }
 
-  // 화면 낭독기와 브라우저가 쓰는 이름도 고른 언어에 맞춘다
+  // 화면 낭독기가 읽는 이름도 고른 언어에 맞춘다
   renderA11yLabels() {
-    document.documentElement.lang = this.lang;
-    document.title = this.t('pageTitle');
     for (const [id, text] of Object.entries(this.t('aria'))) {
       document.getElementById(id)?.setAttribute('aria-label', text);
     }
@@ -2742,6 +2751,8 @@ class DokuApp {
         this.el.viewport.style.setProperty('--tray-bg-url', `url('../${traySrc}')`);
       }
     }
+    document.documentElement.lang = this.lang;
+    document.title = this.lang === 'ko' ? '도쿠도쿠 (DokuDoku) — 북유럽 논리 퍼즐' : 'DokuDoku — Cozy Wooden Logic Puzzle';
     if (this.el.lblNavDaily) this.el.lblNavDaily.textContent = this.t('lblDaily') || (this.lang === 'ko' ? '달력' : 'Daily');
     if (this.el.lblNavAtelier) this.el.lblNavAtelier.textContent = this.t('lblAtelier') || (this.lang === 'ko' ? '공방' : 'Shop');
     if (this.el.lblNavLeague) this.el.lblNavLeague.textContent = this.t('lblLeague') || (this.lang === 'ko' ? '랭킹' : 'Rank');

@@ -137,3 +137,4 @@
 @media (max-aspect-ratio: 756/1344) { .viewport::before, .viewport::after { height: 15vh; background-size: 180vw auto; } }
 /* 태블릿처럼 판이 액자로 뜨는 화면에서는 띠 모양 배경을 쓰지 않는다 */
 @media (min-width: 521px) { .viewport::before, .viewport::after { display: none; } }
+.guide-title-compass.compass-dial { width: 24px; height: 24px; }
