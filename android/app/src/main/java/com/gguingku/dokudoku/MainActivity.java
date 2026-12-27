@@ -43,10 +43,10 @@ import com.google.android.play.core.install.model.AppUpdateType;
 import com.google.android.play.core.install.model.UpdateAvailability;
 
 public class MainActivity extends Activity {
-    // Google 공식 테스트 광고 단위 ID (정식 출시 직전에 실제 AdMob 단위 ID로 교체)
-    private static final String BANNER_AD_UNIT_ID = "ca-app-pub-3940256099942544/6300978111";
-    private static final String INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-3940256099942544/1033173712";
-    private static final String REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/5224354917";
+    // 광고 단위 ID는 android/gradle.properties에서 채운다 (비어 있으면 구글 테스트 광고)
+    private static final String BANNER_AD_UNIT_ID = BuildConfig.AD_BANNER;
+    private static final String INTERSTITIAL_AD_UNIT_ID = BuildConfig.AD_INTERSTITIAL;
+    private static final String REWARDED_AD_UNIT_ID = BuildConfig.AD_REWARDED;
     private static final int UPDATE_REQUEST_CODE = 4201;
 
     private WebView webView;
