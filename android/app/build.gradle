@@ -40,8 +40,8 @@ android {
         applicationId 'com.gguingku.dokudoku'
         minSdk 26
         targetSdk 36
-        versionCode 54
-        versionName '0.7.4-beta'
+        versionCode 55
+        versionName '1.0.0'
         manifestPlaceholders = [launcherLabel: '@string/app_name']
         applyAds(delegate, testAds)
     }
