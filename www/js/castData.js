@@ -44,7 +44,7 @@ export const SEQ = {
   proud: { f: [['hop', 5, 0.3], ['dance', 5, 9]] },
   point: { f: [['dance', 5, 9]] },
   think: { f: [['startled', 4, 9]] },
-  nervous: { f: [['startled', 0, 0.5], ['startled', 4, 9]] },
+  nervous: { f: [['startled', 4, 9]] },
   // 완성 춤: 1박 0.5초에 맞춘다
   dance0: { f: [['dance', 1, 0.25], ['dance', 2, 0.25], ['dance', 4, 0.25], ['dance', 2, 0.25], ['dance', 3, 0.36, 0.22], ['dance', 2, 0.14], ['dance', 0, 0.25], ['dance', 5, 0.25]], loop: 0, solo: 1 },
   dance1: { f: [['dance', 1, 0.38], ['dance', 2, 0.12], ['dance', 4, 0.38], ['dance', 2, 0.12]], loop: 0, solo: 1 },
@@ -52,8 +52,8 @@ export const SEQ = {
   cry: { f: [['cry', 0, 0.35], ['cry', 1, 0.35], ['cry', 2, 0.25], ['cry', 3, 0.6], ['cry', 4, 0.4], ['cry', 3, 0.6], ['cry', 4, 0.4], ['cry', 5, 0.9]], loop: 3, solo: 1 },
   yawn: { f: [['idle', 3, 0.35], ['idle', 4, 1.25], ['idle', 3, 9]] },
   sleep: { f: [['idle', 3, 0.5], ['idle', 4, 9]] },
-  stretch: { f: [['idle', 1, 0.2], ['idle', 2, 0.25], ['dance', 0, 0.6], ['idle', 2, 9]] },
+  stretch: { f: [['idle', 0, 0.15], ['hop', 4, 0.1], ['dance', 0, 0.75], ['hop', 4, 0.1], ['idle', 0, 9]] },
   hum: { f: [['idle', 4, 9]] },
-  breathe: { f: [['idle', 0, 0.15], ['idle', 1, 0.28], ['idle', 2, 0.6], ['idle', 1, 0.28], ['idle', 0, 9]], dur: 1.6 },
+  breathe: { f: [['idle', 0, 9]], dur: 2.4 }, // 그림을 바꾸지 않고 천천히 숨만 쉰다 (손이 움찔거리지 않게)
 };
 SEQ.faint = SEQ.cry;
