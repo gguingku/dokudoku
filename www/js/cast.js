@@ -114,7 +114,7 @@ const ACT = {
   proud: [1.4, (k, t, p, a) => { a.face('happy', 'smile'); p.lx = -0.34; p.rx = 0.34; p.ly = 0.24; p.ry = 0.24; p.bend = -0.03; p.sq = -0.06; p.nod = -0.6; p.blush = 0.9; if (t > 0.3 && a.once('s')) a.fx('spark'); }],
   point: [1.8, (k, t, p, a) => { a.face('dot', 'open'); const s = a.lookX >= 0 ? 1 : -1; if (s > 0) { p.rx = 0.62; p.ry = 0.5 + Math.sin(t * 10) * 0.04; } else { p.lx = -0.62; p.ly = 0.5 + Math.sin(t * 10) * 0.04; } p.rot = s * 0.07; p.browUp = 0.6; }],
   think: [2.4, (k, t, p, a) => { a.face('dot', 'flat'); p.rx = 0.14; p.ry = 0.3; p.turn = -0.5; p.nod = -0.7; p.rot = -0.07 + Math.sin(t * 2.4) * 0.02; p.browUp = 0.7; if (a.every('h', 1.1)) a.fx('dots'); }],
-  nervous: [1.5, (k, t, p, a) => { a.face('dot', 'wavy'); p.brow = -0.9; p.browUp = 0.6; p.x = Math.sin(t * 44) * 0.012; p.lx = -0.13; p.rx = 0.13; p.ly = 0.27; p.ry = 0.27; if (a.once('s')) a.fx('sweat'); }],
+  nervous: [1.5, (k, t, p, a) => { a.face('dot', 'wavy'); p.brow = -0.9; p.browUp = 0.6; p.lx = -0.13; p.rx = 0.13; p.ly = 0.27; p.ry = 0.27; if (a.once('s')) a.fx('sweat'); }],
   // 끝까지 완성: 셋 중 하나로 춤
   dance0: [99, (k, t, p, a) => { const b = t * 2 * Math.PI; p.y = -Math.abs(Math.sin(b)) * 0.2; p.sq = Math.cos(b * 2) * 0.09; p.rot = Math.sin(b) * 0.13; a.face(Math.floor(t * 2) % 4 === 3 ? 'star' : 'happy', 'open'); p.hand = 1; p.ly = 0.7 + Math.sin(b) * 0.2; p.ry = 0.7 - Math.sin(b) * 0.2; p.lx = -0.46; p.rx = 0.46; p.blush = 0.9; if (a.every('n', 0.9)) a.fx('note'); }],
   dance1: [99, (k, t, p, a) => { const b = t * 2 * Math.PI; const s = Math.sin(b); p.bend = s * 0.17; p.x = s * 0.07; p.y = -Math.abs(Math.cos(b)) * 0.07; a.face('closed', 'open'); p.lx = s > 0 ? -0.2 : -0.56; p.rx = s > 0 ? 0.56 : 0.2; p.ly = s > 0 ? 0.36 : 0.82; p.ry = s > 0 ? 0.82 : 0.36; p.hand = 1; p.fl = Math.max(0, s) * 0.1; p.fr = Math.max(0, -s) * 0.1; p.blush = 0.9; if (a.every('n', 1)) a.fx('note'); }],
@@ -123,13 +123,13 @@ const ACT = {
   cry: [99, (k, t, p, a) => { a.face('cry', 'frown'); p.brow = -1; p.browUp = 0.7; p.sq = 0.1 + Math.abs(Math.sin(t * 5)) * 0.05; p.nod = 0.5; p.lx = -0.2; p.rx = 0.2; p.ly = 0.42 + Math.sin(t * 10) * 0.03; p.ry = 0.42 - Math.sin(t * 10) * 0.03; if (a.every('c', 0.22)) a.fx('tear'); }],
   faint: [99, (k, t, p, a) => { a.face('spiral', 'wavy'); const q = clamp(t / 0.4, 0, 1); p.rot = a.side * 1.3 * outBack(q); p.x = -a.side * 0.36 * q; p.y = -0.12; p.ly = 0.5; p.ry = 0.5; if (a.every('d', 0.8)) a.fx('star'); }],
   // 가만히 있을 때 버릇
-  yawn: [2.0, (k, t, p, a) => { const o = t > 0.3 && t < 1.4; a.face(o ? 'closed' : 'sleepy', o ? 'yawn' : 'flat'); p.sq = o ? -0.12 : 0.05; p.nod = o ? -0.8 : 0.3; p.ry = o ? 0.44 : 0.3; p.rx = o ? 0.16 : 0.4; p.ly = o ? 0.85 : 0.3; }],
-  sleep: [99, (k, t, p, a) => { a.face('closed', 'tiny'); p.sq = 0.09 + Math.sin(t * 1.9) * 0.05; p.rot = a.side * 0.11; p.nod = 0.7; p.ly = 0.2; p.ry = 0.2; if (a.every('z', 1.5)) a.fx('zzz'); }],
+  yawn: [2.0, (k, t, p, a) => { const o = t > 0.3 && t < 1.4; a.face(o ? 'closed' : 'sleepy', o ? 'yawn' : 'flat'); p.sq = -0.05 * ease(clamp((t - 0.2) / 0.5, 0, 1)) * (1 - ease(clamp((t - 1.3) / 0.5, 0, 1))); p.nod = o ? -0.8 : 0.3; p.ry = o ? 0.44 : 0.3; p.rx = o ? 0.16 : 0.4; p.ly = o ? 0.85 : 0.3; }],
+  sleep: [99, (k, t, p, a) => { a.face('closed', 'tiny'); p.sq = (0.035 + Math.sin(t * 1.9) * 0.02) * ease(clamp(t, 0, 1)); p.rot = a.side * 0.1 * ease(clamp(t / 1.2, 0, 1)); p.nod = 0.7; p.ly = 0.2; p.ry = 0.2; if (a.every('z', 1.5)) a.fx('zzz'); }],
   stretch: [1.4, (k, t, p, a) => { const u = Math.sin(k * Math.PI); p.sq = -0.17 * u; p.ly = 0.3 + 0.62 * u; p.ry = 0.3 + 0.62 * u; p.lx = -0.3; p.rx = 0.3; p.bend = Math.sin(t * 5) * 0.08; a.face('closed', k > 0.7 ? 'smile' : 'cat'); }],
   hum: [2.0, (k, t, p, a) => { p.bend = Math.sin(t * 6.3) * 0.08; p.rot = Math.sin(t * 6.3) * 0.05; a.face('closed', 'smile'); if (a.every('n', 0.8)) a.fx('note'); p.fr = Math.max(0, Math.sin(t * 6.3)) * 0.06; }],
   peek: [1.8, (k, t, p, a) => { p.turn = k < 0.45 ? -1 : k < 0.9 ? 1 : 0; p.rot = p.turn * 0.05; a.face('dot', 'cat'); p.browUp = 0.5; }],
   sneeze: [1.4, (k, t, p, a) => { if (t < 0.8) { a.face('sleepy', 'o'); p.nod = -0.9 * (t / 0.8); p.sq = -0.12 * (t / 0.8); } else { if (a.once('a')) { a.vel.sq = 10; a.vel.rot = 3 * a.side; a.fx('dust'); } a.face('squeeze', 'wavy'); p.nod = 0.8; p.blush = 0.9; } }],
-  breathe: [1.6, () => {}],
+  breathe: [2.4, (k, t, p) => { p.sq = -0.04 * Math.sin(k * Math.PI) ** 2; }],
   wiggle: [1.1, (k, t, p, a) => { p.bend = Math.sin(t * 17) * 0.09; a.face('dot', 'cat'); }],
 };
 const IDLES = ['breathe', 'breathe', 'breathe', 'hum', 'stretch', 'yawn', 'hop', 'greet'];
