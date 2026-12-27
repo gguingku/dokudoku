@@ -1,6 +1,7 @@
 // 도쿠도쿠 캐릭터 엔진 — 완성된 그림을 순서대로 넘기고, 뛰기·착지·떨림만 스프링으로 더한다.
 // 얼굴이나 팔다리를 코드로 그리지 않고, 그림을 늘이거나 휘지 않는다.
 import { CAST, SEQ, SHEETS, sheetSrc } from './castData.js';
+import { ICONS, iconSrc, drawBubble } from './emotes.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -172,6 +173,8 @@ function drawGlyph(g, kind, s, c, k, q) {
     case 'spark': g.fillStyle = c || '#FFE39A'; g.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? s * 0.13 : s * 0.55; g.lineTo(Math.cos(i * Math.PI / 4) * r, Math.sin(i * Math.PI / 4) * r); } g.closePath(); g.fill(); break;
     case 'ring': g.globalAlpha *= 1 - k; g.strokeStyle = c || '#FFF3CF'; g.lineWidth = s * 0.12 * (1 - k); g.beginPath(); g.arc(0, 0, s * (0.35 + outBack(Math.min(1, k * 1.2)) * 0.6), 0, TAU); g.stroke(); break;
     case 'paper': g.scale(Math.cos(q.t * q.fl + q.sway), 1); g.fillStyle = c; if (q.leaf) { g.beginPath(); g.moveTo(-s / 2, 0); g.quadraticCurveTo(0, -s * 0.55, s / 2, 0); g.quadraticCurveTo(0, s * 0.55, -s / 2, 0); g.fill(); } else { g.beginPath(); g.roundRect ? g.roundRect(-s / 2, -s * 0.32, s, s * 0.64, s * 0.14) : g.rect(-s / 2, -s * 0.32, s, s * 0.64); g.fill(); } break;
+    case 'icon': { const im = cutout(iconSrc(q.icon), 0, 0, 96, 96, Math.min(96, Math.ceil(q.s * 2))); if (im) g.drawImage(im, -s / 2, -s / 2, s, s); break; }
+    case 'shard': g.globalAlpha *= 0.9; g.fillStyle = c; g.strokeStyle = '#FFFFFF'; g.lineWidth = s * 0.08; g.beginPath(); g.moveTo(-s * 0.5, -s * 0.2); g.lineTo(s * 0.1, -s * 0.5); g.lineTo(s * 0.5, s * 0.15); g.lineTo(-s * 0.1, s * 0.45); g.closePath(); g.fill(); g.stroke(); break;
     case 'chip': g.fillStyle = c; g.fillRect(-s / 2, -s / 4, s, s / 2); break;
   }
 }
@@ -208,6 +211,8 @@ export class Actor {
     this.act = name; this.actT = 0; this.flags = {}; this.idleAt = this.time + rnd(5, 12);
     return this;
   }
+  // 말풍선 하나. 새로 뜨면 앞의 것을 바꾼다
+  emote(e, delay = 0, life = 1.5) { if (e && !this.dead) this.emo = { ...e, t: -delay, life }; return this; }
   stop() { this.act = null; this.queue = []; this.setNow('spinX', 1); }
   lookAt(x, y, sec = 1.6) { // 화면 좌표
     const dx = x - this.cx; const dy = y - (this.cy - this.size * 0.5); const d = Math.hypot(dx, dy) || 1;
@@ -233,6 +238,7 @@ export class Actor {
   }
   step(dt) {
     this.time += dt;
+    if (this.emo && (this.emo.t += dt) >= this.emo.life) this.emo = null;
     const t = this.time + this.t0;
     for (let i = 0; i < this.queue.length; i++) if (this.time >= this.queue[i][1]) { const [n] = this.queue.splice(i, 1)[0]; this.play(n); break; }
     const p = { ...REST };
@@ -301,6 +307,27 @@ const [bx, by, bw, bh] = d.box; const k = Math.min((S * 0.95) / bh, (S * 0.98) /
   }
 }
 
+/* ---------- 칸을 옮겨 다니는 다람쥐 ---------- */
+const SQ = 'assets/obs/squirrel.webp';
+class Squirrel {
+  constructor() { this.t = 0; this.k = 1; this.hop = 1; this.flip = 1; this.emo = null; }
+  goTo(x, y, now) {
+    if (now || this.x === undefined) { this.x = this.fx = this.tx = x; this.y = this.fy = this.ty = y; this.hop = 1; return; }
+    this.fx = this.x; this.fy = this.y; this.tx = x; this.ty = y; this.hop = 0; this.flip = x < this.fx ? 1 : -1; this.dur = clamp(Math.hypot(x - this.fx, y - this.fy) / (this.size * 7), 0.34, 0.75);
+  }
+  step(dt) {
+    this.t += dt; if (this.emo && (this.emo.t += dt) >= this.emo.life) this.emo = null;
+    if (this.wait > 0) { this.wait -= dt; return false; }
+    if (this.hop >= 1) return false;
+    this.hop = Math.min(1, this.hop + dt / this.dur); const q = ease(this.hop); this.x = lerp(this.fx, this.tx, q); this.y = lerp(this.fy, this.ty, q); return this.hop >= 1;
+  }
+  draw(g) {
+    const s = this.size; const up = this.hop < 1 ? Math.sin(Math.PI * this.hop) * s * 0.9 : Math.abs(Math.sin(this.t * (this.glad ? 7 : 0))) * s * 0.18; const im = cutout(SQ, 0, 0, 256, 256, Math.min(256, Math.ceil(s * (g.getTransform().a || 1)))); if (!im) return;
+    g.save(); g.fillStyle = 'rgba(50,30,14,.28)'; g.beginPath(); g.ellipse(this.x, this.y, s * 0.36, s * 0.1, 0, 0, TAU); g.fill();
+    g.translate(this.x, this.y - up); g.rotate(this.hop < 1 ? this.flip * -0.22 * Math.cos(Math.PI * this.hop) : Math.sin(this.t * 2.4) * 0.03); g.scale(this.flip, 1); g.drawImage(im, -s * 0.5, -s * 0.94, s, s); g.restore();
+  }
+}
+
 /* ---------- 한 번의 rAF로 모든 무대를 돌린다 ---------- */
 const stages = new Set();
 let last = 0; let running = false;
@@ -336,15 +363,18 @@ export class BoardCast {
       this.bw = w; this.bh = h; this.dirty = false; this.pad = Math.round(w * 0.16);
       Object.assign(this.cv.style, { left: `${b.offsetLeft - this.pad}px`, top: `${b.offsetTop - this.pad}px`, width: `${w + this.pad * 2}px`, height: `${h + this.pad * 2}px` });
       for (const [k, a] of this.actors) this.put(a, ...k.split(',').map(Number));
+      if (this.sq) { this.sq.size = this.cell * 1.02; this.sq.goTo(...this.foot(this.sq.r, this.sq.c), true); }
     }
     return true;
   }
   put(a, r, c) { const tw = this.bw / this.n; const th = this.bh / this.n; a.size = Math.min(tw, th) * 0.93; a.cx = this.pad + (c + 0.5) * tw; a.cy = this.pad + (r + 1) * th - th * 0.075; a.r = r; a.c = c; }
   pos(r, c) { return [this.pad + ((c + 0.5) * this.bw) / this.n, this.pad + ((r + 0.5) * this.bh) / this.n]; }
+  get cell() { return Math.min(this.bw, this.bh) / this.n; }
+  foot(r, c) { const [x, y] = this.pos(r, c); return [x, y + (this.bh / this.n) * 0.4]; }
   // 판 상태와 말을 맞춘다
   sync(engine, sig, tokenId, justKey) {
     this.n = engine.size; if (!this.layout()) return;
-    const fresh = this.sig !== sig || this.eng !== engine.puzzle; if (fresh) { this.actors.clear(); this.ghosts = []; this.sig = sig; this.eng = engine.puzzle; }
+    const fresh = this.sig !== sig || this.eng !== engine.puzzle; if (fresh) { this.actors.clear(); this.ghosts = []; this.sq = null; this.sig = sig; this.eng = engine.puzzle; }
     const seen = new Set();
     for (let r = 0; r < this.n; r++) for (let c = 0; c < this.n; c++) {
       if (engine.grid[r][c] !== 2) continue; const k = `${r},${c}`; seen.add(k); let a = this.actors.get(k);
@@ -352,6 +382,12 @@ export class BoardCast {
       a.setToken(tokenId);
     }
     for (const [k, a] of this.actors) if (!seen.has(k)) { a.fx('poof'); this.actors.delete(k); }
+    this.syncSquirrel(engine.squirrel);
+  }
+  syncSquirrel(at) {
+    if (!at) { if (this.sq) { this.burst(this.sq.r, this.sq.c, ['dash'], 3); this.sq = null; } return; }
+    const [r, c] = at; if (!this.sq) this.sq = new Squirrel(); else if (this.sq.r === r && this.sq.c === c) return;
+    this.sq.size = this.cell * 1.02; this.sq.r = r; this.sq.c = c; this.sq.goTo(...this.foot(r, c));
   }
   get all() { return [...this.actors.values()]; }
   at(r, c) { return this.actors.get(`${r},${c}`); }
@@ -366,14 +402,25 @@ export class BoardCast {
     for (let i = 0; i < n; i++) { const L = i % 2; this.parts.add({ kind: 'paper', x: L ? this.pad * 0.6 : w - this.pad * 0.6, y: this.bh + this.pad, vx: (L ? 1 : -1) * rnd(0.15, 1.25) * w, vy: -rnd(1.2, 2.5) * this.bh, g: this.bh * 2.1, drag: 1.5, vr: rnd(-4, 4), fl: rnd(5, 11), sway: rnd(1, 6), s: rnd(8, 15), leaf: i % 3 === 0, c: cols[i % 7], life: rnd(1.9, 3), t: -rnd(0, 0.25) }); }
   }
   chips(r, c, colors) { const [x, y] = this.pos(r, c); const s = this.bw / this.n; for (let i = 0; i < 9; i++) { const a = rnd(0, TAU); this.parts.add({ kind: 'chip', x, y, vx: Math.cos(a) * s * rnd(1, 2.4), vy: Math.sin(a) * s * rnd(1, 2.4) - s, g: s * 7, r: a, vr: rnd(-9, 9), s: s * rnd(0.05, 0.1), c: pick(colors), life: rnd(0.35, 0.6) }); } }
+  // 그림 조각이 퐁 하고 둘레로 터진다
+  burst(r, c, icons, n = 6, delay = 0) { const [x, y] = this.pos(r, c); const s = Math.max(this.cell, 40); for (let i = 0; i < n; i++) { const a = (i / n) * TAU + rnd(-0.3, 0.3); this.parts.add({ kind: 'icon', icon: pick(icons), x, y: y - s * 0.15, vx: Math.cos(a) * s * rnd(1.8, 2.8), vy: Math.sin(a) * s * rnd(1.6, 2.4) - s * 0.8, drag: 3.2, g: s * 1.6, r: rnd(-0.4, 0.4), vr: rnd(-2, 2), s: s * rnd(0.24, 0.38), life: rnd(0.7, 1.05), t: -delay, pop: 1 }); } }
+  shards(r, c, n) { const [x, y] = this.pos(r, c); const s = this.cell; for (let i = 0; i < n; i++) { const a = rnd(0, TAU); this.parts.add({ kind: 'shard', x: x + Math.cos(a) * s * 0.2, y: y + Math.sin(a) * s * 0.2, vx: Math.cos(a) * s * rnd(1.2, 3.4), vy: Math.sin(a) * s * rnd(1, 2.6) - s * 1.8, g: s * 9, r: a, vr: rnd(-8, 8), s: s * rnd(0.1, 0.26), c: pick(['#BFE6F8', '#DDF3FD', '#8CC9EC']), life: rnd(0.5, 0.85) }); } }
+  near(r, c, max = 99) { return this.all.filter((a) => (a.r !== r || a.c !== c) && Math.hypot(a.r - r, a.c - c) <= max).sort((a, b) => Math.hypot(a.r - r, a.c - c) - Math.hypot(b.r - r, b.c - c)); }
+  get talking() { return this.all.filter((a) => a.emo).length; }
   sparkle(r, c, delay = 0) { const [x, y] = this.pos(r, c); const s = this.bw / this.n; this.parts.add({ kind: 'spark', x: x + rnd(-0.3, 0.3) * s, y: y + rnd(-0.3, 0.3) * s, vy: -s * 0.4, vr: 3, s: s * rnd(0.25, 0.45), life: 0.6, t: -delay, pop: 1, c: pick(['#FFE39A', '#FFF7DC']) }); }
+  bubble(g, e, x, y, size, W) { drawBubble(g, e, x, y, size, e.icon && cutout(iconSrc(e.icon), 0, 0, 96, 96, 96), this.pad * 0.35, W - this.pad * 0.35, 0); }
   tick(dt) {
     this.t = (this.t || 0) + dt; if (!this.layout()) return;
     const g = fitCanvas(this.cv, this.bw + this.pad * 2, this.bh + this.pad * 2);
     const list = [...this.actors.values(), ...this.ghosts].sort((a, b) => a.cy - b.cy);
     for (const a of list) { a.step(dt); a.draw(g); }
+    const sq = this.sq; if (sq) { if (sq.step(dt)) this.parts.add({ kind: 'ring', x: sq.x, y: sq.y, s: sq.size * 0.6, life: 0.3 }); sq.draw(g); }
     const gone = this.ghosts.filter((a) => a.dead); if (gone.length) { gone.forEach((a) => a.fx('poof')); this.ghosts = this.ghosts.filter((a) => !a.dead); }
     this.parts.step(dt); this.parts.draw(g);
+    // 말풍선은 언제나 맨 위
+    const W = this.bw + this.pad * 2;
+    for (const a of list) if (a.emo) this.bubble(g, a.emo, a.cx + a.cur.x * a.size, a.cy + a.cur.y * a.size - a.size * 1.02, a.size, W);
+    if (sq?.emo) this.bubble(g, sq.emo, sq.x, sq.y - sq.size * 0.98, sq.size, W);
   }
 }
 
@@ -391,5 +438,5 @@ export class Portrait {
     const g = fitCanvas(this.cv, w, h); const a = this.actor; a.size = h * this.fill; a.cx = w / 2; a.cy = h * 0.93; a.step(dt); a.draw(g, this.shadow); a.fxs.step(dt); a.fxs.draw(g);
   }
 }
-export function preloadCast() { SHEETS.forEach((n) => getImg(sheetSrc(n))); getImg('assets/star_gold.png'); }
+export function preloadCast() { SHEETS.forEach((n) => getImg(sheetSrc(n))); getImg('assets/star_gold.png'); getImg(SQ); ICONS.forEach((n) => getImg(iconSrc(n))); }
 export const __debug = { ACT, stages, frame };

@@ -1,7 +1,7 @@
 // 도쿠도쿠 소리 엔진 — 실제 악기 음원으로 연주한 배경음악 3곡 + 효과음. (제작: tools/audio/audio.py)
 const DIR = 'assets/audio/';
 const COMBO = 8;
-const SFX = ['tick', 'unmark', 'click', 'thock', 'reveal', 'line', 'wave', 'err', 'eek', 'bump', 'poof', 'giggle', 'flip', 'dizzy', 'hint', 'undo', 'sleepy', 'star1', 'star2', 'star3', 'over', 'reward', 'clear'];
+const SFX = ['tick', 'unmark', 'click', 'thock', 'reveal', 'line', 'wave', 'err', 'eek', 'bump', 'poof', 'giggle', 'flip', 'dizzy', 'hint', 'undo', 'sleepy', 'star1', 'star2', 'star3', 'over', 'reward', 'clear', 'rock', 'ice1', 'ice2', 'squirrel'];
 for (let i = 1; i <= COMBO; i++) SFX.push(`combo${i}`);
 // 파일 앞뒤에 0.2초씩 이어지는 여유가 있어, 가운데 한 바퀴(len초)만 반복하면 이음매가 없다
 const BGM = { main: { f: 'bgm_main', len: 87.2727273, v: 0.42 }, winter: { f: 'bgm_winter', len: 87.2727273, v: 0.42 }, speed: { f: 'bgm_speed', len: 27.8260870, v: 0.42 } };
