@@ -110,6 +110,9 @@ jobs:
           APK=android/app/build/outputs/apk/preview/app-preview.apk
           AAB=android/app/build/outputs/bundle/release/app-release.aab
           test -s "$APK" && test -s "$AAB"
+          # 화면에 보이는 버전이 앱 버전과 같은지 확인
+          grep -qF "APP_VERSION = 'v${VER}'" www/js/app.js || { echo "::error::app.js 버전이 $VER 이 아닙니다"; exit 1; }
+          grep -qF ">v${VER}<" www/index.html || { echo "::error::index.html 버전이 $VER 이 아닙니다"; exit 1; }
           # 게임 파일 위치 확인
           unzip -l "$APK" | grep "assets/index.html" >/dev/null
           unzip -l "$AAB" | grep "base/assets/index.html" >/dev/null
@@ -120,7 +123,12 @@ jobs:
           grep -Eq '^doku\.ads\.app=.+' android/gradle.properties && ADS=REALADS
           case "$VER" in
             *-beta*) ;;
-            *) test "$ADS" = REALADS || { echo "::error::정식 버전($VER)인데 실제 광고 ID가 없습니다"; exit 1; } ;;
+            *)
+              fail() { echo "::error::정식 버전($VER): $1"; exit 1; }
+              test "$ADS" = REALADS || fail "실제 광고 ID가 없습니다"
+              grep -q "CLOSED_TEST_BANNER_ONLY = false" www/js/app.js || fail "전면·보상형 광고가 꺼져 있습니다"
+              ! grep -nE "^[^/]*(비공개 테스트|closed beta|광고 체험)" www/js/puzzles.js www/index.html || fail "테스트 문구가 화면에 남아 있습니다"
+              ;;
           esac
           mkdir -p handoff
           cp "$APK" "handoff/v${VER}_DokuDoku_Preview.apk"
