@@ -1,4 +1,4 @@
-// 도쿠도쿠(DokuDoku) v1.0 비공개 테스트 — 200단계 · 나무 옹이 · 빈 판 · 빗자루/황금도토리 · 데일리 달력 · 공방 진열장 · 주간 리그
+// 도쿠도쿠(DokuDoku) v1.0 200단계 · 나무 옹이 · 빈 판 · 빗자루/황금도토리 · 데일리 달력 · 공방 진열장 · 주간 리그
 
 import {
   PUZZLES,
@@ -19,7 +19,7 @@ import { getDailyPuzzleForDate } from './dailyPuzzles.js';
 import { Reactions } from './reactions.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.7.2-beta';
+const APP_VERSION = 'v0.7.3-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -60,15 +60,14 @@ const iceImg = (left) => `<img class="obs-ice" src="assets/obs/ice${left === 2 ?
 
 function buildCompassSvg(dir, extraClass = '') {
   const deg = dir === 'R' ? 90 : dir === 'D' ? 180 : dir === 'L' ? 270 : 0;
+  const shape = 'M18 4.5 L30 17.4 Q31.4 19.6 28.6 19.8 L23.2 19.8 L23.2 29 Q23.2 31.6 20.6 31.6 L15.4 31.6 Q12.8 31.6 12.8 29 L12.8 19.8 L7.4 19.8 Q4.6 19.6 6 17.4 Z';
   return `
-  <svg class="compass-dial ${extraClass}" viewBox="-3 -3 42 42" aria-hidden="true">
-    <circle cx="18" cy="18" r="15.8" fill="#8E5E30" stroke="#4D2F14" stroke-width="1.6"/>
-    <circle cx="18" cy="18" r="13.0" fill="#FFF8EB" stroke="#D7B274" stroke-width="1.3"/>
-    <g transform="rotate(${deg} 18 18)">
-      <polygon points="18,-2.2 23.4,4.2 12.6,4.2" fill="#D93626" stroke="#FFF8EB" stroke-width="1.1" stroke-linejoin="round"/>
-      <path d="M18 4.4 L26.5 18.4 L20.6 16.8 L20.6 26.8 L15.4 26.8 L15.4 16.8 L9.5 18.4 Z" fill="#D93626" stroke="#6E1B12" stroke-width="1.1" stroke-linejoin="round"/>
+  <svg class="compass-dial ${extraClass}" viewBox="0 0 36 36" aria-hidden="true">
+    <g transform="rotate(${deg} 18 18)" stroke-linejoin="round">
+      <path d="${shape}" fill="#FFF6E2" stroke="#FFF6E2" stroke-width="5"/>
+      <path d="${shape}" fill="#8A5429" stroke="#6B3D1B" stroke-width="1.4"/>
+      <path d="M18 8.2 L26.6 17.4 M18 8.2 L9.4 17.4" fill="none" stroke="#C48A52" stroke-width="1.6" stroke-linecap="round"/>
     </g>
-    <circle cx="18" cy="18" r="2.2" fill="#F4CE6A" stroke="#5A3918" stroke-width="0.9"/>
   </svg>`;
 }
 
@@ -91,7 +90,7 @@ function buildCarvedXSvg(carveColor) {
 function buildTokenSilhouette(tokenId, fillColor, edgeColor) {
   if (tokenId === 'mushroom') {
     return `
-    <svg class="acorn-sil" viewBox="0 0 32 32" aria-hidden="true">
+    <svg class="acorn-sil" viewBox="3 3 26 26" aria-hidden="true">
       <path d="M5 17c0-6.5 5-11 11-11s11 4.5 11 11c0 1.4-1 2.2-2.5 2.2h-17C6 19.2 5 18.4 5 17z" fill="${edgeColor}"/>
       <circle cx="12" cy="12" r="1.7" fill="${fillColor}" opacity="0.85"/>
       <circle cx="20" cy="11.5" r="1.5" fill="${fillColor}" opacity="0.85"/>
@@ -101,20 +100,20 @@ function buildTokenSilhouette(tokenId, fillColor, edgeColor) {
   }
   if (tokenId === 'maple') {
     return `
-    <svg class="acorn-sil" viewBox="0 0 32 32" aria-hidden="true">
+    <svg class="acorn-sil" viewBox="3 3 26 26" aria-hidden="true">
       <path d="M16 4l2.8 6.2 6.2-1.8-2.4 5.6 5.2 2.6-5.8 3.2 1.2 4.2-5.8-1.4V28h-2.8v-5.4L8.8 24l1.2-4.2-5.8-3.2 5.2-2.6-2.4-5.6 6.2 1.8L16 4z" fill="${fillColor}" stroke="${edgeColor}" stroke-width="1.4" stroke-linejoin="round"/>
     </svg>`;
   }
   if (tokenId === 'pinecone') {
     return `
-    <svg class="acorn-sil" viewBox="0 0 32 32" aria-hidden="true">
+    <svg class="acorn-sil" viewBox="3 3 26 26" aria-hidden="true">
       <ellipse cx="16" cy="17" rx="9" ry="11" fill="${fillColor}" stroke="${edgeColor}" stroke-width="1.5"/>
       <path d="M10 13l6 4 6-4M9 18l7 4 7-4M11 23l5 3 5-3" fill="none" stroke="${edgeColor}" stroke-width="1.3" stroke-linecap="round"/>
       <rect x="14.5" y="4.5" width="3" height="3" rx="1" fill="${edgeColor}"/>
     </svg>`;
   }
   return `
-  <svg class="acorn-sil" viewBox="0 0 32 32" aria-hidden="true">
+  <svg class="acorn-sil" viewBox="3 3 26 26" aria-hidden="true">
     <path d="M16 4c1 0 1.8.8 1.8 1.8V7c4.5.4 8 3 8 6.5 0 1-.8 1.5-1.8 1.5H8c-1 0-1.8-.5-1.8-1.5 0-3.5 3.5-6.1 8-6.5V5.8C14.2 4.8 15 4 16 4z" fill="${edgeColor}"/>
     <path d="M8.5 15.5h15c0 6.5-3.2 11.5-7.5 12.5-4.3-1-7.5-6-7.5-12.5z" fill="${fillColor}" stroke="${edgeColor}" stroke-width="1.2"/>
   </svg>`;
@@ -501,12 +500,14 @@ class DokuApp {
   isTokenUnlocked(tk) {
     if (TEST_ALL) return true;
     if (tk.comingSoon) return false;
-    if (tk.unlockMonth) {
-      const mStr = String(tk.unlockMonth).padStart(2, '0');
+    // 그 달 달력을 모두 채우면 열리는 말 (monthGift: 다른 조건으로도 열리는 말)
+    const giftMonth = tk.unlockMonth || tk.monthGift;
+    if (giftMonth) {
+      const mStr = String(giftMonth).padStart(2, '0');
       for (const ym of this.completedMonths) {
         if (ym.endsWith(`-${mStr}`)) return true;
       }
-      return false;
+      if (tk.unlockMonth) return false;
     }
     if (tk.unlockDaily) {
       if (this.claimedRewards.has(`token:${tk.id}`)) return true;
@@ -2605,6 +2606,25 @@ class DokuApp {
     }
   }
 
+  // 광고를 실제로 보여줄 때만 단추에 (광고 보기)를 붙인다
+  adLabel(key) {
+    const on = !CLOSED_TEST_BANNER_ONLY && window.AndroidAds && typeof window.AndroidAds.showRewarded === 'function';
+    return this.t(key) + (on ? this.t('adWatchSuffix') : '');
+  }
+
+  // 뒤로 가기: 맨 위에 열린 창 하나를 닫는다. 닫았으면 true, 닫을 창이 없으면 false
+  closeTopLayer() {
+    const e = this.el; const open = (m) => m && m.classList.contains('open');
+    if (open(e.inspectModal)) { e.inspectModal.classList.remove('open'); return true; }
+    if (open(e.confirmModal)) { document.getElementById('btnConfirmCancel')?.click(); return true; }
+    if (open(e.rewardModal)) { document.getElementById('btnRewardLater')?.click(); return true; }
+    if (open(e.guideModal)) { document.getElementById('btnGuideOk')?.click(); return true; }
+    for (const m of [e.speedModal, e.levelModal, e.metaModal, e.settingsModal]) if (open(m)) { m.classList.remove('open'); return true; }
+    if (open(e.dailyInviteModal)) { document.getElementById('btnDailyInviteLater')?.click(); return true; }
+    if (open(e.hintSpotlight)) { document.getElementById('btnHintCancel')?.click(); return true; }
+    return false;
+  }
+
   showToast(msg, isErr = false) {
     clearTimeout(this.toastTimer);
     this.el.toast.textContent = msg;
@@ -2662,7 +2682,6 @@ class DokuApp {
   }
 
   renderAll() {
-    this.el.adSlot.textContent = this.t('adSlot');
     if (this.el.trayImg) {
       const traySrc = this.getActiveTrayImg();
       this.el.trayImg.src = traySrc;
@@ -2842,13 +2861,6 @@ class DokuApp {
     const showTip = !this.dailyModeKey && pz.id <= 10;
     this.el.tipBar.style.display = showTip ? 'block' : 'none';
     this.el.tipBar.textContent = this.t('tipMark');
-    // 안드로이드 네이티브 앱에서는 실제 AdMob 배너가 하단에 붙으므로 웹 하단 영역을 겹침 없이 깔끔하게 축소
-    if (window.AndroidAds) {
-      this.el.adSlot.textContent = '';
-      this.el.adSlot.classList.add('native-ad-hidden');
-    } else {
-      this.el.adSlot.classList.remove('native-ad-hidden');
-    }
   }
 
   renderBeads() {
@@ -3427,6 +3439,7 @@ class DokuApp {
       if (mp.done >= mp.total && !this.completedMonths.has(mp.ym)) {
         this.completedMonths.add(mp.ym);
         const mr = MONTHLY_REWARDS[mIdx];
+        if (mr.gold) this.goldAcorns += mr.gold;
         setTimeout(() => {
           this.showToast(
             this.t('dailyMonthComplete')
@@ -3665,7 +3678,7 @@ class DokuApp {
         this.el.btnNext.textContent = this.t('backToMain');
       } else if (isGift) {
         this.el.giftBadge.textContent = this.t('giftBadge').replace('{n}', pz.id);
-        this.el.btnDoubleGift.textContent = this.t('giftDouble');
+        this.el.btnDoubleGift.textContent = this.adLabel('giftDouble');
         this.el.btnNext.textContent = this.t('giftClaim');
       } else {
         this.el.btnNext.textContent = isDaily ? this.t('backToMain') : this.t('nextStage');
@@ -3677,7 +3690,7 @@ class DokuApp {
     if (this.engine.gameOver) {
       this.el.overTitle.textContent = this.t('overTitle');
       this.el.overSub.textContent = this.t('overSub');
-      this.el.btnRefill.textContent = this.t('refillAd');
+      this.el.btnRefill.textContent = this.adLabel('refillAd');
       this.el.btnRetry.textContent = this.t('retry');
     }
   }
