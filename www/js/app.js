@@ -19,7 +19,7 @@ import { getDailyPuzzleForDate } from './dailyPuzzles.js';
 import { Reactions } from './reactions.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.7.3-beta';
+const APP_VERSION = 'v0.7.4-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -245,6 +245,7 @@ class DokuApp {
     this.bindEls();
     this.bindEvents();
     this.initCast();
+    if (TEST_ALL) this.addStyleSwitch();
     this.startStageTimer();
     this.resetIdleNudge();
     this.renderAll();
@@ -2041,7 +2042,7 @@ class DokuApp {
     this.el.btnCloseLevel.textContent = this.t('close');
 
     this.el.chapterTabs.innerHTML = CHAPTERS.map(
-      (ch, i) => `<button type="button" class="ch-tab ${i === this.activeChapter ? 'active' : ''}" data-ch="${i}">${i + 1}장</button>`
+      (ch, i) => `<button type="button" class="ch-tab ${i === this.activeChapter ? 'active' : ''}" data-ch="${i}">${this.lang === 'ko' ? `${i + 1}장` : `Ch.${i + 1}`}</button>`
     ).join('');
     this.el.chapterTabs.querySelectorAll('.ch-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2604,6 +2605,27 @@ class DokuApp {
         }
       }
     }
+  }
+
+  // 시험판 전용: 표정 방식을 폰에서 바로 비교한다 (정식 버전에는 나오지 않음)
+  addStyleSwitch() {
+    const KEY = 'doku_test_cast_style';
+    const STYLES = [
+      { still: true, guide: 'guide', ko: '1 안내역에 팔다리', en: '1 Guide with limbs' },
+      { still: true, guide: 'acorn', ko: '2 안내역도 팔다리 없음', en: '2 Guide without limbs' },
+      { still: false, guide: '', ko: '3 판 위 도토리도 표정', en: '3 Faces on the board' },
+    ];
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn-wood-secondary'; b.id = 'btnTestFaces';
+    let i = Number(localStorage.getItem(KEY)) % STYLES.length || 0;
+    const apply = () => {
+      const s = STYLES[i];
+      this.setCastStyle(s.still, s.guide);
+      b.textContent = this.lang === 'ko' ? `[시험] 도토리 : ${s.ko}` : `[Test] Acorn : ${s.en}`;
+    };
+    b.addEventListener('click', () => { i = (i + 1) % STYLES.length; localStorage.setItem(KEY, i); this.audio.playButtonClick(); apply(); });
+    document.getElementById('btnGuideAgain').before(b);
+    apply();
   }
 
   // 광고를 실제로 보여줄 때만 단추에 (광고 보기)를 붙인다

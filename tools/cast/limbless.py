@@ -1,7 +1,7 @@
 """팔다리 없는 도토리 만들기.
 제이스가 만든 36장 그림에서 모자와 몸, 표정만 가져와 다시 맞춘다. 새로 그려 넣는 것은 없다.
   python3 limbless.py <프레임 폴더> fit.npy <낼 폴더>
-원래 그림(팔다리 있음)은 old_art/acorn_limbs/ 에 그대로 있다."""
+원래 그림(팔다리 있음)은 www/assets/acorn_guide/ 에 있고 안내역이 쓴다."""
 import cv2, numpy as np, sys, os
 SRC, FIT, OUT = sys.argv[1:4]
 fit = np.load(FIT, allow_pickle=True).item()

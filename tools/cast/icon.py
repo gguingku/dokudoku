@@ -4,7 +4,7 @@ from PIL import Image, ImageFilter
 SRC, ROOT = sys.argv[1:3]
 def acorn(n): i = Image.open(f'{SRC}/acorn_{n}.png'); return i.crop(i.getbbox())
 # 메뉴용 그림 (256칸, 투명)
-a = acorn('hop_6'); h = 238; a = a.resize((round(a.width*h/a.height), h), Image.LANCZOS)
+a = acorn('idle_1'); h = 238; a = a.resize((round(a.width*h/a.height), h), Image.LANCZOS)
 t = Image.new('RGBA', (256, 256)); t.paste(a, ((256-a.width)//2, 9)); t.save(f'{ROOT}/www/assets/acorn_token.png')
 # 아이콘: 예전 아이콘의 나무 타일 판에서 옛 도토리 자리를 같은 타일의 나뭇결로 메우고 새 도토리를 얹는다
 b = np.array(Image.open(f'{ROOT}/old_art/app_icon_512.png').convert('RGB')).astype(np.float32); o = b.copy()

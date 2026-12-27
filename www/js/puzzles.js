@@ -57,7 +57,7 @@ export const ATELIER_TRAYS = [
 ];
 
 export const ATELIER_TOKENS = [
-  { id: 'acorn', img: 'assets/acorn_token.png?v=093', name: { ko: '도토리', en: 'Acorn' }, unlockStage: 1, cond: { ko: '기본 말', en: 'Default' }, desc: { ko: '동글동글 반질반질 깎아낸 도쿠도쿠 공방의 시그니처 원목 도토리입니다.', en: 'Our signature hand-lathed Scandinavian oak acorn figurine.' } },
+  { id: 'acorn', img: 'assets/acorn_token.png?v=094', name: { ko: '도토리', en: 'Acorn' }, unlockStage: 1, cond: { ko: '기본 말', en: 'Default' }, desc: { ko: '동글동글 반질반질 깎아낸 도쿠도쿠 공방의 시그니처 원목 도토리입니다.', en: 'Our signature hand-lathed Scandinavian oak acorn figurine.' } },
   { id: 'blossom', img: 'assets/token_blossom.png', monthGift: 4, icon: '🌸', name: { ko: '봄 벚꽃', en: 'Cherry Blossom' }, unlockStage: 25, cond: { ko: '25단계 보상', en: 'Lv.25 Reward' }, desc: { ko: '연분홍 봄빛을 입혀 다섯 꽃잎을 포근하게 깎은 원목 벚꽃입니다.', en: 'Pastel rose sakura petals delicately carved into smooth maple wood.' } },
   { id: 'mushroom', img: 'assets/token_mushroom.png', name: { ko: '숲속 버섯', en: 'Forest Mushroom' }, unlockStage: 50, cond: { ko: '50단계 보상', en: 'Lv.50 Reward' }, desc: { ko: '이끼 낀 숲속에서 막 자라난 듯 귀여운 붉은 갓 원목 버섯입니다.', en: 'A cheerful woodland toadstool carved from two-tone forest timber.' } },
   { id: 'fox', img: 'assets/token_fox.png', icon: '🦊', name: { ko: '아기 여우', en: 'Baby Fox' }, unlockStage: 75, cond: { ko: '75단계 보상', en: 'Lv.75 Reward' }, desc: { ko: '수공예 끌 자국이 포근하게 살아 있는 오렌지빛 아기 여우 조각상입니다.', en: 'Faceted hand-carved orange fox sitting quietly with a snowy tail.' } },
