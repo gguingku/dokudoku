@@ -7,6 +7,31 @@ def releaseStorePassword = System.getenv('DOKU_RELEASE_STORE_PASSWORD')
 def releaseKeyAlias = System.getenv('DOKU_RELEASE_KEY_ALIAS')
 def releaseKeyPassword = System.getenv('DOKU_RELEASE_KEY_PASSWORD')
 
+// 광고 ID: 스토어용(release)만 gradle.properties의 실제 ID를 쓰고, 비어 있거나 시험·미리보기 앱이면 구글 공식 테스트 ID를 쓴다
+def testAds = [
+    app         : 'ca-app-pub-3940256099942544~3347511713',
+    banner      : 'ca-app-pub-3940256099942544/6300978111',
+    interstitial: 'ca-app-pub-3940256099942544/1033173712',
+    rewarded    : 'ca-app-pub-3940256099942544/5224354917'
+]
+def realAds = [
+    app         : (findProperty('doku.ads.app') ?: '').trim(),
+    banner      : (findProperty('doku.ads.banner') ?: '').trim(),
+    interstitial: (findProperty('doku.ads.interstitial') ?: '').trim(),
+    rewarded    : (findProperty('doku.ads.rewarded') ?: '').trim()
+]
+def filledAds = realAds.values().count { it }
+if (filledAds != 0 && filledAds != realAds.size()) {
+    throw new GradleException('실제 광고 ID 4개(doku.ads.*)를 모두 채우거나 모두 비워 두세요.')
+}
+def storeAds = filledAds ? realAds : testAds
+def applyAds = { type, ads ->
+    type.manifestPlaceholders['admobAppId'] = ads.app
+    type.buildConfigField 'String', 'AD_BANNER', "\"${ads.banner}\""
+    type.buildConfigField 'String', 'AD_INTERSTITIAL', "\"${ads.interstitial}\""
+    type.buildConfigField 'String', 'AD_REWARDED', "\"${ads.rewarded}\""
+}
+
 android {
     namespace 'com.gguingku.dokudoku'
     compileSdk 36
@@ -18,6 +43,7 @@ android {
         versionCode 53
         versionName '0.7.3-beta'
         manifestPlaceholders = [launcherLabel: '@string/app_name']
+        applyAds(delegate, testAds)
     }
 
     sourceSets {
@@ -59,6 +85,7 @@ android {
             manifestPlaceholders = [launcherLabel: '도쿠도쿠 시험판']
         }
         release {
+            applyAds(delegate, storeAds)
             if (releaseKeystorePath && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
                 signingConfig signingConfigs.release
             }
