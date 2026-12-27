@@ -1,12 +1,12 @@
 // 캐릭터 그림 정보.
-// 도토리: 동작마다 6장짜리 그림(가로 3 × 세로 2칸, 한 칸 512px). 나머지 말: 원래 조각 그림 한 장.
-const CELL = { size: 512, foot: 477, height: 434 }; // 발바닥 높이와 서 있는 키 (칸 안 픽셀)
+// 도토리: 동작마다 6장짜리 그림(가로 3 × 세로 2칸, 한 칸 512px). 팔다리 없는 모습(tools/cast/limbless.py). 나머지 말: 원래 조각 그림 한 장.
+const CELL = { size: 512, foot: 447, height: 405 }; // 바닥에 닿는 끝과 서 있는 키 (칸 안 픽셀)
 export const SHEETS = ['idle', 'hop', 'startled', 'sulk', 'cry', 'dance'];
 export const sheetSrc = (name) => `assets/acorn/${name}.webp`;
 
 // box: 그림 안에서 말이 차지하는 자리 [x, y, 너비, 높이]
 export const CAST = {
-  acorn: { sheet: CELL, zoom: 1.1 },
+  acorn: { sheet: CELL, zoom: 1.04 },
   blossom: { img: 'assets/token_blossom.png', box: [26, 18, 187, 204] },
   clover: { img: 'assets/token_clover.png', box: [40, 18, 160, 204] },
   fox: { img: 'assets/token_fox.png', box: [49, 18, 141, 204] },
