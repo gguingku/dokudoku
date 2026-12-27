@@ -37,7 +37,7 @@ jobs:
             const {validateNickname} = await import('./www/js/profanity.js');
             for(const pz of STAGES_200){
               const eng=new DokuEngine(pz);
-              for(const [r,c] of pz.solution){ if(eng.grid[r][c]===2) continue; if(!eng.placeAcorn(r,c).ok) throw new Error('Stage '+pz.id); }
+              for(const [r,c] of pz.solution){ if(eng.grid[r][c]===2) continue; eng.clearObstacle(r,c); if(!eng.placeAcorn(r,c).ok) throw new Error('Stage '+pz.id); }
               if(!eng.cleared) throw new Error('Not cleared '+pz.id);
             }
             const first = STAGES_200[0];
@@ -65,6 +65,7 @@ jobs:
             console.log('PASS: 200 stages + 56 daily + undo rollback + profanity QA passed!');
           });
           "
+          node tools/obstacles/check.mjs
           # 필수 안드로이드/정책 기능 누락 시 자동 빌드 실패 게이트
           grep -q "play-services-ads" android/app/build.gradle
           grep -q "app-update" android/app/build.gradle
