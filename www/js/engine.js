@@ -1,4 +1,4 @@
-// 도쿠도쿠 핵심 논리 엔진 v1.2 — ×2 쌍둥이 구역 · 이끼 덮인 칸 · 나무 나침반 · 나무 옹이 완벽 지원
+// 도쿠도쿠 핵심 논리 엔진 v1.3 — ×2 쌍둥이 구역 · 이끼 덮인 칸 · 나무 나침반 · 바위 · 얼음 · 다람쥐
 
 export class DokuEngine {
   constructor(puzzle) {
@@ -15,6 +15,9 @@ export class DokuEngine {
     this.blockedSet = new Set((puzzle.blocked || []).map(([r, c]) => `${r},${c}`));
     this.mossSet = new Set((puzzle.moss || []).map(([r, c]) => `${r},${c}`));
     this.compassMap = new Map((puzzle.compasses || []).map(([r, c, d]) => [`${r},${c}`, d]));
+
+    this.iceMap = new Map((puzzle.ice || []).map(([r, c]) => [`${r},${c}`, 2]));
+    this.squirrel = puzzle.squirrel ? [...puzzle.squirrel] : null;
 
     this.grid = Array.from({ length: this.size }, () => Array(this.size).fill(0));
     this.history = [];
@@ -45,6 +48,51 @@ export class DokuEngine {
 
   getCompass(r, c) {
     return this.compassMap.get(`${r},${c}`) || null;
+  }
+
+  // 얼음: 2 = 단단함, 1 = 금 감, 0 = 없음
+  getIce(r, c) {
+    return this.iceMap.get(`${r},${c}`) || 0;
+  }
+
+  hitIce(r, c) {
+    const left = this.getIce(r, c) - 1;
+    if (left < 0) return null;
+    if (left === 0) this.iceMap.delete(`${r},${c}`);
+    else this.iceMap.set(`${r},${c}`, left);
+    return left;
+  }
+
+  isSquirrel(r, c) {
+    return Boolean(this.squirrel) && this.squirrel[0] === r && this.squirrel[1] === c;
+  }
+
+  // 지금은 × 표시도 도토리도 놓을 수 없는 칸
+  isOccupied(r, c) {
+    return this.isBlocked(r, c) || this.getIce(r, c) > 0 || this.isSquirrel(r, c);
+  }
+
+  // 다람쥐가 다른 칸으로 옮겨 앉는다. 앉을 칸이 하나도 없으면 숲으로 돌아간다(null).
+  moveSquirrel(rand = Math.random) {
+    if (!this.squirrel) return null;
+    const free = [];
+    const crossed = [];
+    for (let r = 0; r < this.size; r++) {
+      for (let c = 0; c < this.size; c++) {
+        if (this.isOccupied(r, c) || this.isMoss(r, c) || this.getCompass(r, c)) continue;
+        if (this.grid[r][c] === 0) free.push([r, c]);
+        else if (this.grid[r][c] === 1) crossed.push([r, c]);
+      }
+    }
+    const pool = free.length > 0 ? free : crossed;
+    this.squirrel = pool.length > 0 ? pool[Math.floor(rand() * pool.length)] : null;
+    return this.squirrel;
+  }
+
+  // 힌트·황금 도토리가 쓸 칸을 비운다
+  clearObstacle(r, c) {
+    this.iceMap.delete(`${r},${c}`);
+    if (this.isSquirrel(r, c)) this.moveSquirrel();
   }
 
   // 도토리를 놓으면 주변 2칸 이내의 이끼가 자연스럽게 걷히며 색깔이 드러남
@@ -130,7 +178,7 @@ export class DokuEngine {
       let allFilled = true;
       for (let cc = 0; cc < n; cc++) {
         if (this.grid[r][cc] === 2) hasAcorn = true;
-        if (this.grid[r][cc] === 0 && !this.isBlocked(r, cc)) allFilled = false;
+        if (this.grid[r][cc] === 0 && !this.isBlocked(r, cc) && !this.getIce(r, cc)) allFilled = false;
       }
       if (hasAcorn && allFilled) {
         this.clearedLines.add(rowKey);
@@ -144,7 +192,7 @@ export class DokuEngine {
       let allFilled = true;
       for (let rr = 0; rr < n; rr++) {
         if (this.grid[rr][c] === 2) hasAcorn = true;
-        if (this.grid[rr][c] === 0 && !this.isBlocked(rr, c)) allFilled = false;
+        if (this.grid[rr][c] === 0 && !this.isBlocked(rr, c) && !this.getIce(rr, c)) allFilled = false;
       }
       if (hasAcorn && allFilled) {
         this.clearedLines.add(colKey);
@@ -155,7 +203,7 @@ export class DokuEngine {
   }
 
   setMark(r, c, targetState = null) {
-    if (this.cleared || this.gameOver || this.isBlocked(r, c)) return null;
+    if (this.cleared || this.gameOver || this.isOccupied(r, c)) return null;
     const cur = this.grid[r][c];
     if (cur === 2 || cur === 3) return null;
     const next = targetState !== null ? targetState : cur === 1 ? 0 : 1;
@@ -185,7 +233,7 @@ export class DokuEngine {
       const regDone = this.getRegionPlacedCount(reg) >= this.regTargets[reg];
       for (let rr = 0; rr < n; rr++) {
         for (let cc = 0; cc < n; cc++) {
-          if (this.grid[rr][cc] !== 0 || this.isBlocked(rr, cc)) continue;
+          if (this.grid[rr][cc] !== 0 || this.isBlocked(rr, cc) || this.getIce(rr, cc)) continue;
           if (
             rr === ar ||
             cc === ac ||
@@ -205,7 +253,7 @@ export class DokuEngine {
 
   placeAcorn(r, c, autoCross = false) {
     if (this.cleared || this.gameOver) return { ok: false };
-    if (this.isBlocked(r, c)) return { ok: false, blocked: true };
+    if (this.isOccupied(r, c)) return { ok: false, blocked: true };
     const cur = this.grid[r][c];
     if (cur === 2 || cur === 3) return { ok: false };
 
@@ -225,13 +273,13 @@ export class DokuEngine {
     if (autoCross) {
       const n = this.size;
       for (let cc = 0; cc < n; cc++) {
-        if (cc !== c && this.grid[r][cc] === 0 && !this.isBlocked(r, cc)) {
+        if (cc !== c && this.grid[r][cc] === 0 && !this.isBlocked(r, cc) && !this.getIce(r, cc)) {
           this.grid[r][cc] = 1;
           autoMarked.push({ r, c: cc, dist: Math.abs(cc - c) });
         }
       }
       for (let rr = 0; rr < n; rr++) {
-        if (rr !== r && this.grid[rr][c] === 0 && !this.isBlocked(rr, c)) {
+        if (rr !== r && this.grid[rr][c] === 0 && !this.isBlocked(rr, c) && !this.getIce(rr, c)) {
           this.grid[rr][c] = 1;
           autoMarked.push({ r: rr, c, dist: Math.abs(rr - r) });
         }

@@ -19,7 +19,7 @@ import { getDailyPuzzleForDate } from './dailyPuzzles.js';
 import { Reactions } from './reactions.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.7.1-beta';
+const APP_VERSION = 'v0.7.2-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -55,12 +55,8 @@ function getCarvedPattern(regIdx) {
 }
 
 // 나무 결에 자연스럽게 박힌 동심원 나무 옹이 SVG
-const WOOD_KNOT_SVG = `
-<svg class="wood-knot-svg" viewBox="0 0 40 40" aria-hidden="true">
-  <ellipse cx="20" cy="20" rx="12" ry="9" fill="rgba(82, 56, 34, 0.22)" stroke="rgba(82, 56, 34, 0.55)" stroke-width="1.6"/>
-  <ellipse cx="20" cy="20" rx="7.2" ry="5.2" fill="rgba(82, 56, 34, 0.24)" stroke="rgba(72, 48, 28, 0.62)" stroke-width="1.5"/>
-  <circle cx="20" cy="20" r="2.6" fill="rgba(68, 44, 24, 0.68)"/>
-</svg>`;
+const rockImg = (r, c) => `<img class="obs-rock" src="assets/obs/rock${((r * 5 + c * 3) % 3) + 1}.webp" alt="" />`;
+const iceImg = (left) => `<img class="obs-ice" src="assets/obs/ice${left === 2 ? 1 : 2}.webp" alt="" />`;
 
 function buildCompassSvg(dir, extraClass = '') {
   const deg = dir === 'R' ? 90 : dir === 'D' ? 180 : dir === 'L' ? 270 : 0;
@@ -159,6 +155,9 @@ class DokuApp {
     this.seenTwinGuide = false;
     this.seenMossGuide = false;
     this.seenCompassGuide = false;
+    this.seenRockGuide = false;
+    this.seenIceGuide = false;
+    this.seenSquirrelGuide = false;
     this.seenBalloons = false;
     this.seenRegionBarTip = false;
     this.seenSingleGlowTip = false;
@@ -310,6 +309,7 @@ class DokuApp {
       if (typeof d.seenTwinGuide === 'boolean') this.seenTwinGuide = d.seenTwinGuide;
       if (typeof d.seenMossGuide === 'boolean') this.seenMossGuide = d.seenMossGuide;
       if (typeof d.seenCompassGuide === 'boolean') this.seenCompassGuide = d.seenCompassGuide;
+      for (const k of ['seenRockGuide', 'seenIceGuide', 'seenSquirrelGuide']) if (typeof d[k] === 'boolean') this[k] = d[k];
       if (typeof d.seenBalloons === 'boolean') this.seenBalloons = d.seenBalloons;
       if (typeof d.seenRegionBarTip === 'boolean') this.seenRegionBarTip = d.seenRegionBarTip;
       if (typeof d.seenSingleGlowTip === 'boolean') this.seenSingleGlowTip = d.seenSingleGlowTip;
@@ -362,6 +362,9 @@ class DokuApp {
           seenTwinGuide: this.seenTwinGuide,
           seenMossGuide: this.seenMossGuide,
           seenCompassGuide: this.seenCompassGuide,
+          seenRockGuide: this.seenRockGuide,
+          seenIceGuide: this.seenIceGuide,
+          seenSquirrelGuide: this.seenSquirrelGuide,
           seenBalloons: this.seenBalloons,
           seenRegionBarTip: this.seenRegionBarTip,
           seenSingleGlowTip: this.seenSingleGlowTip,
@@ -1226,6 +1229,17 @@ class DokuApp {
     const hasMoss = (pz.moss || []).length > 0;
     const hasComp = (pz.compasses || []).length > 0;
 
+    for (const [on, flag, kind] of [
+      [(pz.blocked || []).length > 0, 'seenRockGuide', 'rock'],
+      [(pz.ice || []).length > 0, 'seenIceGuide', 'ice'],
+      [Boolean(pz.squirrel), 'seenSquirrelGuide', 'squirrel'],
+    ]) {
+      if (!on || this[flag]) continue;
+      this[flag] = true;
+      this.saveProgress();
+      this.openDemoGuide(kind, this.t(`${kind}GuideTitle`), this.t(`${kind}GuideDesc`));
+      return true;
+    }
     if (hasComp && !this.seenCompassGuide) {
       this.seenCompassGuide = true;
       this.saveProgress();
@@ -1485,6 +1499,7 @@ class DokuApp {
     this.closeSpotlightHint();
     if (!act) return;
     if (act.type === 'clear_x') {
+      this.engine.clearObstacle(act.r, act.c);
       this.engine.setMark(act.r, act.c, 0);
       this.audio.playUnmark();
       this.vibrate('tap');
@@ -1920,6 +1935,34 @@ class DokuApp {
           { x: [4], a: [1], moss: [], glow: [4] },
         ],
       },
+      rock: {
+        cols: 3,
+        colors: ['dc-sage', 'dc-sage', 'dc-peach', 'dc-sage', 'dc-rock', 'dc-peach', 'dc-sky', 'dc-sky', 'dc-peach'],
+        steps: [
+          { x: [], a: [], rock: [4], glow: [] },
+          { x: [3], a: [], rock: [4], glow: [5] },
+          { x: [3], a: [5], rock: [4], glow: [] },
+        ],
+      },
+      ice: {
+        cols: 3,
+        colors: ['dc-sage', 'dc-sage', 'dc-peach', 'dc-sky', 'dc-peach', 'dc-peach', 'dc-sky', 'dc-sky', 'dc-peach'],
+        steps: [
+          { x: [], a: [], ice: { 4: 2 }, glow: [] },
+          { x: [], a: [], ice: { 4: 1 }, glow: [], tap: 4 },
+          { x: [], a: [], glow: [4], tap: 4 },
+          { x: [], a: [4], glow: [] },
+        ],
+      },
+      squirrel: {
+        cols: 3,
+        colors: ['dc-sage', 'dc-sage', 'dc-peach', 'dc-sky', 'dc-peach', 'dc-peach', 'dc-sky', 'dc-sky', 'dc-peach'],
+        steps: [
+          { x: [], a: [], sq: 4, glow: [] },
+          { x: [], a: [], sq: 0, glow: [4], tap: 4 },
+          { x: [], a: [4], sq: 6, glow: [] },
+        ],
+      },
       compass: {
         cols: 3,
         colors: ['dc-sage', 'dc-sage', 'dc-peach', 'dc-sky', 'dc-sky', 'dc-peach', 'dc-butter', 'dc-butter', 'dc-peach'],
@@ -1949,6 +1992,7 @@ class DokuApp {
           return `
             <div class="demo-cell ${isMoss ? 'dc-moss' : cls} ${isGlow ? 'dc-glow' : ''}">
               ${isTwin ? '<span class="demo-twin">×2</span>' : ''}
+              ${st.rock?.includes(i) ? rockImg(0, 0) : ''}${st.ice?.[i] ? iceImg(st.ice[i]) : ''}${st.sq === i ? '<img class="demo-sq" src="assets/obs/squirrel.webp" alt="" />' : ''}${st.tap === i ? '<span class="demo-tap">👆</span>' : ''}
               ${hasA ? `<img class="demo-acorn" src="${tokenImg}" alt="" />` : hasX && isComp ? `${buildCompassSvg(cfg.comp.dir, 'cornered')}${buildCarvedXSvg('#5C432B')}` : hasX ? buildCarvedXSvg('#5C432B') : isMoss ? '🌿' : isComp ? buildCompassSvg(cfg.comp.dir, 'demo-comp-dial') : ''}
             </div>`;
         })
@@ -2865,17 +2909,20 @@ class DokuApp {
     for (let r = 0; r < n; r++) {
       for (let c = 0; c < n; c++) {
         const reg = regions[r][c];
+        const blocked = this.engine.isBlocked(r, c);
+        const ice = this.engine.getIce(r, c);
+        // 바위 자리는 판이 끊긴 것처럼 보이게 이웃 칸과 잇지 않는다
+        const joins = (rr, cc) => !blocked && regions[rr][cc] === reg && !this.engine.isBlocked(rr, cc);
         const pal = WOOD_PALETTE[reg % WOOD_PALETTE.length];
         const state = this.engine.grid[r][c];
-        const blocked = this.engine.isBlocked(r, c);
         const mossed = this.engine.isMoss(r, c);
         const compDir = this.engine.getCompass(r, c);
         const isHint = this.hintCell && this.hintCell[0] === r && this.hintCell[1] === c;
 
-        const sameT = r > 0 && regions[r - 1][c] === reg;
-        const sameB = r < n - 1 && regions[r + 1][c] === reg;
-        const sameL = c > 0 && regions[r][c - 1] === reg;
-        const sameR = c < n - 1 && regions[r][c + 1] === reg;
+        const sameT = r > 0 && joins(r - 1, c);
+        const sameB = r < n - 1 && joins(r + 1, c);
+        const sameL = c > 0 && joins(r, c - 1);
+        const sameR = c < n - 1 && joins(r, c + 1);
 
         const slotIdx = r * n + c;
         let cellWrap;
@@ -2912,11 +2959,12 @@ class DokuApp {
         tile.style.setProperty('--gx', `${(c / (n - 1)) * 100}%`);
         tile.style.setProperty('--gy', `${(r / (n - 1)) * 100}%`);
         tile.style.setProperty('--gs', `${n * 100}%`);
-        tile.style.setProperty('--tile-fill', mossed ? '#7A916B' : pal.fill);
-        tile.style.setProperty('--tile-edge', mossed ? '#5D7350' : pal.edge);
-        tile.style.setProperty('--tile-deep', mossed ? '#495D3E' : pal.deep);
+        tile.style.setProperty('--tile-fill', blocked ? '#8F7253' : mossed ? '#7A916B' : pal.fill);
+        tile.style.setProperty('--tile-edge', blocked ? '#7A5F43' : mossed ? '#5D7350' : pal.edge);
+        tile.style.setProperty('--tile-deep', blocked ? '#6B5138' : mossed ? '#495D3E' : pal.deep);
 
-        if (blocked) tile.classList.add('knot-tile');
+        if (blocked) tile.classList.add('rock-tile');
+        if (ice) tile.classList.add('ice-tile');
         if (mossed) {
           tile.classList.add('moss-tile');
           if (state === 1) tile.classList.add('has-moss-x');
@@ -2934,7 +2982,7 @@ class DokuApp {
         }
 
         if (blocked) {
-          tile.insertAdjacentHTML('beforeend', WOOD_KNOT_SVG);
+          tile.insertAdjacentHTML('beforeend', rockImg(r, c));
         } else if (mossed) {
           tile.insertAdjacentHTML('beforeend', '<span class="moss-tuft">🌿</span>');
           if (state === 1) {
@@ -2973,6 +3021,8 @@ class DokuApp {
             tile.appendChild(img);
           }
         }
+
+        if (ice) tile.insertAdjacentHTML('beforeend', iceImg(ice));
 
         if (tutHandKey === `${r},${c}`) {
           cellWrap.classList.add('tut-hand-slot');
@@ -3055,6 +3105,7 @@ class DokuApp {
   }
 
   executePlaceAcorn(r, c) {
+    this.engine.clearObstacle(r, c);
     const useAutoCross = this.autoCrossEnabled && this.isAutoCrossUnlocked() && this.autoCrossUses > 0;
     const res = this.engine.placeAcorn(r, c, useAutoCross);
     if (res.ok) {
@@ -3107,17 +3158,18 @@ class DokuApp {
         const rwTxt = this.lang === 'ko' ? '황금 도토리 +1' : '+1 Golden Acorn';
         this.showToast(this.t('missionRewardToast').replace('{reward}', rwTxt));
       }
+      const hopped = Boolean(this.engine.squirrel) && !res.cleared && this.engine.moveSquirrel();
       this.advanceInteractiveTutorialIfReady();
       this.renderRegionBar();
       this.renderCoach();
       this.renderBoard();
       this.onCastPlace(r, c, res);
+      if (hopped) this.onCastSquirrel(false);
       if (res.cleared) {
         this.handleStageClear();
       }
     } else if (res.blocked) {
-      this.audio.playButtonClick();
-      this.showToast(this.t('knotTip'));
+      this.onCastRock(r, c);
     } else if (res.mistake) {
       this.winStreak = 0;
       this.saveProgress();
@@ -3488,8 +3540,24 @@ class DokuApp {
     if (this.engine.cleared || this.engine.gameOver) return;
     this.resetIdleNudge();
     if (this.engine.isBlocked(r, c)) {
-      this.audio.playButtonClick();
-      this.showToast(this.t('knotTip'));
+      this.onCastRock(r, c);
+      this.showToast(this.t('rockTip'));
+      return;
+    }
+    // 장애물을 치우자마자 이어진 탭이 실수로 ×나 도토리가 되지 않게 잠깐 무시한다
+    if (this.obsGuard && this.obsGuard.key === `${r},${c}` && Date.now() - this.obsGuard.time < 220) return;
+    if (this.engine.getIce(r, c)) {
+      const left = this.engine.hitIce(r, c);
+      if (left === 0) this.obsGuard = { key: `${r},${c}`, time: Date.now() };
+      this.renderBoard();
+      this.onCastIce(r, c, left);
+      return;
+    }
+    if (this.engine.isSquirrel(r, c)) {
+      this.engine.moveSquirrel();
+      this.obsGuard = { key: `${r},${c}`, time: Date.now() };
+      this.renderBoard();
+      this.onCastSquirrel(true);
       return;
     }
 

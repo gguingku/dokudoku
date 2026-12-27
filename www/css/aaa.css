@@ -106,3 +106,14 @@
 /* 훈장: 나무 메달 */
 .shelf-item-badge { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; font-size: 19px !important; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #FFE9B0 0%, #EDBE62 55%, #C98C34 100%); box-shadow: inset 0 0 0 2.5px rgba(255,246,214,.75), inset 0 0 0 4px rgba(150,94,24,.35), 0 3px 4px rgba(80,48,16,.35); }
 .clear-stat-pill { white-space: normal; max-width: 100%; word-break: keep-all; }
+
+/* ---------- 장애물: 바위 · 얼음 ---------- */
+.wood-tile.rock-tile { cursor: not-allowed; background: radial-gradient(circle at 50% 55%, #6E573F 0%, #8A6D4E 62%, #97795A 100%); border-color: transparent; border-radius: 24% !important; box-shadow: inset 0 3px 6px rgba(46,30,16,.6), inset 0 -1px 1px rgba(255,240,215,.35); }
+.wood-tile.rock-tile::before, .wood-tile.rock-tile::after { display: none; }
+.obs-rock { position: absolute; left: 1%; top: -5%; width: 98%; height: 104%; object-fit: contain; filter: drop-shadow(0 3px 2px rgba(40,25,12,.45)); pointer-events: none; z-index: 2; }
+.obs-ice { position: absolute; left: -4%; top: -4%; width: 108%; height: 112%; pointer-events: none; z-index: 4; filter: drop-shadow(0 2px 2px rgba(30,70,100,.35)); }
+.mascot-bubble img { display: block; width: 24px; height: 24px; }
+.demo-cell { position: relative; }
+.demo-cell.dc-rock { background: #846849; box-shadow: inset 0 2px 5px rgba(46,30,16,.6); }
+.demo-sq { position: absolute; left: 4%; top: -4%; width: 92%; height: 92%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(54,36,18,.35)); animation: demoPopIn .26s cubic-bezier(.22,1.35,.36,1) both; }
+.demo-tap { position: absolute; right: -4px; bottom: -8px; font-size: 18px; z-index: 6; }
