@@ -678,6 +678,8 @@ class DokuApp {
       btnToggleRewardPop: document.getElementById('btnToggleRewardPop'),
       btnToggleLang: document.getElementById('btnToggleLang'),
       btnGuideAgain: document.getElementById('btnGuideAgain'),
+      btnAdPrivacy: document.getElementById('btnAdPrivacy'),
+      lnkPrivacy: document.getElementById('lnkPrivacy'),
       btnCloseSettings: document.getElementById('btnCloseSettings'),
 
       rewardModal: document.getElementById('rewardModal'),
@@ -1107,6 +1109,10 @@ class DokuApp {
       this.saveProgress();
       this.renderAll();
       this.renderSettings();
+    });
+    this.el.btnAdPrivacy.addEventListener('click', () => {
+      this.audio.playButtonClick();
+      window.AndroidAds.showPrivacyOptions();
     });
     this.el.btnGuideAgain.addEventListener('click', () => {
       this.el.settingsModal.classList.remove('open');
@@ -2399,6 +2405,10 @@ class DokuApp {
     this.el.metaModal.classList.add('open');
   }
 
+  formatScore(n) {
+    return `${Number(n).toLocaleString()}${this.lang === 'ko' ? '점' : ' pts'}`;
+  }
+
   buildPodiumHtml(rows, isTimeMode) {
     if (!rows || rows.length === 0) return '';
     const r1 = rows[0] || null;
@@ -2408,7 +2418,7 @@ class DokuApp {
       if (!row) {
         return `<div class="podium-slot"><div class="podium-block podium-${rank}">-</div></div>`;
       }
-      const val = isTimeMode ? formatTimeMs(row.best_time_ms) : `${Number(row.total_score).toLocaleString()}점`;
+      const val = isTimeMode ? formatTimeMs(row.best_time_ms) : this.formatScore(row.total_score);
       const crown = rank === 1 ? '👑' : rank === 2 ? '🥈' : '🥉';
       return `
         <div class="podium-slot">
@@ -2567,13 +2577,13 @@ class DokuApp {
             const isMe = Boolean(row.is_me) || row.player_id === this.ranking.playerId;
             const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
             const crownBadge = row.crowns > 0 ? `<span class="crown-pill">👑 ${row.crowns}</span>` : '';
-            return `<div class="league-row ${isMe ? 'me' : ''}"><span>${medal} ${row.nickname}${crownBadge}</span><strong>${Number(row.total_score).toLocaleString()}점</strong></div>`;
+            return `<div class="league-row ${isMe ? 'me' : ''}"><span>${medal} ${row.nickname}${crownBadge}</span><strong>${this.formatScore(row.total_score)}</strong></div>`;
           })
           .join('');
         const myIdx = rows.findIndex((r) => Boolean(r.is_me) || r.player_id === this.ranking.playerId);
         if (myIdx >= 0) {
           const me = rows[myIdx];
-          myStickyEl.innerHTML = `<span>${this.t('myRankLabel')} #${myIdx + 1} · ${me.nickname}${me.crowns > 0 ? ` 👑${me.crowns}` : ''}</span><span>${Number(me.total_score).toLocaleString()}점</span>`;
+          myStickyEl.innerHTML = `<span>${this.t('myRankLabel')} #${myIdx + 1} · ${me.nickname}${me.crowns > 0 ? ` 👑${me.crowns}` : ''}</span><span>${this.formatScore(me.total_score)}</span>`;
         } else {
           myStickyEl.innerHTML = `<span>${this.t('myRankLabel')} (${this.ranking.nickname})</span><span>${this.t('myUnranked')}</span>`;
         }
@@ -2703,7 +2713,17 @@ class DokuApp {
     }
   }
 
+  // 화면 낭독기와 브라우저가 쓰는 이름도 고른 언어에 맞춘다
+  renderA11yLabels() {
+    document.documentElement.lang = this.lang;
+    document.title = this.t('pageTitle');
+    for (const [id, text] of Object.entries(this.t('aria'))) {
+      document.getElementById(id)?.setAttribute('aria-label', text);
+    }
+  }
+
   renderAll() {
+    this.renderA11yLabels();
     if (this.el.trayImg) {
       const traySrc = this.getActiveTrayImg();
       this.el.trayImg.src = traySrc;
@@ -3050,7 +3070,7 @@ class DokuApp {
               tile.insertAdjacentHTML('beforeend', '<span class="tile-wood-ripple"></span>');
             }
             img.src = activeTokenImg;
-            img.alt = '나무 말';
+            img.alt = this.lang === 'ko' ? '나무 말' : 'Wooden piece';
             img.style.setProperty('--idle-delay', `${((r * 3 + c * 5) % 7) * 0.45}s`);
             tile.appendChild(img);
           }
@@ -3736,6 +3756,12 @@ class DokuApp {
     this.el.btnToggleRewardPop.textContent = `${this.t('rewardPopLabel')} : ${this.rewardPopupEnabled ? 'ON' : 'OFF'}`;
     this.el.btnToggleLang.textContent = `${this.t('langLabel')} : ${this.lang === 'ko' ? '한국어' : 'English'}`;
     this.el.btnGuideAgain.textContent = this.t('guideAgain');
+    // 광고 동의를 바꾸는 단추는 구글이 필요하다고 알려 준 지역(유럽 등)에서만 보인다
+    const ads = window.AndroidAds;
+    const needAdPrivacy = Boolean(ads && typeof ads.privacyOptionsRequired === 'function' && ads.privacyOptionsRequired());
+    this.el.btnAdPrivacy.style.display = needAdPrivacy ? '' : 'none';
+    this.el.btnAdPrivacy.textContent = this.t('adPrivacy');
+    this.el.lnkPrivacy.textContent = this.t('privacyPolicy');
     this.el.btnCloseSettings.textContent = this.t('close');
   }
 }

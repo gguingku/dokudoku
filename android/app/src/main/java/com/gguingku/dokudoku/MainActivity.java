@@ -2,7 +2,9 @@ package com.gguingku.dokudoku;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -44,6 +46,9 @@ import com.google.android.play.core.appupdate.AppUpdateManager;
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
 import com.google.android.play.core.install.model.AppUpdateType;
 import com.google.android.play.core.install.model.UpdateAvailability;
+import com.google.android.ump.ConsentInformation;
+import com.google.android.ump.ConsentRequestParameters;
+import com.google.android.ump.UserMessagingPlatform;
 
 import java.util.Locale;
 
@@ -61,6 +66,9 @@ public class MainActivity extends Activity {
     private RewardedAd rewardedAd;
     private AppUpdateManager appUpdateManager;
     private long lastBackMs;
+    private ConsentInformation consentInfo;
+    private boolean adsStarted;
+    private volatile boolean privacyOptionsRequired;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -115,6 +123,18 @@ public class MainActivity extends Activity {
                 }
                 return super.shouldInterceptRequest(view, request);
             }
+
+            // 개인정보처리방침 같은 바깥 주소는 게임 화면 대신 브라우저에서 연다
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri url = request.getUrl();
+                if ("appassets.androidplatform.net".equals(url.getHost())) return false;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, url));
+                } catch (Throwable ignored) {
+                }
+                return true;
+            }
         });
 
         // 시험 앱(.test)은 모든 단계를 골라 볼 수 있게 연다
@@ -126,7 +146,7 @@ public class MainActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
 
-        initMobileAds(bannerHolder);
+        gatherConsentThenStartAds(bannerHolder);
         checkInAppUpdate();
     }
 
@@ -159,6 +179,32 @@ public class MainActivity extends Activity {
                 });
     }
 
+    // 유럽 등 동의가 필요한 곳에서는 동의 창을 먼저 보여 주고, 구글이 허락한 뒤에만 광고를 부른다.
+    // 한국처럼 필요 없는 곳에서는 창 없이 바로 시작한다. 창의 내용은 AdMob의 "개인 정보 보호 및 메시지"에서 만든다.
+    private void gatherConsentThenStartAds(FrameLayout bannerHolder) {
+        try {
+            consentInfo = UserMessagingPlatform.getConsentInformation(this);
+            consentInfo.requestConsentInfoUpdate(this, new ConsentRequestParameters.Builder().build(),
+                    () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(this, formError -> {
+                        applyImmersiveMode();
+                        startAdsIfAllowed(bannerHolder);
+                    }),
+                    requestError -> startAdsIfAllowed(bannerHolder));
+            // 지난번에 이미 답한 사람은 새 확인을 기다리지 않는다
+            startAdsIfAllowed(bannerHolder);
+        } catch (Throwable ignored) {
+            // 동의 확인에 실패하면 광고 없이 게임만 진행한다
+        }
+    }
+
+    private void startAdsIfAllowed(FrameLayout bannerHolder) {
+        privacyOptionsRequired = consentInfo.getPrivacyOptionsRequirementStatus()
+                == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED;
+        if (adsStarted || !consentInfo.canRequestAds()) return;
+        adsStarted = true;
+        initMobileAds(bannerHolder);
+    }
+
     private void initMobileAds(FrameLayout bannerHolder) {
         try {
             MobileAds.initialize(this, status -> runOnUiThread(() -> {
@@ -182,6 +228,7 @@ public class MainActivity extends Activity {
     }
 
     private void loadInterstitialAd() {
+        if (!adsStarted) return;
         InterstitialAd.load(this, INTERSTITIAL_AD_UNIT_ID, new AdRequest.Builder().build(),
                 new InterstitialAdLoadCallback() {
                     @Override
@@ -197,6 +244,7 @@ public class MainActivity extends Activity {
     }
 
     private void loadRewardedAd() {
+        if (!adsStarted) return;
         RewardedAd.load(this, REWARDED_AD_UNIT_ID, new AdRequest.Builder().build(),
                 new RewardedAdLoadCallback() {
                     @Override
@@ -256,6 +304,17 @@ public class MainActivity extends Activity {
     }
 
     private class AdsBridge {
+        @JavascriptInterface
+        public boolean privacyOptionsRequired() {
+            return privacyOptionsRequired;
+        }
+
+        @JavascriptInterface
+        public void showPrivacyOptions() {
+            runOnUiThread(() -> UserMessagingPlatform.showPrivacyOptionsForm(
+                    MainActivity.this, formError -> applyImmersiveMode()));
+        }
+
         @JavascriptInterface
         public void showInterstitial() {
             runOnUiThread(() -> {

@@ -7,7 +7,7 @@
     --banner ca-app-pub-0000000000000000/0000000000 \\
     --interstitial ca-app-pub-... --rewarded ca-app-pub-...
 
-하는 일: 광고 ID 넣기, 전면·보상형 광고 켜기, 버전 이름 바꾸기, 버전 코드 1 올리기.
+하는 일: 광고 ID 넣기, 전면·보상형 광고 켜기, 단계 진행 기록 새로 시작하기, 버전 이름 바꾸기, 버전 코드 1 올리기.
 """
 import argparse
 import re
@@ -54,6 +54,8 @@ for k, v in ids.items():
 sub("android/app/build.gradle", r"versionName '[^']+'", f"versionName '{a.version}'")
 sub("android/app/build.gradle", r"versionCode (\d+)", lambda m: f"versionCode {int(m[1]) + 1}")
 sub("www/js/app.js", r"APP_VERSION = '[^']+'", f"APP_VERSION = 'v{a.version}'")
+# 테스트 때의 진행 기록을 이어받지 않고 모두 1단계부터 시작한다
+sub("www/js/app.js", r"SAVE_KEY = '[^']+'", "SAVE_KEY = 'dokudoku_v1_save'")
 sub("www/js/app.js", r"CLOSED_TEST_BANNER_ONLY = \w+", "CLOSED_TEST_BANNER_ONLY = false")
 sub("www/index.html", r'(id="appVersionTag">)[^<]+', rf"\g<1>v{a.version}")
 
