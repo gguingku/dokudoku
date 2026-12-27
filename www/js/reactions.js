@@ -1,5 +1,5 @@
 // 게임에서 일어난 일을 캐릭터들의 반응·소리·연출로 바꾸는 층. 퍼즐 규칙과 점수는 건드리지 않는다.
-import { BoardCast, Portrait, preloadCast } from './cast.js';
+import { BoardCast, Portrait, preloadCast, castStyle } from './cast.js';
 import { pickEmote, iconSrc } from './emotes.js';
 
 const pick = (a) => a[(Math.random() * a.length) | 0];
@@ -15,8 +15,12 @@ const LINES = {
 };
 
 export const Reactions = {
+  // 안내역: 어떤 돌을 골라도 도토리가 맡는다
+  guideToken() { return castStyle.guide || this.selectedToken; },
+  setCastStyle(still, guide) { Object.assign(castStyle, { still, guide }); this.mascot?.setToken(this.guideToken()); },
+
   initCast() {
-    preloadCast(this.selectedToken);
+    preloadCast(['guide']);
     this.cast = new BoardCast(this.el.boardGrid);
     const stage = document.getElementById('gameStage');
     stage.classList.add('cast-on');
@@ -27,7 +31,7 @@ export const Reactions = {
     m.innerHTML = '<div class="mascot-bubble" aria-live="polite"></div><button type="button" class="mascot-hit" aria-label="character"></button>';
     stage.appendChild(m);
     this.mascotEl = m;
-    this.mascot = new Portrait(m, this.selectedToken, { fill: 0.62 });
+    this.mascot = new Portrait(m, this.guideToken(), { fill: 0.62 });
     this.mascot.play('greet', 0.8);
     this.startMurmur();
     m.querySelector('.mascot-hit').addEventListener('pointerdown', (e) => {
@@ -45,25 +49,25 @@ export const Reactions = {
 
     // 창마다 있던 멈춘 그림을 살아 있는 캐릭터로
     this.portraits = {};
-    const mount = (img, key, act, id) => {
+    const mount = (img, key, act, id, piece = false) => {
       if (!img) return;
       const box = document.createElement('div');
       box.className = `modal-cast cast-${key}`;
       img.style.display = 'none';
       img.classList.add('cast-replaced');
       img.after(box);
-      this.portraits[key] = { p: new Portrait(box, id || this.selectedToken, { fill: 0.68 }), act, fixed: id, box };
+      this.portraits[key] = { p: new Portrait(box, id || this.guideToken(), { fill: 0.68, piece }), act, fixed: id, box };
     };
     mount(this.el.clearMascot, 'clear', 'dance0');
     mount(document.querySelector('#welcomeModal .modal-acorn'), 'welcome', 'greet');
     mount(document.querySelector('#guideModal .modal-acorn'), 'guide', 'point');
-    mount(document.querySelector('#speedModal .modal-acorn'), 'speed', 'dance1', 'acorn');
+    mount(document.querySelector('#speedModal .modal-acorn'), 'speed', 'dance1');
     mount(this.el.hintMascot, 'hint', 'point');
     const over = document.createElement('img');
     document.querySelector('#overModal .modal-card').prepend(over);
     mount(over, 'over', 'cry');
-    mount(document.getElementById('rewardPreviewImg'), 'reward', 'dance2');
-    mount(document.getElementById('inspectHeroImg'), 'inspect', 'greet');
+    mount(document.getElementById('rewardPreviewImg'), 'reward', 'dance2', '', true);
+    mount(document.getElementById('inspectHeroImg'), 'inspect', 'greet', '', true);
     // 창이 열리는 순간 그 창의 캐릭터가 연기를 시작한다
     const watch = (sel, key) => {
       const el = document.querySelector(sel);
@@ -84,7 +88,7 @@ export const Reactions = {
   act(key, token, act) {
     const q = this.portraits?.[key];
     if (!q) return;
-    q.p.setToken(token || q.fixed || this.selectedToken);
+    q.p.setToken(token || q.fixed || this.guideToken());
     const a = q.p.actor;
     a.stop(); a.setNow('scale', 0.5); a.idleOn = true; a.mood = 'calm';
     a.play(act || q.act);
@@ -174,7 +178,7 @@ export const Reactions = {
   syncCast(sig) {
     if (!this.cast) return;
     this.cast.sync(this.engine, sig, this.selectedToken, this.justPlacedKey);
-    this.mascot.setToken(this.selectedToken);
+    this.mascot.setToken(this.guideToken());
     const mood = this.engine.cleared ? 'hyped' : this.engine.lives <= 1 ? 'nervous' : this.engine.combo >= 4 ? 'hyped' : 'calm';
     if (mood !== this.castMood) { this.castMood = mood; this.mascot.actor.mood = mood; }
     this.cast.mood(mood);

@@ -182,9 +182,15 @@ function heartPath(g, r) {
   g.beginPath(); g.moveTo(0, r * 0.9); g.bezierCurveTo(-r * 1.5, -r * 0.1, -r * 0.8, -r * 1.2, 0, -r * 0.4); g.bezierCurveTo(r * 0.8, -r * 1.2, r * 1.5, -r * 0.1, 0, r * 0.9); g.closePath();
 }
 
+/* ---------- 표정 방식 ----------
+   still: true  판 위의 돌은 모두 표정 하나. false면 판 위의 도토리도 표정이 바뀐다
+   guide: 안내역을 맡는 캐릭터. 비우면 고른 돌이 맡는다 (v0.7.3 방식: still false, guide '') */
+export const castStyle = { still: true, guide: 'guide' };
+
 /* ---------- 배우 한 명 ---------- */
 export class Actor {
-  constructor(tokenId, particles) {
+  constructor(tokenId, particles, piece = false) {
+    this.piece = piece; // 판 위의 돌인가 (안내역이면 false)
     this.fxs = particles || new Particles();
     this.size = 60; this.cx = 0; this.cy = 0;
     this.cur = { ...REST }; this.vel = {}; for (const k of KEYS) this.vel[k] = 0;
@@ -199,8 +205,9 @@ export class Actor {
   setToken(id) {
     if (this.id === id) return;
     this.id = id; this.def = CAST[id] || CAST.acorn;
-    if (this.def.img) getImg(this.def.img); else SHEETS.forEach((n) => getImg(sheetSrc(n)));
+    if (this.def.img) getImg(this.def.img); else (this.still ? ['idle'] : SHEETS).forEach((n) => getImg(sheetSrc(n, this.def.dir)));
   }
+  get still() { return this.piece && castStyle.still; }
   setNow(k, v) { this.cur[k] = v; this.vel[k] = 0; }
   face(e, m) { this.eye = e; this.mouth = m; }
   once(k) { if (this.flags[k]) return false; this.flags[k] = 1; return true; }
@@ -224,7 +231,8 @@ export class Actor {
     switch (kind) {
       case 'dust': for (let i = 0; i < 9; i++) { const a = Math.PI + (i / 8) * Math.PI; F.add({ kind: 'dust', x: x + Math.cos(a) * s * 0.2, y: this.cy - s * 0.03, vx: Math.cos(a) * s * rnd(0.9, 1.7), vy: Math.sin(a) * s * rnd(0.1, 0.5), drag: 4.5, s: s * rnd(0.06, 0.11), life: rnd(0.35, 0.55) }); } F.add({ kind: 'ring', x, y: this.cy - s * 0.35, s: s * 0.85, life: 0.42 }); break;
       case 'sweat': { const d = Math.random() < 0.5 ? -1 : 1; F.add({ kind: 'drop', x: x + d * s * 0.3, y: top + s * 0.16, vx: d * s * rnd(0.5, 1), vy: -s * rnd(0.5, 1), g: s * 5, r: -d * 0.6, s: s * 0.13, life: 0.55 }); break; }
-      case 'tear': { const d = this.flags.td = -(this.flags.td || 1); F.add({ kind: 'drop', x: x + d * s * 0.17, y: y - s * 0.5, vx: d * s * 0.55, vy: -s * 0.5, g: s * 4, s: s * 0.12, life: 0.65 }); break; }
+      case 'tear': { if (this.still) break; // 웃는 얼굴에서 눈물이 나지 않게
+        const d = this.flags.td = -(this.flags.td || 1); F.add({ kind: 'drop', x: x + d * s * 0.17, y: y - s * 0.5, vx: d * s * 0.55, vy: -s * 0.5, g: s * 4, s: s * 0.12, life: 0.65 }); break; }
       case 'bang': F.add({ kind: 'text', txt: '!', c: '#E2503F', x: x + s * 0.34, y: top - s * 0.06, vy: -s * 0.12, r: 0.16, s: s * 0.42, life: 0.8, pop: 1 }); break;
       case 'huh': F.add({ kind: 'text', txt: '?', c: '#4E8FC4', x: x + s * 0.36, y: top - s * 0.02, vy: -s * 0.12, r: 0.18, s: s * 0.4, life: 1.1, pop: 1 }); break;
       case 'dots': F.add({ kind: 'text', txt: '…', c: '#8A6A48', x: x + s * 0.38, y: top + s * 0.02, vy: -s * 0.1, s: s * 0.34, life: 0.95, pop: 1 }); break;
@@ -250,7 +258,7 @@ export class Actor {
     this.eye = 'dot'; this.mouth = this.mood === 'nervous' ? 'wavy' : this.mood === 'hyped' ? 'open' : 'smile';
     if (this.mood === 'nervous') { p.brow = -0.7; p.browUp = 0.4; }
     if (this.act) {
-      const [base, fn] = ACT[this.act]; const seq = this.def.sheet && SEQ[this.act]; const dur = seq?.dur || base; this.actT += dt;
+      const [base, fn] = ACT[this.act]; const seq = !this.still && this.def.sheet && SEQ[this.act]; const dur = seq?.dur || base; this.actT += dt;
       if (this.actT >= dur) { const was = this.act; this.act = null; this.setNow('spinX', 1); if (was === 'oops') this.dead = true; } else if (seq?.solo || this.act === 'cheer' && seq) this.soloAct(p); else fn(this.actT / dur, this.actT, p, this);
     } else if (this.idleOn && this.time > this.idleAt) {
       this.play(this.mood === 'nervous' ? 'nervous' : pick(IDLES));
@@ -267,6 +275,7 @@ export class Actor {
   }
   // 지금 보여 줄 그림: [시트, 장, 뛰는 높이]
   frame() {
+    if (this.still) return ['idle', 0, 0];
     const seq = this.act && SEQ[this.act];
     if (!seq) {
       if (this.mood === 'hyped') return ['hop', 5, 0];
@@ -285,9 +294,9 @@ export class Actor {
     let im; let w; let h; let foot; let up = 0; const r0 = g.getTransform().a || 1;
     if (d.sheet) {
       let n; let name; [name, n, up] = this.frame();
-      if (!ready(getImg(sheetSrc(name)))) { name = 'idle'; n = 0; }
+      if (!ready(getImg(sheetSrc(name, d.dir)))) { name = 'idle'; n = 0; }
       const q = d.sheet; w = h = (S * d.zoom * q.size) / q.height; foot = (w * q.foot) / q.size;
-      im = cutout(sheetSrc(name), (n % 3) * q.size, n > 2 ? q.size : 0, q.size, q.size, Math.min(q.size, Math.ceil(w * r0)));
+      im = cutout(sheetSrc(name, d.dir), (n % 3) * q.size, n > 2 ? q.size : 0, q.size, q.size, Math.min(q.size, Math.ceil(w * r0)));
     } else {
 const [bx, by, bw, bh] = d.box; const k = Math.min((S * 0.95) / bh, (S * 0.98) / bw); w = bw * k; h = foot = bh * k;
       im = cutout(d.img, bx, by, bw, bh, Math.min(bw, Math.ceil(w * r0)));
@@ -378,7 +387,7 @@ export class BoardCast {
     const seen = new Set();
     for (let r = 0; r < this.n; r++) for (let c = 0; c < this.n; c++) {
       if (engine.grid[r][c] !== 2) continue; const k = `${r},${c}`; seen.add(k); let a = this.actors.get(k);
-      if (!a) { a = new Actor(tokenId, this.parts); this.put(a, r, c); a.setNow('scale', fresh ? 0.01 : 1); this.actors.set(k, a); if (k === justKey) a.play('place'); else if (fresh) { a.setNow('scale', 0.01); a.play('greet', 0.75); } else a.play('pop'); }
+      if (!a) { a = new Actor(tokenId, this.parts, true); this.put(a, r, c); a.setNow('scale', fresh ? 0.01 : 1); this.actors.set(k, a); if (k === justKey) a.play('place'); else if (fresh) { a.setNow('scale', 0.01); a.play('greet', 0.75); } else a.play('pop'); }
       a.setToken(tokenId);
     }
     for (const [k, a] of this.actors) if (!seen.has(k)) { a.fx('poof'); this.actors.delete(k); }
@@ -394,7 +403,7 @@ export class BoardCast {
   look(r, c, sec) { const [x, y] = this.pos(r, c); for (const a of this.actors.values()) if (a.r !== r || a.c !== c) { if (a.act === 'sleep') a.stop(); a.lookAt(x, y, sec); } }
   mood(m) { for (const a of this.actors.values()) a.mood = m; }
   ripple(r, c, act, step = 0.05, skipSelf = true) { for (const a of this.actors.values()) { if (skipSelf && a.r === r && a.c === c) continue; a.play(act, 0.12 + Math.hypot(a.r - r, a.c - c) * step); } }
-  ghost(r, c, tokenId) { const a = new Actor(tokenId, this.parts); this.put(a, r, c); a.idleOn = false; a.play('oops'); this.ghosts.push(a); return a; }
+  ghost(r, c, tokenId) { const a = new Actor(tokenId, this.parts, true); this.put(a, r, c); a.idleOn = false; a.play('oops'); this.ghosts.push(a); return a; }
   poke(r, c) { const a = this.at(r, c); if (!a) return null; a.pokes = this.t - (a.pokeAt || -9) < 1.3 ? (a.pokes || 0) + 1 : 1; a.pokeAt = this.t; const act = a.pokes >= 6 ? 'dizzy' : a.pokes === 3 ? 'flip' : 'giggle'; if (a.pokes >= 6) a.pokes = 0; a.play(act); return act; }
   party() { let i = 0; for (const a of this.actors.values()) { a.stop(); a.mood = 'hyped'; a.play('cheer', 0.25 + i * 0.07); const d = `dance${(i + (this.n % 3)) % 3}`; a.queue.push([d, a.time + 1.35]); i++; } }
   confetti(n = 90) {
@@ -426,9 +435,9 @@ export class BoardCast {
 
 /* ---------- 단독 무대: 트레이 위 안내역, 결과창 주인공 등 ---------- */
 export class Portrait {
-  constructor(host, tokenId, { fill = 0.62, shadow = true } = {}) {
+  constructor(host, tokenId, { fill = 0.62, shadow = true, piece = false } = {}) {
     this.host = host; this.top = !!host.closest('.modal'); this.fill = fill; this.shadow = shadow; this.cv = document.createElement('canvas'); this.cv.className = 'portrait-canvas'; host.appendChild(this.cv);
-    this.actor = new Actor(tokenId); stages.add(this); wake();
+    this.actor = new Actor(tokenId, null, piece); stages.add(this); wake();
   }
   play(a, d) { this.actor.play(a, d); return this; }
   setToken(id) { this.actor.setToken(id); }
@@ -438,5 +447,5 @@ export class Portrait {
     const g = fitCanvas(this.cv, w, h); const a = this.actor; a.size = h * this.fill; a.cx = w / 2; a.cy = h * 0.93; a.step(dt); a.draw(g, this.shadow); a.fxs.step(dt); a.fxs.draw(g);
   }
 }
-export function preloadCast() { SHEETS.forEach((n) => getImg(sheetSrc(n))); getImg('assets/star_gold.png'); getImg(SQ); ICONS.forEach((n) => getImg(iconSrc(n))); }
+export function preloadCast(ids = []) { getImg(sheetSrc('idle')); for (const id of ids) if (CAST[id]?.dir) SHEETS.forEach((n) => getImg(sheetSrc(n, CAST[id].dir))); getImg('assets/star_gold.png'); getImg(SQ); ICONS.forEach((n) => getImg(iconSrc(n))); }
 export const __debug = { ACT, stages, frame };
