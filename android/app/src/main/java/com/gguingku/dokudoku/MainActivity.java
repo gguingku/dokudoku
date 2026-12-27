@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
@@ -21,6 +22,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.Toast;
+import android.window.OnBackInvokedDispatcher;
 
 import androidx.annotation.NonNull;
 import androidx.webkit.WebViewAssetLoader;
@@ -42,6 +45,8 @@ import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
 import com.google.android.play.core.install.model.AppUpdateType;
 import com.google.android.play.core.install.model.UpdateAvailability;
 
+import java.util.Locale;
+
 public class MainActivity extends Activity {
     // 광고 단위 ID는 android/gradle.properties에서 채운다 (비어 있으면 구글 테스트 광고)
     private static final String BANNER_AD_UNIT_ID = BuildConfig.AD_BANNER;
@@ -55,6 +60,7 @@ public class MainActivity extends Activity {
     private InterstitialAd interstitialAd;
     private RewardedAd rewardedAd;
     private AppUpdateManager appUpdateManager;
+    private long lastBackMs;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -115,8 +121,42 @@ public class MainActivity extends Activity {
         String testFlag = getPackageName().endsWith(".test") ? "?all=1" : "";
         webView.loadUrl("https://appassets.androidplatform.net/assets/index.html" + testFlag);
 
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
+
         initMobileAds(bannerHolder);
         checkInAppUpdate();
+    }
+
+    // 안드로이드 12 이하의 뒤로 가기 (13 이상은 위에서 등록한 콜백이 받는다)
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        handleBack();
+    }
+
+    // 게임 안에 열린 창이 있으면 그 창만 닫고, 없으면 두 번 눌러야 앱을 나간다
+    private void handleBack() {
+        if (webView == null) {
+            finish();
+            return;
+        }
+        webView.evaluateJavascript(
+                "!!(window.__doku && window.__doku.closeTopLayer && window.__doku.closeTopLayer())",
+                closed -> {
+                    if ("true".equals(closed)) return;
+                    long now = SystemClock.elapsedRealtime();
+                    if (lastBackMs != 0 && now - lastBackMs < 2000) {
+                        finish();
+                        return;
+                    }
+                    lastBackMs = now;
+                    boolean ko = "ko".equals(Locale.getDefault().getLanguage());
+                    Toast.makeText(this, ko ? "한 번 더 누르면 게임을 나가요" : "Press back again to exit",
+                            Toast.LENGTH_SHORT).show();
+                });
     }
 
     private void initMobileAds(FrameLayout bannerHolder) {
