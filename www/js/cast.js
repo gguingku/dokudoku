@@ -318,6 +318,7 @@ const [bx, by, bw, bh] = d.box; const k = Math.min((S * 0.95) / bh, (S * 0.98) /
 
 /* ---------- 칸을 옮겨 다니는 다람쥐 ---------- */
 const SQ = 'assets/obs/squirrel.webp';
+const COON = 'assets/obs/raccoon.webp';
 class Squirrel {
   constructor() { this.t = 0; this.k = 1; this.hop = 1; this.flip = 1; this.emo = null; }
   goTo(x, y, now) {
@@ -331,7 +332,7 @@ class Squirrel {
     this.hop = Math.min(1, this.hop + dt / this.dur); const q = ease(this.hop); this.x = lerp(this.fx, this.tx, q); this.y = lerp(this.fy, this.ty, q); return this.hop >= 1;
   }
   draw(g) {
-    const s = this.size; const up = this.hop < 1 ? Math.sin(Math.PI * this.hop) * s * 0.9 : Math.abs(Math.sin(this.t * (this.glad ? 7 : 0))) * s * 0.18; const im = cutout(SQ, 0, 0, 256, 256, Math.min(256, Math.ceil(s * (g.getTransform().a || 1)))); if (!im) return;
+    const s = this.size * (this.src ? 0.94 : 1); const up = this.hop < 1 ? Math.sin(Math.PI * this.hop) * s * 0.9 : Math.abs(Math.sin(this.t * (this.glad ? 7 : 0))) * s * 0.18; const im = cutout(this.src || SQ, 0, 0, 256, 256, Math.min(256, Math.ceil(s * (g.getTransform().a || 1)))); if (!im) return;
     g.save(); g.fillStyle = 'rgba(50,30,14,.28)'; g.beginPath(); g.ellipse(this.x, this.y, s * 0.36, s * 0.1, 0, 0, TAU); g.fill();
     g.translate(this.x, this.y - up); g.rotate(this.hop < 1 ? this.flip * -0.22 * Math.cos(Math.PI * this.hop) : Math.sin(this.t * 2.4) * 0.03); g.scale(this.flip, 1); g.drawImage(im, -s * 0.5, -s * 0.94, s, s); g.restore();
   }
@@ -390,12 +391,13 @@ export class BoardCast {
       if (!a) { a = new Actor(tokenId, this.parts, true); this.put(a, r, c); a.setNow('scale', fresh ? 0.01 : 1); this.actors.set(k, a); if (k === justKey) a.play('place'); else if (fresh) { a.setNow('scale', 0.01); a.play('greet', 0.75); } else a.play('pop'); }
       a.setToken(tokenId);
     }
-    for (const [k, a] of this.actors) if (!seen.has(k)) { a.fx('poof'); this.actors.delete(k); }
-    this.syncSquirrel(engine.squirrel);
+    for (const [k, a] of this.actors) if (!seen.has(k) && k !== this.hold) { a.fx('poof'); this.actors.delete(k); }
+    const x = engine.coon ? engine.coon.path[engine.coon.pos] : -1;
+    this.syncSquirrel(engine.squirrel || (x >= 0 ? [Math.floor(x / this.n), x % this.n] : null), engine.coon ? COON : '');
   }
-  syncSquirrel(at) {
+  syncSquirrel(at, src) {
     if (!at) { if (this.sq) { this.burst(this.sq.r, this.sq.c, ['dash'], 3); this.sq = null; } return; }
-    const [r, c] = at; if (!this.sq) this.sq = new Squirrel(); else if (this.sq.r === r && this.sq.c === c) return;
+    const [r, c] = at; if (!this.sq) { this.sq = new Squirrel(); this.sq.src = src; } else if (this.sq.r === r && this.sq.c === c) return;
     this.sq.size = this.cell * 1.02; this.sq.r = r; this.sq.c = c; this.sq.goTo(...this.foot(r, c));
   }
   get all() { return [...this.actors.values()]; }

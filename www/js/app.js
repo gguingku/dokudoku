@@ -17,9 +17,10 @@ import { DokuEngine } from './engine.js';
 import { CloudRanking, formatTimeMs } from './ranking.js';
 import { getDailyPuzzleForDate } from './dailyPuzzles.js';
 import { Reactions } from './reactions.js';
+import { Foes, FOE_DEMOS, DEMO_ROPE } from './foes.js';
 
-const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.7.5-beta';
+const SAVE_KEY = 'dokudoku_taste_save';
+const APP_VERSION = 'v0.8.0-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 
@@ -137,7 +138,8 @@ function hashDateToStageIdx(dateKey) {
 }
 
 // 시험 앱(.test)에서만: 모든 단계·말·트레이를 열고, 랭킹에는 점수를 올리지 않는다
-const TEST_ALL = ['appassets.androidplatform.net', 'localhost'].includes(location.hostname) && location.search.includes('all=1');
+// 맛보기판은 언제나 시험용이다
+const TEST_ALL = true;
 // 다른 사람이 지은 별명은 글자로만 보여준다 (태그로 해석되지 않게)
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 // 정식 버전인가 (버전 이름에 -beta가 없고 시험 앱이 아님)
@@ -229,6 +231,9 @@ class DokuApp {
       for (const x of ATELIER_TOKENS) this.claimedRewards.add(`token:${x.id}`);
       for (const x of ATELIER_TRAYS) this.claimedRewards.add(`tray:${x.id}`);
       this.claimedRewards.add('feature:autoCross');
+      this.hasCompletedTutorial = true;
+      this.hasSetNickname = true;
+      this.seenRegionBarTip = true;
     }
     this.ensureDecPastCleared();
     this.ensureDailyMissions();
@@ -250,13 +255,14 @@ class DokuApp {
     this.bindEls();
     this.bindEvents();
     this.initCast();
+    this.initFoes();
     if (TEST_ALL) this.addStyleSwitch();
     this.startStageTimer();
     this.resetIdleNudge();
     this.renderAll();
 
     // v0.6.18: 첫 실행 시 전용 5×5 원목 튜토리얼 보드부터 자연스럽게 시작, 이후 오늘의 데일리 초대 확인
-    if (!shouldRunTutFirst) {
+    if (!shouldRunTutFirst && !TEST_ALL) {
       this.maybeShowDailyInvite();
     }
     if (this.ranking.nickname) {
@@ -1244,7 +1250,7 @@ class DokuApp {
     const hasComp = (pz.compasses || []).length > 0;
 
     for (const [on, flag, kind] of [
-      [(pz.blocked || []).length > 0, 'seenRockGuide', 'rock'],
+      [(pz.blocked || []).length > (pz.clues || []).filter((q) => q[0] === 'cap').length, 'seenRockGuide', 'rock'],
       [(pz.ice || []).length > 0, 'seenIceGuide', 'ice'],
       [Boolean(pz.squirrel), 'seenSquirrelGuide', 'squirrel'],
     ]) {
@@ -1272,7 +1278,8 @@ class DokuApp {
       this.openDemoGuide('twin', this.t('twinGuideTitle'), this.t('twinGuideDesc'));
       return true;
     }
-    if (!pz.starter && !this.seenBlankGuide) {
+    if (this.showFoeGuide(pz)) return true;
+    if (!pz.starter && !this.seenBlankGuide && !TEST_ALL) {
       this.seenBlankGuide = true;
       this.saveProgress();
       this.openDemoGuide('blank', this.t('blankGuideTitle'), this.t('blankGuideDesc'));
@@ -1324,7 +1331,7 @@ class DokuApp {
   }
 
   getSpeedRelayPuzzle() {
-    const pool = PUZZLES.filter((p) => p.size <= 5);
+    const pool = PUZZLES.filter((p) => p.size <= 5 && !p.coon && !p.orders && p.hive === undefined);
     if (pool.length === 0) return PUZZLES[0];
     this.speedPoolIdx = (this.speedPoolIdx + 1) % pool.length;
     return pool[this.speedPoolIdx];
@@ -1338,7 +1345,7 @@ class DokuApp {
     this.interactiveTutStep = 0;
     this.speedScore = 0;
     this.speedEndMs = Date.now() + 60000;
-    const quick = PUZZLES.filter((p) => p.size <= 5);
+    const quick = PUZZLES.filter((p) => p.size <= 5 && !p.coon && !p.orders && p.hive === undefined);
     this.speedPoolIdx = Math.floor(Math.random() * Math.max(1, quick.length));
     this.hintCell = null;
     this.closeSpotlightHint();
@@ -1388,6 +1395,7 @@ class DokuApp {
     this.closeSpotlightHint();
     this.justLoaded = true;
     this.lastStreakBonus = false;
+    this.shieldUsed = false;
     this.engine.load(this.speedMode ? this.getSpeedRelayPuzzle() : this.getCurrentPuzzle());
     this.startStageTimer();
     this.resetIdleNudge();
@@ -1479,8 +1487,9 @@ class DokuApp {
     this.renderBoard();
     this.highlightSpotTile(hint.r, hint.c);
     const colorName = WOOD_PALETTE[hint.region % WOOD_PALETTE.length].name[this.lang];
-    const msg =
-      hint.reason === 'single_row'
+    const msg = ['cap', 'seed', 'subset', 'deduce', 'hive'].includes(hint.reason)
+      ? this.hintText(hint.reason)
+      : hint.reason === 'single_row'
         ? this.t('hintRow')
         : hint.reason === 'single_col'
           ? this.t('hintCol')
@@ -1990,7 +1999,7 @@ class DokuApp {
       },
     };
 
-    const cfg = configs[kind] || configs.singleton;
+    const cfg = configs[kind] || FOE_DEMOS[kind] || configs.singleton;
     const rows = Math.ceil(cfg.colors.length / cfg.cols);
     let stepIdx = 0;
 
@@ -2005,14 +2014,14 @@ class DokuApp {
           const isTwin = cfg.twin === i && !isMoss;
           const isComp = cfg.comp && cfg.comp.idx === i && !isMoss;
           return `
-            <div class="demo-cell ${isMoss ? 'dc-moss' : cls} ${isGlow ? 'dc-glow' : ''}">
+            <div class="demo-cell ${isMoss ? 'dc-moss' : cls} ${isGlow ? 'dc-glow' : ''} ${st.dim?.includes(i) ? 'dc-dim' : ''}">${cfg.ex?.[i] || ''}${st.ex?.[i] || ''}
               ${isTwin ? '<span class="demo-twin">×2</span>' : ''}
               ${st.rock?.includes(i) ? rockImg(0, 0) : ''}${st.ice?.[i] ? iceImg(st.ice[i]) : ''}${st.sq === i ? '<img class="demo-sq" src="assets/obs/squirrel.webp" alt="" />' : ''}${st.tap === i ? '<span class="demo-tap">👆</span>' : ''}
               ${hasA ? `<img class="demo-acorn" src="${tokenImg}" alt="" />` : hasX && isComp ? `${buildCompassSvg(cfg.comp.dir, 'cornered')}${buildCarvedXSvg('#5C432B')}` : hasX ? buildCarvedXSvg('#5C432B') : isMoss ? '🌿' : isComp ? buildCompassSvg(cfg.comp.dir, 'demo-comp-dial') : ''}
             </div>`;
         })
         .join('');
-      containerEl.innerHTML = `<div class="demo-mini-grid" style="grid-template-columns:repeat(${cfg.cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr))">${cells}</div>`;
+      containerEl.innerHTML = `<div class="demo-mini-grid" style="grid-template-columns:repeat(${cfg.cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr))">${cells}${cfg.rope ? DEMO_ROPE : ''}</div>`;
       stepIdx++;
     };
 
@@ -2069,7 +2078,8 @@ class DokuApp {
     const slice = PUZZLES.slice(startId - 1, endId);
     const maxUnlocked = this.getMaxUnlockedId();
     const perfectCount = slice.filter((p) => this.clearedIds.has(p.id) && (this.stageStars[p.id] || 1) >= 3).length;
-    if (this.el.chapterStarBar) {
+    if (this.el.chapterStarBar && TEST_ALL) this.el.chapterStarBar.textContent = CHAPTERS[this.activeChapter].name[this.lang];
+    else if (this.el.chapterStarBar) {
       this.el.chapterStarBar.textContent = this.t('chapterStarsLabel')
         .replace('{perfect}', perfectCount)
         .replace('{total}', slice.length);
@@ -2089,6 +2099,7 @@ class DokuApp {
           <button type="button" class="lv-cell ${done ? 'done' : ''} ${isPerf ? 'done-perfect' : ''} ${cur ? 'current' : ''} ${!unlocked ? 'locked' : ''} ${pz.diff === 'boss' ? 'is-boss' : ''}" data-idx="${idx}" data-unlocked="${unlocked ? '1' : '0'}">
             <span class="lv-num">${unlocked ? pz.id : '🔒'}</span>
             <span class="${done ? 'lv-stars' : 'lv-sz'}">${unlocked ? starStr : `Lv.${pz.id}`}</span>
+            <span class="lv-marks">${this.stageMarks(pz)}</span>
           </button>`;
       })
       .join('');
@@ -2824,6 +2835,7 @@ class DokuApp {
       }
     }
     this.el.regionBar.innerHTML = html;
+    this.orderBar();
     // (C) 상단 색상 아이콘 터치 → 보드판에서 해당 색 구역 반짝임 (+ 첫 터치 시 시연 완료 처리)
     this.el.regionBar.querySelectorAll('.reg-badge').forEach((badge) => {
       badge.addEventListener('click', () => {
@@ -2953,7 +2965,7 @@ class DokuApp {
     const tutHandKey = tutGuide ? `${tutGuide.start[0]},${tutGuide.start[1]}` : '';
     // 초보 구간(1~30단계) 전용 자동 도우미: 도토리 놓을 자리가 딱 1칸 남은 색 구역만 은은하게 반짝임 (31단계부터 자동 종료)
     const singletonSet =
-      !this.dailyModeKey && curPz && curPz.id <= 30
+      !this.dailyModeKey && curPz && curPz.id <= 6
         ? this.engine.getSingletonRegionCells()
         : new Set();
 
@@ -3129,6 +3141,7 @@ class DokuApp {
       }
     }
 
+    this.drawFoes();
     this.syncCast(boardSig);
 
     // 2~30단계 1칸 남음 자동 반짝임이 처음 등장한 순간 시연 설명 자동 표시 (5×5 튜토리얼 및 1단계에서는 방해 금지)
@@ -3197,6 +3210,11 @@ class DokuApp {
         }, 90);
       }
       this.justPlacedKey = `${r},${c}`;
+      // 너구리가 도착해서 집어 갈 때까지 훔친 도토리를 잠깐 그대로 보여 준다
+      if (res.foe.stolen) {
+        this.cast.hold = String(res.foe.stolen);
+        setTimeout(() => { this.cast.hold = ''; this.renderBoard(); }, 600);
+      }
       setTimeout(() => { this.justPlacedKey = ''; }, 380);
       // 오늘의 미션 E: 3연속 콤보 달성 체크
       this.ensureDailyMissions();
@@ -3216,11 +3234,14 @@ class DokuApp {
       this.renderBoard();
       this.onCastPlace(r, c, res);
       if (hopped) this.onCastSquirrel(false);
+      this.onFoes(res.foe);
       if (res.cleared) {
         this.handleStageClear();
       }
+    } else if (res.refused) {
+      this.onRefused(r, c);
     } else if (res.blocked) {
-      this.onCastRock(r, c);
+      if (!this.tapFoe(r, c)) this.onCastRock(r, c);
     } else if (res.mistake) {
       this.winStreak = 0;
       this.saveProgress();
@@ -3234,7 +3255,8 @@ class DokuApp {
       setTimeout(() => {
         if (this.engine.puzzle !== errEngine || this.engine.grid[r][c] !== 3) return;
         this.flashConflicts(r, c);
-        this.showToast(this.t(res.reason), true);
+        this.showToast(res.guarded ? this.ft('guarded') : this.t(res.reason), !res.guarded);
+        this.renderShield();
       }, 330);
       if (res.gameOver) {
         if (this.speedMode) {
@@ -3493,7 +3515,7 @@ class DokuApp {
       this.clearedIds.add(pzId);
       // 재미요소 B: 단계별 별 3개(노미스) 도장 저장 및 챕터 올 ★★★ 정복 보너스
       this.stageStars[pzId] = Math.max(this.stageStars[pzId] || 0, earnedStars);
-      const chIdx = CHAPTERS.findIndex((ch) => pzId >= ch.range[0] && pzId <= ch.range[1]);
+      const chIdx = TEST_ALL ? -1 : CHAPTERS.findIndex((ch) => pzId >= ch.range[0] && pzId <= ch.range[1]);
       if (chIdx >= 0 && !this.claimedChapterPerf.has(chIdx)) {
         const [st, en] = CHAPTERS[chIdx].range;
         let allPerf = true;
@@ -3591,6 +3613,7 @@ class DokuApp {
   onTileDown(r, c) {
     if (this.engine.cleared || this.engine.gameOver) return;
     this.resetIdleNudge();
+    if (this.tapFoe(r, c)) return;
     if (this.engine.isBlocked(r, c)) {
       this.onCastRock(r, c);
       this.showToast(this.t('rockTip'));
@@ -3757,7 +3780,7 @@ class DokuApp {
   }
 }
 
-Object.assign(DokuApp.prototype, Reactions);
+Object.assign(DokuApp.prototype, Reactions, Foes);
 
 window.addEventListener('DOMContentLoaded', () => {
   window.__doku = new DokuApp();

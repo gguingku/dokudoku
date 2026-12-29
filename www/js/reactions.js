@@ -137,7 +137,7 @@ export const Reactions = {
       if (this.asleep) { const z = this.cast.all.filter((a) => a.act === 'sleep'); if (z.length) this.emo(pick(z), 'sleep', 0, 2.4, 2); return; }
       if (this.cast.talking) return;
       const all = this.cast.all; const sq = this.cast.sq;
-      if (sq && !sq.emo && Math.random() < 0.35) sq.emo = { ...pickEmote('squirrel', this.lang), t: 0, life: 1.6 };
+      if (sq && !sq.src && !sq.emo && Math.random() < 0.35) sq.emo = { ...pickEmote('squirrel', this.lang), t: 0, life: 1.6 };
       else if (all.length) this.emo(pick(all), this.engine.lives <= 1 ? 'nervous' : 'idle', 0, 2);
     }, 5200);
   },

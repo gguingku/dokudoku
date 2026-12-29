@@ -1,7 +1,8 @@
 // 도쿠도쿠(DokuDoku) 200단계 · 8색 팔레트 · 데일리/공방/리그 메타 데이터
-import { STAGES_200 } from './stages200.js';
+import { STAGES_30 } from './stages30.js';
 
-export const PUZZLES = STAGES_200;
+// 맛보기 30판 (정식 200단계는 stages200.js에 그대로 있다)
+export const PUZZLES = STAGES_30;
 
 // 5×5 튜토리얼 전용 원목 보드 (유일해 검증 완료: [1,1] 시작 → 주변/줄 × → [3,0] 첫 배치 → 순차 연쇄 완성)
 export const TUTORIAL_PUZZLE = {
@@ -111,10 +112,9 @@ export const LEAGUES = [
 ];
 
 export const CHAPTERS = [
-  { id: 0, range: [1, 30], name: { ko: '1장 · 입문 (1~30)', en: 'Ch.1 · Basics (1-30)' } },
-  { id: 1, range: [31, 70], name: { ko: '2장 · 숲속 추리 (31~70)', en: 'Ch.2 · Forest Logic (31-70)' } },
-  { id: 2, range: [71, 130], name: { ko: '3장 · 쌍둥이 구역 (71~130)', en: 'Ch.3 · Twin Regions (71-130)' } },
-  { id: 3, range: [131, 200], name: { ko: '4장 · 장인의 공방 (131~200)', en: 'Ch.4 · Master Atelier (131-200)' } },
+  { id: 0, range: [1, 9], name: { ko: '바위 · 버섯 · 너구리', en: 'Rocks · Mushrooms · Raccoon' } },
+  { id: 1, range: [10, 19], name: { ko: '나침반 · 주문 · 쌍둥이 · 말벌집', en: 'Arrow · Orders · Twins · Hornets' } },
+  { id: 2, range: [20, 30], name: { ko: '짝씨앗 · 섞어 풀기', en: 'Seed pairs · Mixed' } },
 ];
 
 export const I18N = {
@@ -129,8 +129,8 @@ export const I18N = {
     balloonTopText: '▲ 상단 아이콘\n[레벨 선택] · [오늘의 달력] · [공방 진열장] · [나무 리그·랭킹]',
     balloonBottomText: '▼ 하단 도구\n[되돌리기] · [논리 힌트] · [빗자루: 자동 ×정리] · [황금 도토리: 정답 1칸]',
     balloonOk: '확인했어요! 시작하기',
-    levelPickerTitle: '200단계 챕터 선택',
-    levelClearedCount: '완료: {done} / 200단계 (잠긴 단계는 이전 판 클리어 시 열림)',
+    levelPickerTitle: '맛보기 30판 고르기',
+    levelClearedCount: '완료: {done} / 30판 (모두 열려 있어요)',
     lockedStageTip: '이전 단계를 먼저 클리어하면 열려요!',
     diffHard: '🔥 어려움',
     diffBoss: '👑 보스',
@@ -203,8 +203,8 @@ export const I18N = {
     clearTitle: '레벨 {n} 클리어!',
     dailyClearTitle: '📅 오늘의 달력 완료!',
     clearSub: '별 +{stars}★ 획득! (연승 기록: {streak}/5)',
-    allClearTitle: '🎉 200단계 전체 정복!',
-    allClearSub: '퍼즐 200개를 모두 완성하셨어요!',
+    allClearTitle: '🎉 맛보기 30판 완성!',
+    allClearSub: '30판을 모두 풀었어요!',
     giftBadge: '🎁 {n}단계 선물 상자\n힌트 +2 · 황금 도토리 +1',
     streakBonusBadge: '🔥 무실수 5연승 달성!\n황금 도토리 +1 보너스!',
     giftClaim: '보상 받고 다음 단계로',
@@ -338,8 +338,8 @@ export const I18N = {
     balloonTopText: '▲ Top Wooden Icons\n[Levels] · [Daily Calendar] · [Wood Atelier] · [Weekly League]',
     balloonBottomText: '▼ Bottom Wooden Tools\n[Undo] · [Logic Hint] · [Broom: Auto ×] · [Golden Acorn: +1 Spot]',
     balloonOk: 'Got it, Let’s Play!',
-    levelPickerTitle: '200 Stages by Chapter',
-    levelClearedCount: 'Cleared: {done} / 200 (Unlock by clearing stages)',
+    levelPickerTitle: 'Pick one of 30 boards',
+    levelClearedCount: 'Cleared: {done} / 30 (all open)',
     lockedStageTip: 'Clear the previous stage first to unlock!',
     diffHard: '🔥 Hard',
     diffBoss: '👑 Boss',
@@ -415,8 +415,8 @@ export const I18N = {
     clearTitle: 'Stage {n} Cleared!',
     dailyClearTitle: '📅 Daily Wooden Calendar Complete!',
     clearSub: 'Earned +{stars}★ Wood Stars! (Streak: {streak}/5)',
-    allClearTitle: '🎉 All 200 Stages Mastered!',
-    allClearSub: 'You completed all 200 puzzles!',
+    allClearTitle: '🎉 All 30 boards done!',
+    allClearSub: 'You solved all 30 boards!',
     giftBadge: '🎁 Stage {n} Gift Box: +2 Hints · +1 Broom',
     streakBonusBadge: '🔥 5-Win Flawless Streak! +1 Golden Acorn!',
     giftClaim: 'Claim & Next Stage',

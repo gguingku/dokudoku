@@ -18,6 +18,13 @@ export class DokuEngine {
 
     this.iceMap = new Map((puzzle.ice || []).map(([r, c]) => [`${r},${c}`, 2]));
     this.squirrel = puzzle.squirrel ? [...puzzle.squirrel] : null;
+    // 숫자 버섯 · 짝씨앗 [종류, 칸, 관련 칸들, 도토리 수]. 칸 번호 = 줄 × 크기 + 칸
+    this.clues = puzzle.clues || [];
+    // 방해꾼: 너구리(길과 지금 위치) · 다람쥐의 주문(색 순서) · 말벌집(색과 남은 수)
+    this.coon = puzzle.coon ? { path: puzzle.coon, pos: 0 } : null;
+    this.orders = puzzle.orders || null;
+    this.hive = puzzle.hive !== undefined ? { reg: puzzle.hive, lim: puzzle.lim, left: puzzle.lim } : null;
+    this.shielded = false;
 
     this.grid = Array.from({ length: this.size }, () => Array(this.size).fill(0));
     this.history = [];
@@ -69,7 +76,82 @@ export class DokuEngine {
 
   // 지금은 × 표시도 도토리도 놓을 수 없는 칸
   isOccupied(r, c) {
-    return this.isBlocked(r, c) || this.getIce(r, c) > 0 || this.isSquirrel(r, c);
+    return this.isBlocked(r, c) || this.getIce(r, c) > 0 || this.isSquirrel(r, c) || this.isCoon(r, c);
+  }
+
+  isCoon(r, c) {
+    return Boolean(this.coon) && this.coon.path[this.coon.pos] === r * this.size + c;
+  }
+
+  // 다람쥐가 지금 받는 색들 (주문이 없는 판이면 null)
+  openOrders() {
+    if (!this.orders) return null;
+    return this.orders.filter((g) => this.getRegionPlacedCount(g) < this.regTargets[g]).slice(0, this.puzzle.want);
+  }
+
+  isOrdered(r, c) {
+    const now = this.openOrders();
+    return !now || now.includes(this.regions[r][c]);
+  }
+
+  hiveCalm() {
+    return !this.hive || this.getRegionPlacedCount(this.hive.reg) >= this.regTargets[this.hive.reg];
+  }
+
+  // 도토리를 하나 놓은 뒤 방해꾼이 움직인다. 일어난 일을 돌려준다
+  foesTurn(r, c) {
+    const ev = {};
+    const n = this.size;
+    if (this.coon) {
+      this.coon = { path: this.coon.path, pos: this.coon.pos + 1 };
+      const x = this.coon.path[this.coon.pos];
+      if (x === undefined) {
+        this.coon = null;
+        ev.coonLeft = true;
+      } else {
+        ev.coonMoved = true;
+        const rr = Math.floor(x / n);
+        const cc = x % n;
+        if (this.grid[rr][cc] === 2) {
+          this.grid[rr][cc] = 0;
+          this.clearedLines.delete(`r${rr}`);
+          this.clearedLines.delete(`c${cc}`);
+          this.clearedRegions.delete(this.regions[rr][cc]);
+          ev.stolen = [rr, cc];
+        } else if (this.puzzle.solution.every(([a, b]) => this.grid[a][b] === 2 || (a === rr && b === cc))) {
+          // 남은 자리가 너구리 발밑뿐이면 너구리가 비켜 준다 (판이 막히지 않게)
+          this.coon = null;
+          ev.coonLeft = true;
+        }
+      }
+    }
+    if (this.hive) {
+      if (this.regions[r][c] === this.hive.reg && this.hiveCalm()) ev.hiveCalm = true;
+      else if (!this.hiveCalm()) {
+        this.hive = { ...this.hive, left: this.hive.left - 1 };
+        ev.hiveTick = true;
+        if (this.hive.left <= 0) {
+          this.hive = { ...this.hive, left: this.hive.lim };
+          this.history = [];
+          ev.stung = true;
+          ev.guarded = !this.loseHeart();
+        }
+      }
+    }
+    return ev;
+  }
+
+  // 하트를 하나 잃는다. 보호막이 있으면 보호막이 대신 사라지고 false
+  loseHeart() {
+    if (this.shielded) {
+      this.shielded = false;
+      return false;
+    }
+    this.lives = Math.max(0, this.lives - 1);
+    this.mistakes += 1;
+    this.combo = 0;
+    if (this.lives === 0) this.gameOver = true;
+    return true;
   }
 
   // 다람쥐가 다른 칸으로 옮겨 앉는다. 앉을 칸이 하나도 없으면 숲으로 돌아간다(null).
@@ -113,6 +195,8 @@ export class DokuEngine {
       combo: this.combo,
       clearedLines: new Set(this.clearedLines),
       halfAnnounced: this.halfAnnounced,
+      coon: this.coon,
+      hive: this.hive,
     };
   }
 
@@ -256,6 +340,7 @@ export class DokuEngine {
     if (this.isOccupied(r, c)) return { ok: false, blocked: true };
     const cur = this.grid[r][c];
     if (cur === 2 || cur === 3) return { ok: false };
+    if (!this.isOrdered(r, c)) return { ok: false, refused: true };
 
     const conflict = this.findConflict(r, c);
     if (conflict) return this.applyMistake(r, c, conflict);
@@ -303,7 +388,8 @@ export class DokuEngine {
       this.cleared = true;
       this.mossSet.clear();
     }
-    return { ok: true, combo: this.combo, gained, placed, lineClear, waveCells, hitHalf, cleared: this.cleared, autoMarked };
+    const foe = this.cleared ? {} : this.foesTurn(r, c);
+    return { ok: true, foe, combo: this.combo, gained, placed, lineClear, waveCells, hitHalf, cleared: this.cleared, autoMarked };
   }
 
   // 50판 해금 옵션: 도토리를 놓을 빈 칸이 딱 1칸만 남은 미완료 색 구역 칸 반환
@@ -330,12 +416,9 @@ export class DokuEngine {
   }
 
   applyMistake(r, c, reason) {
-    this.lives = Math.max(0, this.lives - 1);
-    this.mistakes += 1;
-    this.combo = 0;
+    const guarded = !this.loseHeart();
     this.grid[r][c] = 3;
-    if (this.lives === 0) this.gameOver = true;
-    return { ok: false, mistake: true, reason, lives: this.lives, gameOver: this.gameOver };
+    return { ok: false, mistake: true, guarded, reason, lives: this.lives, gameOver: this.gameOver };
   }
 
   findConflict(r, c) {
@@ -373,6 +456,8 @@ export class DokuEngine {
     if (typeof prev.combo === 'number') this.combo = prev.combo;
     if (prev.clearedLines) this.clearedLines = prev.clearedLines;
     if (typeof prev.halfAnnounced === 'boolean') this.halfAnnounced = prev.halfAnnounced;
+    if ('coon' in prev) this.coon = prev.coon;
+    if ('hive' in prev) this.hive = prev.hive;
     return true;
   }
 
@@ -383,11 +468,15 @@ export class DokuEngine {
 
   getLogicalHint() {
     const steps = this.puzzle.proofSteps || this.puzzle.solution.map(([r, c]) => [r, c, 'single_region']);
-    for (const [r, c, reason] of steps) {
-      if (this.grid[r][c] !== 2) {
-        return { r, c, reason, region: this.regions[r][c] };
-      }
+    const can = steps.filter(([r, c]) => this.grid[r][c] !== 2 && !this.isCoon(r, c) && this.isOrdered(r, c));
+    if (can.length === 0) return null;
+    const give = ([r, c, reason]) => ({ r, c, reason, region: this.regions[r][c] });
+    // 벌이 곧 터지면 벌집 색부터, 너구리가 곧 밟을 자리는 되도록 나중에
+    if (this.hive && !this.hiveCalm() && this.hive.left <= 2) {
+      const h = can.find(([r, c]) => this.regions[r][c] === this.hive.reg);
+      if (h) return give([h[0], h[1], 'hive']);
     }
-    return null;
+    const ahead = this.coon ? this.coon.path.slice(this.coon.pos + 1) : [];
+    return give(can.find(([r, c]) => !ahead.includes(r * this.size + c)) || can[0]);
   }
 }
