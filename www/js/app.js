@@ -21,7 +21,7 @@ import { Foes, FOE_DEMOS, DEMO_ROPE } from './foes.js';
 import { Codex } from './codex.js';
 
 const SAVE_KEY = 'dokudoku_taste_save';
-const APP_VERSION = 'v0.8.1-beta';
+const APP_VERSION = 'v0.8.2-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 // 맛보기판에서는 보상 광고 흐름을 직접 볼 수 있게 구글 시험 광고를 튼다 (전면 광고는 그대로 끔)

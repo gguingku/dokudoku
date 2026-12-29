@@ -153,13 +153,13 @@
 .wood-tile.coon-path::after { content: ''; display: block; position: absolute; inset: 5%; border: 2px dashed rgba(74,52,92,.6); border-radius: 22%; background: none; opacity: 1; box-shadow: none; pointer-events: none; }
 .wood-tile.coon-next::after { border: 2.5px solid #7A3F9A; animation: coonNext 1s ease-in-out infinite; }
 @keyframes coonNext { 50% { transform: scale(.88); opacity: .55; } }
-.paw-step { position: absolute; inset: 20%; pointer-events: none; opacity: .72; z-index: 2; }
+.paw-step { position: absolute; inset: 16%; pointer-events: none; opacity: .9; z-index: 2; }
 .paw-step img { width: 100%; height: 100%; object-fit: contain; }
 .paw-step.corner { inset: auto 0 0 auto; width: 38%; height: 38%; }
 .paw-num, .demo-step { position: absolute; left: -2%; top: -4%; z-index: 4; min-width: 1.4em; height: 1.4em; border-radius: 1em; background: #5B3F74; color: #fff; font: 800 clamp(9px, 2.7vw, 13px)/1.4em 'Pretendard','Noto Sans KR',system-ui,sans-serif; text-align: center; pointer-events: none; }
 .coon-next .paw-num { background: #B0355B; }
 .board-bed .tile-slot .wood-tile.not-ordered, .board-bed .tile-slot:has(.carved-x) .wood-tile.not-ordered { filter: brightness(.8) saturate(.45); }
-.region-bar .order-sq { height: 104%; margin: 0 2px 0 -2px; align-self: center; filter: drop-shadow(0 2px 1px rgba(58,40,24,.35)); }
+.region-bar .order-sq { height: 126%; margin: 0 2px 0 -2px; align-self: center; filter: drop-shadow(0 2px 1px rgba(58,40,24,.35)); }
 .order-bar .order-now:not(.solved) { transform: scale(1.12); border-radius: 50%; background: radial-gradient(circle, rgba(255,214,102,.95) 30%, rgba(255,214,102,0) 74%); animation: orderGlow 1.1s ease-in-out infinite; }
 .order-bar .order-wait:not(.solved) { transform: scale(.72); opacity: .5; }
 @keyframes orderGlow { 50% { transform: scale(1.24); } }
