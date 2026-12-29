@@ -18,11 +18,14 @@ import { CloudRanking, formatTimeMs } from './ranking.js';
 import { getDailyPuzzleForDate } from './dailyPuzzles.js';
 import { Reactions } from './reactions.js';
 import { Foes, FOE_DEMOS, DEMO_ROPE } from './foes.js';
+import { Codex } from './codex.js';
 
 const SAVE_KEY = 'dokudoku_taste_save';
-const APP_VERSION = 'v0.8.0-beta';
+const APP_VERSION = 'v0.8.1-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
+// 맛보기판에서는 보상 광고 흐름을 직접 볼 수 있게 구글 시험 광고를 튼다 (전면 광고는 그대로 끔)
+const REWARD_ADS = !CLOSED_TEST_BANNER_ONLY || true;
 
 // 2026년 12월 1~18일(지난날 자동 완료 처리 대상)
 const DEC_2026_GIFT_DAYS = Array.from({ length: 18 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
@@ -172,9 +175,10 @@ class DokuApp {
     this.tutorialMode = false;
     this.interactiveTutStep = 0; // 0: 꺼짐, 1: 주변 한 칸 X, 2: 가로·세로줄 X, 3: 첫 도토리 더블탭, 4: 남은 3개 직접 완성
 
-    this.hints = 5;
+    this.hints = 3;
     this.brooms = 3;
-    this.goldAcorns = 2;
+    this.goldAcorns = 1;
+    this.shields = 1;
     this.weeklyStars = 0;
     this.winStreak = 0;
     this.stageStars = {};
@@ -256,6 +260,7 @@ class DokuApp {
     this.bindEvents();
     this.initCast();
     this.initFoes();
+    this.initCodex();
     if (TEST_ALL) this.addStyleSwitch();
     this.startStageTimer();
     this.resetIdleNudge();
@@ -335,6 +340,8 @@ class DokuApp {
       if (typeof d.hints === 'number') this.hints = d.hints;
       if (typeof d.brooms === 'number') this.brooms = d.brooms;
       if (typeof d.goldAcorns === 'number') this.goldAcorns = d.goldAcorns;
+      if (typeof d.shields === 'number') this.shields = d.shields;
+      else { this.hints = Math.min(this.hints, 3); this.goldAcorns = Math.min(this.goldAcorns, 1); }
       if (typeof d.weeklyStars === 'number') this.weeklyStars = d.weeklyStars;
       if (typeof d.winStreak === 'number') this.winStreak = d.winStreak;
       if (d.stageStars && typeof d.stageStars === 'object') this.stageStars = d.stageStars;
@@ -391,6 +398,7 @@ class DokuApp {
           hints: this.hints,
           brooms: this.brooms,
           goldAcorns: this.goldAcorns,
+          shields: this.shields,
           weeklyStars: this.weeklyStars,
           winStreak: this.winStreak,
           stageStars: this.stageStars,
@@ -915,7 +923,7 @@ class DokuApp {
             this.audio.playClear();
             this.showToast(this.t('adRefillDone'));
           });
-        });
+        }, true);
         return;
       }
       this.openSpotlightHint();
@@ -962,7 +970,7 @@ class DokuApp {
             this.audio.playClear();
             this.showToast(this.t('adRefillDone'));
           });
-        });
+        }, true);
         return;
       }
       const hint = this.engine.getLogicalHint();
@@ -976,8 +984,8 @@ class DokuApp {
 
     this.el.btnDoubleGift.addEventListener('click', () => {
       this.requestRewardedAd('double_gift', () => {
-        this.hints += 4;
-        this.goldAcorns += 2;
+        this.hints += 3;
+        this.goldAcorns += 1;
         this.saveProgress();
         this.audio.playClear();
         this.goAfterClear();
@@ -992,8 +1000,7 @@ class DokuApp {
       }
       const stageId = !this.dailyModeKey ? PUZZLES[this.stageIdx].id : 0;
       if (stageId > 0 && stageId % 5 === 0) {
-        this.hints += 2;
-        this.goldAcorns += 1;
+        this.hints += 1;
         this.saveProgress();
       }
       this.audio.playButtonClick();
@@ -1217,7 +1224,7 @@ class DokuApp {
 
   // 안드로이드 네이티브 AdMob 보상형 시험광고 브릿지 (비공개 테스트 기간에는 하단 배너만 유지하고 즉시 보상 지급)
   requestRewardedAd(tag, onReward) {
-    if (!CLOSED_TEST_BANNER_ONLY && window.AndroidAds && typeof window.AndroidAds.showRewarded === 'function') {
+    if (REWARD_ADS && window.AndroidAds && typeof window.AndroidAds.showRewarded === 'function') {
       window.__onAdReward = () => {
         window.__onAdReward = null;
         onReward();
@@ -1366,7 +1373,7 @@ class DokuApp {
     this.speedMode = false;
     clearInterval(this.timerInterval);
     this.speedRelayBest = Math.max(this.speedRelayBest, this.speedScore);
-    const rewardHints = this.speedScore >= 1 ? Math.max(1, Math.floor(this.speedScore / 2)) : 0;
+    const rewardHints = this.speedScore >= 1 ? 1 : 0;
     if (rewardHints > 0) this.hints += rewardHints;
     this.evaluateBadges();
     this.saveProgress();
@@ -1442,6 +1449,7 @@ class DokuApp {
     this.idleNudgeTimer = setTimeout(() => {
       if (this.engine && !this.engine.cleared && !this.engine.gameOver && this.el && this.el.btnHint) {
         this.el.btnHint.classList.add('nudge-bounce');
+        this.mascotAsk(this.ft(this.hints > 0 ? 'askHint' : 'askAd'));
       }
     }, 15000);
     clearTimeout(this.dozeTimer);
@@ -1877,15 +1885,15 @@ class DokuApp {
     this.openPracticeTutorial();
   }
 
-  openWoodConfirm(message, onOk) {
+  openWoodConfirm(message, onOk, refill = false) {
     if (!this.el.confirmModal) {
       if (typeof onOk === 'function') onOk();
       return;
     }
     const isKo = this.lang === 'ko';
-    this.el.confirmTitle.textContent = isKo ? '🎬 놓친 도전 · 충전 안내' : '🎬 One More Chance';
+    this.el.confirmTitle.textContent = refill ? (isKo ? '아이템 채우기' : 'Refill items') : isKo ? '🎬 놓친 도전 · 충전 안내' : '🎬 One More Chance';
     this.el.confirmBody.textContent = message;
-    this.el.btnConfirmOk.textContent = isKo ? '바로 진행하기' : 'Continue';
+    this.el.btnConfirmOk.textContent = isKo ? '▶ 광고 보고 받기' : '▶ Watch an ad';
     this.el.btnConfirmCancel.textContent = isKo ? '취소' : 'Cancel';
     this.pendingConfirmOk = onOk;
     this.el.confirmModal.classList.add('open');
@@ -2021,7 +2029,7 @@ class DokuApp {
             </div>`;
         })
         .join('');
-      containerEl.innerHTML = `<div class="demo-mini-grid" style="grid-template-columns:repeat(${cfg.cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr))">${cells}${cfg.rope ? DEMO_ROPE : ''}</div>`;
+      containerEl.innerHTML = `<div class="demo-mini-grid" style="grid-template-columns:repeat(${cfg.cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr))">${cells}${cfg.rope && !st.a.length ? DEMO_ROPE : ''}</div>`;
       stepIdx++;
     };
 
@@ -2040,6 +2048,8 @@ class DokuApp {
     this.el.btnGuideOk.textContent = this.t('guideOk');
     this.el.guideModal.classList.add('open');
   }
+
+  compassIcon() { return buildCompassSvg('R', 'codex-comp'); }
 
   openSimpleGuide(title, desc) {
     this.stopMiniBoardDemo();
@@ -2656,7 +2666,7 @@ class DokuApp {
 
   // 광고를 실제로 보여줄 때만 단추에 (광고 보기)를 붙인다
   adLabel(key) {
-    const on = !CLOSED_TEST_BANNER_ONLY && window.AndroidAds && typeof window.AndroidAds.showRewarded === 'function';
+    const on = REWARD_ADS && window.AndroidAds && typeof window.AndroidAds.showRewarded === 'function';
     return this.t(key) + (on ? this.t('adWatchSuffix') : '');
   }
 
@@ -2666,6 +2676,7 @@ class DokuApp {
     if (open(e.inspectModal)) { e.inspectModal.classList.remove('open'); return true; }
     if (open(e.confirmModal)) { document.getElementById('btnConfirmCancel')?.click(); return true; }
     if (open(e.rewardModal)) { document.getElementById('btnRewardLater')?.click(); return true; }
+    if (open(e.codexModal)) { this.codexBack(); return true; }
     if (open(e.guideModal)) { document.getElementById('btnGuideOk')?.click(); return true; }
     for (const m of [e.speedModal, e.levelModal, e.metaModal, e.settingsModal]) if (open(m)) { m.classList.remove('open'); return true; }
     if (open(e.dailyInviteModal)) { document.getElementById('btnDailyInviteLater')?.click(); return true; }
@@ -2801,8 +2812,12 @@ class DokuApp {
   }
 
   renderItemBadges() {
-    this.el.hintBadge.textContent = String(this.hints);
-    this.el.goldBadge.textContent = String(this.goldAcorns);
+    // 다 떨어지면 숫자 대신 광고로 채울 수 있다는 표시
+    for (const [el, n] of [[this.el.hintBadge, this.hints], [this.el.goldBadge, this.goldAcorns], [this.el.shieldBadge, this.shields]]) {
+      if (!el) continue;
+      el.textContent = n > 0 ? String(n) : '▶';
+      el.classList.toggle('ad-badge', n <= 0);
+    }
   }
 
   renderRegionBar() {
@@ -3221,10 +3236,9 @@ class DokuApp {
       if (res.combo >= 3 && !this.dailyMissions.combo3) {
         this.dailyMissions.combo3 = true;
         this.dailyMissions.claimedCombo3 = true;
-        this.goldAcorns += 1;
+        this.weeklyStars += 3;
         this.saveProgress();
-        this.renderItemBadges();
-        const rwTxt = this.lang === 'ko' ? '황금 도토리 +1' : '+1 Golden Acorn';
+        const rwTxt = this.lang === 'ko' ? '별 +3' : '+3 Stars';
         this.showToast(this.t('missionRewardToast').replace('{reward}', rwTxt));
       }
       const hopped = Boolean(this.engine.squirrel) && !res.cleared && this.engine.moveSquirrel();
@@ -3464,7 +3478,7 @@ class DokuApp {
       this.winStreak += 1;
       if (this.winStreak >= 5) {
         this.winStreak = 0;
-        this.goldAcorns += 1;
+        this.hints += 1;
         this.lastStreakBonus = true;
       }
     } else {
@@ -3476,16 +3490,14 @@ class DokuApp {
       const firstDailyClear = !this.dailyCleared.has(this.dailyModeKey);
       this.dailyCleared.add(this.dailyModeKey);
       if (firstDailyClear) {
-        // 데일리 전용 한정 보상 지급! (힌트 +2, 황금 도토리 +1)
-        this.hints += 2;
-        this.goldAcorns += 1;
+        this.hints += 1;
         this.lastDailyRewardGranted = true;
       }
       // 재미요소 D: 데일리 연속 출석 불꽃 보너스 (3일·7일 달성 시)
       const dStreak = this.getDailyStreak();
       if (dStreak >= 3 && !this.dailyStreakClaimed.has('streak3')) {
         this.dailyStreakClaimed.add('streak3');
-        this.hints += 2;
+        this.hints += 1;
         setTimeout(() => this.showToast(this.t('dailyStreakBonus3')), 1500);
       } else if (dStreak >= 7 && !this.dailyStreakClaimed.has('streak7')) {
         this.dailyStreakClaimed.add('streak7');
@@ -3527,8 +3539,7 @@ class DokuApp {
         }
         if (allPerf) {
           this.claimedChapterPerf.add(chIdx);
-          this.hints += 3;
-          this.goldAcorns += 1;
+          this.hints += 2;
           setTimeout(() => this.showToast(this.t('chapterPerfBonus').replace('{ch}', chIdx + 1)), 1350);
         }
       }
@@ -3734,13 +3745,15 @@ class DokuApp {
       this.el.streakBadge.style.display = this.lastStreakBonus ? 'inline-block' : 'none';
       this.el.btnDoubleGift.style.display = isGift ? 'block' : 'none';
 
+      this.el.btnNext.classList.toggle('btn-wood-secondary', isGift);
+      this.el.btnNext.classList.toggle('btn-wood-primary', !isGift);
       if (this.lastStreakBonus) this.el.streakBadge.textContent = this.t('streakBonusBadge');
       if (showDailyReward) {
         this.el.giftBadge.textContent = this.t('dailyClearRewardBadge');
         this.el.btnNext.textContent = this.t('backToMain');
       } else if (isGift) {
         this.el.giftBadge.textContent = this.t('giftBadge').replace('{n}', pz.id);
-        this.el.btnDoubleGift.textContent = this.adLabel('giftDouble');
+        this.el.btnDoubleGift.textContent = this.t('giftDouble');
         this.el.btnNext.textContent = this.t('giftClaim');
       } else {
         this.el.btnNext.textContent = isDaily ? this.t('backToMain') : this.t('nextStage');
@@ -3776,11 +3789,12 @@ class DokuApp {
     this.el.btnToggleRewardPop.textContent = `${this.t('rewardPopLabel')} : ${this.rewardPopupEnabled ? 'ON' : 'OFF'}`;
     this.el.btnToggleLang.textContent = `${this.t('langLabel')} : ${this.lang === 'ko' ? '한국어' : 'English'}`;
     this.el.btnGuideAgain.textContent = this.t('guideAgain');
+    document.getElementById('btnCodexMenu').textContent = this.ft('codexMenu');
     this.el.btnCloseSettings.textContent = this.t('close');
   }
 }
 
-Object.assign(DokuApp.prototype, Reactions, Foes);
+Object.assign(DokuApp.prototype, Reactions, Foes, Codex);
 
 window.addEventListener('DOMContentLoaded', () => {
   window.__doku = new DokuApp();
