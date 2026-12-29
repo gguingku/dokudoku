@@ -6,7 +6,7 @@ export const sheetSrc = (name, dir = 'acorn') => `assets/${dir}/${name}.webp`;
 
 // box: 그림 안에서 말이 차지하는 자리 [x, y, 너비, 높이]
 export const CAST = {
-  acorn: { sheet: CELL, zoom: 1.04, dir: 'acorn' },
+  acorn: { sheet: CELL, zoom: 0.96, dir: 'acorn' },
   // 안내하는 도토리: 팔다리가 있고 여섯 동작을 모두 쓴다 (고르는 말이 아니라 안내역 전용)
   guide: { sheet: { size: 512, foot: 477, height: 434 }, zoom: 1.1, dir: 'acorn_guide' },
   blossom: { img: 'assets/token_blossom.png', box: [26, 18, 187, 204] },
@@ -29,7 +29,7 @@ export const SEQ = {
   place: { f: [['hop', 2, 0.17], ['hop', 4, 0.1], ['hop', 3, 0.27], ['hop', 4, 0.09], ['hop', 5, 9]] },
   pop: { f: [['idle', 0, 9]] },
   hop: { f: [['hop', 1, 0.12], ['hop', 3, 0.32], ['hop', 4, 0.1], ['hop', 5, 9]], dur: 0.95 },
-  greet: { f: [['hop', 4, 0.1], ['dance', 5, 0.85], ['hop', 5, 9]], dur: 1.25 },
+  greet: { f: [['dance', 1, 0.95], ['hop', 5, 9]], dur: 1.25 },
   look: { f: [['idle', 0, 9]] },
   oops: { f: [['startled', 2, 0.15], ['startled', 0, 0.23], ['startled', 2, 0.26], ['startled', 3, 0.38], ['startled', 1, 9]] },
   bumped: { f: [['idle', 0, 0.3], ['startled', 2, 0.26], ['startled', 3, 0.39], ['sulk', 0, 0.2], ['sulk', 1, 0.5], ['sulk', 2, 0.14], ['sulk', 3, 0.4], ['sulk', 4, 0.13], ['sulk', 3, 0.13], ['sulk', 4, 0.13], ['sulk', 3, 0.2], ['sulk', 5, 9]], dur: 3.5 },
@@ -39,18 +39,18 @@ export const SEQ = {
   giggle: { f: [['dance', 2, 0.65], ['hop', 5, 9]] },
   flip: { f: [['hop', 1, 0.16], ['dance', 3, 0.5], ['hop', 4, 0.12], ['dance', 5, 9]], dur: 1.4 },
   dizzy: { f: [['startled', 1, 0.5], ['startled', 4, 0.35]], loop: 0 },
-  sing: { f: [['dance', 1, 0.25], ['dance', 2, 0.12], ['dance', 4, 0.25], ['dance', 2, 0.12]], loop: 0 },
-  cheer: { f: [['dance', 2, 0.09], ['dance', 3, 0.28, 0.26], ['dance', 0, 0.08]], loop: 0 },
+  sing: { f: [['dance', 1, 0.75], ['dance', 2, 0.75]], loop: 0 },
+  cheer: { f: [['dance', 1, 9]] },
   proud: { f: [['hop', 5, 0.3], ['dance', 5, 9]] },
   point: { f: [['dance', 5, 9]] },
   think: { f: [['startled', 4, 9]] },
   nervous: { f: [['startled', 4, 9]] },
   // 완성 춤: 1박 0.5초에 맞춘다
-  dance0: { f: [['dance', 1, 0.25], ['dance', 2, 0.25], ['dance', 4, 0.25], ['dance', 2, 0.25], ['dance', 3, 0.36, 0.22], ['dance', 2, 0.14], ['dance', 0, 0.25], ['dance', 5, 0.25]], loop: 0, solo: 1 },
-  dance1: { f: [['dance', 1, 0.38], ['dance', 2, 0.12], ['dance', 4, 0.38], ['dance', 2, 0.12]], loop: 0, solo: 1 },
-  dance2: { f: [['dance', 2, 0.12], ['dance', 3, 0.38, 0.28], ['dance', 2, 0.12], ['dance', 0, 0.38], ['dance', 5, 1]], loop: 0, solo: 1 },
-  cry: { f: [['cry', 0, 0.35], ['cry', 1, 0.35], ['cry', 2, 0.25], ['cry', 3, 0.6], ['cry', 4, 0.4], ['cry', 3, 0.6], ['cry', 4, 0.4], ['cry', 5, 0.9]], loop: 3, solo: 1 },
-  yawn: { f: [['idle', 3, 0.35], ['idle', 4, 1.25], ['idle', 3, 9]] },
+  dance0: { f: [['dance', 1, 1], ['dance', 2, 0.5], ['dance', 0, 0.5]], loop: 0 },
+  dance1: { f: [['dance', 1, 9]] },
+  dance2: { f: [['dance', 1, 1], ['dance', 0, 1]], loop: 0 },
+  cry: { f: [['cry', 0, 9]] },
+  yawn: { f: [['idle', 0, 0.3], ['idle', 5, 1.15], ['idle', 4, 0.3], ['idle', 0, 9]] },
   sleep: { f: [['idle', 3, 0.5], ['idle', 4, 9]] },
   stretch: { f: [['idle', 0, 0.15], ['hop', 4, 0.1], ['dance', 0, 0.75], ['hop', 4, 0.1], ['idle', 0, 9]] },
   hum: { f: [['idle', 4, 9]] },
