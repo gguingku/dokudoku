@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         });
 
         // 시험 앱(.test)은 모든 단계를 골라 볼 수 있게 연다
-        String testFlag = getPackageName().endsWith(".test") ? "?all=1" : "";
+        String testFlag = (getPackageName().endsWith(".test") || getPackageName().endsWith(".taste")) ? "?all=1" : "";
         webView.loadUrl("https://appassets.androidplatform.net/assets/index.html" + testFlag);
 
         if (Build.VERSION.SDK_INT >= 33) {
