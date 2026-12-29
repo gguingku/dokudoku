@@ -21,12 +21,11 @@ import { Foes, FOE_DEMOS, DEMO_ROPE } from './foes.js';
 import { Codex } from './codex.js';
 import { FilmMixin } from './film.js';
 
-const SAVE_KEY = 'dokudoku_taste_save';
+const SAVE_KEY = 'dokudoku_v055_clean_save';
 const APP_VERSION = 'v0.8.3-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
-// 맛보기판에서는 보상 광고 흐름을 직접 볼 수 있게 구글 시험 광고를 튼다 (전면 광고는 그대로 끔)
-const REWARD_ADS = !CLOSED_TEST_BANNER_ONLY || true;
+const REWARD_ADS = !CLOSED_TEST_BANNER_ONLY;
 
 // 2026년 12월 1~18일(지난날 자동 완료 처리 대상)
 const DEC_2026_GIFT_DAYS = Array.from({ length: 18 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
@@ -144,8 +143,7 @@ function hashDateToStageIdx(dateKey) {
 }
 
 // 시험 앱(.test)에서만: 모든 단계·말·트레이를 열고, 랭킹에는 점수를 올리지 않는다
-// 맛보기판은 언제나 시험용이다
-const TEST_ALL = true;
+const TEST_ALL = ['appassets.androidplatform.net', 'localhost'].includes(location.hostname) && location.search.includes('all=1');
 // 다른 사람이 지은 별명은 글자로만 보여준다 (태그로 해석되지 않게)
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 // 정식 버전인가 (버전 이름에 -beta가 없고 시험 앱이 아님)
@@ -3808,13 +3806,13 @@ class DokuApp {
     this.el.btnToggleRewardPop.textContent = `${this.t('rewardPopLabel')} : ${this.rewardPopupEnabled ? 'ON' : 'OFF'}`;
     this.el.btnToggleLang.textContent = `${this.t('langLabel')} : ${this.lang === 'ko' ? '한국어' : 'English'}`;
     this.el.btnGuideAgain.textContent = this.t('guideAgain');
-    document.getElementById('btnCodexMenu').textContent = this.ft('codexMenu');
     // 광고 동의를 바꾸는 단추는 구글이 필요하다고 알려 준 지역(유럽 등)에서만 보인다
     const ads = window.AndroidAds;
     const needAdPrivacy = Boolean(ads && typeof ads.privacyOptionsRequired === 'function' && ads.privacyOptionsRequired());
     this.el.btnAdPrivacy.style.display = needAdPrivacy ? '' : 'none';
     this.el.btnAdPrivacy.textContent = this.t('adPrivacy');
     this.el.lnkPrivacy.textContent = this.t('privacyPolicy');
+    document.getElementById('btnCodexMenu').textContent = this.ft('codexMenu');
     this.el.btnCloseSettings.textContent = this.t('close');
   }
 }

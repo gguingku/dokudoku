@@ -17,14 +17,14 @@ create table if not exists public.player_scores (
   nickname text,
   total_score bigint not null default 0 check (total_score >= 0 and total_score <= 50000000),
   weekly_stars integer not null default 0 check (weekly_stars >= 0),
-  max_stage integer not null default 0 check (max_stage between 0 and 200),
+  max_stage integer not null default 0 check (max_stage between 0 and 500),
   updated_at timestamptz not null default now()
 );
 
 alter table public.player_scores add column if not exists player_secret text;
 
 create table if not exists public.stage_records (
-  stage_id integer not null check (stage_id between 1 and 200),
+  stage_id integer not null check (stage_id between 1 and 500),
   player_id text not null,
   nickname text,
   best_time_ms integer not null check (best_time_ms >= 500 and best_time_ms <= 3600000),
@@ -294,6 +294,9 @@ begin
 end;
 $$;
 
+-- 예전 판(200단계)을 쓰던 앱의 기록이 새 판에 섞이지 않게, 판 묶음 이름을 함께 받는다
+drop function if exists public.submit_stage_clear(text, text, integer, integer, integer, integer, integer, text, text);
+
 -- 4. 스테이지/데일리 클리어 기록 저장 함수 (서버 직접 점수 계산 + 비밀 토큰 검증 + 데일리 날짜당 1회)
 create or replace function public.submit_stage_clear(
   p_player_id text,
@@ -304,7 +307,8 @@ create or replace function public.submit_stage_clear(
   p_stars_add integer,
   p_mistakes integer,
   p_player_secret text default null,
-  p_daily_date text default null
+  p_daily_date text default null,
+  p_season text default null
 )
 returns integer
 language plpgsql
@@ -317,6 +321,8 @@ declare
   v_time integer := greatest(500, least(coalesce(p_time_ms, 60000), 3600000));
   v_err integer := greatest(0, least(coalesce(p_mistakes, 0), 3));
   v_stars integer := greatest(1, least(coalesce(p_stars_add, 1), 3));
+  -- 1번 판부터 차례로 적은 판 크기 (tools/ranking/make_sql.mjs가 게임의 판에서 읽어 채운다)
+  v_sizes constant integer[] := array[/*SIZES*/5,5,5,5,5,5,5,5,5,6,5,5,5,5,5,5,6,5,5,6,5,5,6,5,6,6,6,6,6,6,5,5,6,5,6,6,6,6,6,6,5,5,6,6,5,6,6,6,7,7,6,6,6,6,6,6,6,5,6,7,6,6,6,6,6,6,6,7,7,7,6,6,6,6,6,6,6,7,7,7,6,6,6,6,6,6,6,7,7,7,6,6,7,7,6,7,7,7,7,7,6,6,7,7,6,7,7,7,7,7,6,6,7,7,6,7,7,7,7,7,6,6,7,7,6,7,7,7,7,7,7,7,7,7,7,7,7,8,8,8,7,7,7,7,7,7,7,8,8,8,7,7,7,7,7,7,7,8,8,8,7,7,7,7,7,7,7,8,8,8,7,7,7,7,7,7,7,8,8,8,7,7,8,8,7,8,8,8,8,8,7,7,8,8,7,8,8,8,8,8,7,7,8,8,7,8,8,8,8,8,7,7,8,8,7,8,8,8,8,8,7,7,8,8,7,8,8,8,9,9,7,7,8,8,7,8,8,8,9,9,7,7,8,8,7,8,8,8,9,8,7,7,8,8,7,8,8,8,9,9,7,7,8,8,7,8,8,8,9,9,7,7,8,8,7,8,8,8,9,9,7,7,8,8,7,8,8,8,9,9,7,7,8,8,7,8,8,8,9,9/*END*/];
   v_board_size integer := 6;
   v_calc_score integer := 0;
   v_prev_score integer := 0;
@@ -325,6 +331,10 @@ declare
   v_daily_key text := nullif(trim(coalesce(p_daily_date, '')), '');
 begin
   if p_player_id is null or char_length(trim(p_player_id)) < 4 or v_nick is null then
+    return 0;
+  end if;
+  -- 새 판 묶음을 모르는 예전 앱의 기록은 받지 않는다
+  if p_season is distinct from 'launch' then
     return 0;
   end if;
   if not public.verify_or_bind_player_secret(p_player_id, v_secret) then
@@ -346,16 +356,8 @@ begin
   end if;
 
   -- 서버가 단계·시간·실수만으로 점수를 직접 계산 (되돌리기/클라이언트 조작 100% 차단)
-  if p_stage_id between 1 and 200 then
-    v_board_size := case
-      when p_stage_id <= 5 then 4
-      when p_stage_id <= 15 then 5
-      when p_stage_id <= 30 then 6
-      when p_stage_id <= 70 then 7
-      when p_stage_id <= 100 then 8
-      when p_stage_id <= 150 then 9
-      else 10
-    end;
+  if p_stage_id between 1 and cardinality(v_sizes) then
+    v_board_size := v_sizes[p_stage_id];
     v_calc_score :=
       (v_board_size * 650)
       + greatest(0, round(600 - (v_time / 250.0))::integer)
@@ -383,6 +385,9 @@ begin
       best_score = greatest(public.stage_records.best_score, excluded.best_score),
       mistakes = case when excluded.best_time_ms < public.stage_records.best_time_ms then excluded.mistakes else public.stage_records.mistakes end,
       updated_at = now();
+  elsif p_stage_id <> 0 then
+    -- 없는 단계 번호
+    return 0;
   else
     -- 데일리 퍼즐: 날짜별로 1회만 점수 적립(최고 점수 차액만 추가) + 데일리 기록 저장
     if v_daily_key is null or v_daily_key !~ '^\d{4}-\d{2}-\d{2}$' then
@@ -419,7 +424,7 @@ begin
   end if;
 
   insert into public.player_scores (player_id, player_secret, nickname, total_score, weekly_stars, max_stage, updated_at)
-  values (p_player_id, v_secret, v_nick, v_delta_score, v_delta_stars, greatest(0, least(p_stage_id, 200)), now())
+  values (p_player_id, v_secret, v_nick, v_delta_score, v_delta_stars, greatest(0, least(p_stage_id, cardinality(v_sizes))), now())
   on conflict (player_id) do update set
     player_secret = coalesce(public.player_scores.player_secret, excluded.player_secret),
     nickname = excluded.nickname,
@@ -587,7 +592,7 @@ revoke select on public.stage_records from anon, authenticated;
 revoke select on public.daily_records from anon, authenticated;
 grant execute on function public.is_nickname_taken_rpc(text, text) to anon, authenticated;
 grant execute on function public.check_my_nickname_status(text, text) to anon, authenticated;
-grant execute on function public.submit_stage_clear(text, text, integer, integer, integer, integer, integer, text, text) to anon, authenticated;
+grant execute on function public.submit_stage_clear(text, text, integer, integer, integer, integer, integer, text, text, text) to anon, authenticated;
 grant execute on function public.get_global_leaderboard(integer, text) to anon, authenticated;
 grant execute on function public.get_stage_time_leaderboard(integer, integer, text) to anon, authenticated;
 grant execute on function public.get_daily_percentile(text, integer) to anon, authenticated;

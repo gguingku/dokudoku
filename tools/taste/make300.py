@@ -21,7 +21,7 @@ def plan():
   if boss: w += 3
   new = next((INTRO[k] for k in (i, i-1) if k in INTRO), None)
   if new:
-   n = 5 if i < 40 else 6; n += (i not in INTRO and i > 9 and n < 6); w = -3 if i in INTRO else -1
+   n = 5 if i < 40 or i == 58 else 6; n += (i not in INTRO and i > 9 and n < 6); w = -3 if i in INTRO else -1
    foe = {'order': 'order3'}.get(new, new) if new in ('coon', 'order', 'wasp') else None
    pat = new if new in 'CATS' else ''; rocks = 2 if new == 'R' else 0
   elif i < 3: foe, pat, rocks = None, '', 0
@@ -45,6 +45,7 @@ def plan():
    pat = ''.join(c for c in 'TASC' if c in ch)
    if len(pat) == 1 and pat in 'CS' and i > 100 and r.random() < .5: pat += pat
    rocks = ch.count('R')*(2 if n < 7 else 3)
+  if i == 250: n = 8   # 9칸으로는 알맞은 난이도가 안 나온다
   out.append((n, pat, foe, rocks, 1 if i in (1, 2, 3, 4) else 0, round(base(i)+w)))
  return out
 M.PLAN = plan(); M.TIGHT = True; M.COON1 = 16; M.WASP1 = 58
