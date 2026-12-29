@@ -66,6 +66,10 @@ jobs:
           });
           "
           node tools/obstacles/check.mjs
+          node --check www/js/foes.js
+          node --check www/js/codex.js
+          node --check www/js/film.js
+          node tools/taste/check.mjs
           # 필수 안드로이드/정책 기능 누락 시 자동 빌드 실패 게이트
           grep -q "play-services-ads" android/app/build.gradle
           grep -q "app-update" android/app/build.gradle

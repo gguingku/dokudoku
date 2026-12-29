@@ -1,4 +1,4 @@
-// 도쿠도쿠(DokuDoku) v1.0 200단계 · 나무 옹이 · 빈 판 · 빗자루/황금도토리 · 데일리 달력 · 공방 진열장 · 주간 리그
+// 도쿠도쿠(DokuDoku) v1.0 300단계 · 나무 옹이 · 빈 판 · 빗자루/황금도토리 · 데일리 달력 · 공방 진열장 · 주간 리그
 
 import {
   PUZZLES,
@@ -131,6 +131,8 @@ function formatDateKey(date) {
   return `${y}-${m}-${d}`;
 }
 
+const FIRST_8 = PUZZLES.find((p) => p.size >= 8)?.id ?? 999;
+const FIRST_9 = PUZZLES.find((p) => p.size >= 9)?.id ?? 999;
 function hashDateToStageIdx(dateKey) {
   let h = 2166136261;
   for (let i = 0; i < dateKey.length; i++) {
@@ -156,7 +158,7 @@ class DokuApp {
     this.lang = navLang.startsWith('ko') ? 'ko' : 'en';
     this.stageIdx = 0;
     this.activeChapter = 0;
-    this.dailyModeKey = null; // null이면 메인 200단계, 'YYYY-MM-DD'면 데일리 챌린지
+    this.dailyModeKey = null; // null이면 메인 300단계, 'YYYY-MM-DD'면 데일리 챌린지
 
     this.clearedIds = new Set();
     this.dailyCleared = new Set();
@@ -2066,7 +2068,7 @@ class DokuApp {
     this.el.guideModal.classList.add('open');
   }
 
-  // 200단계 챕터별 선택 모달
+  // 300단계 챕터별 선택 모달
   openLevelPicker() {
     const curId = PUZZLES[this.stageIdx].id;
     this.activeChapter = CHAPTERS.findIndex((ch) => curId >= ch.range[0] && curId <= ch.range[1]);
@@ -2097,7 +2099,7 @@ class DokuApp {
     const perfectCount = slice.filter((p) => this.clearedIds.has(p.id) && (this.stageStars[p.id] || 1) >= 3).length;
     if (this.el.chapterStarBar && TEST_ALL) this.el.chapterStarBar.textContent = CHAPTERS[this.activeChapter].name[this.lang];
     else if (this.el.chapterStarBar) {
-      this.el.chapterStarBar.textContent = this.t('chapterStarsLabel')
+      this.el.chapterStarBar.textContent = `${CHAPTERS[this.activeChapter].name[this.lang]}\n` + this.t('chapterStarsLabel')
         .replace('{perfect}', perfectCount)
         .replace('{total}', slice.length);
     }
@@ -2408,8 +2410,8 @@ class DokuApp {
       flawless_5: this.flawlessTotal >= 5,
       wave_10: this.goldenWaveTotal >= 10,
       streak_5: this.lastStreakBonus || this.winStreak >= 5,
-      size_8: this.clearedIds.size >= 1 && (pz.size >= 8 || this.getHighestClearedStage() >= 101),
-      size_10: this.clearedIds.size >= 1 && (pz.size >= 10 || this.getHighestClearedStage() >= 151),
+      size_8: this.clearedIds.size >= 1 && (pz.size >= 8 || this.getHighestClearedStage() >= FIRST_8),
+      size_10: this.clearedIds.size >= 1 && (pz.size >= 9 || this.getHighestClearedStage() >= FIRST_9),
       stars_50: this.weeklyStars >= 50,
       ch1_done: ch1Clear,
       daily_1: realDailyCnt >= 1,

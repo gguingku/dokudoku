@@ -70,7 +70,7 @@ export const Codex = {
     const ko = this.lang === 'ko' ? 0 : 1; const p = PAGES.find((q) => q[0] === id); const m = this.el.codexModal; const body = m.querySelector('.codex-body');
     if (!this.codexPage) this.codexScroll = body.scrollTop; this.codexPage = id;
     m.querySelector('h2').textContent = p[5][ko];
-    const first = p[4] ? PUZZLES.filter((q) => p[4](q)).slice(0, 3).map((q) => `<button type="button" data-go="${q.id}">${ko ? `Lv.${q.id}` : `${q.id}판`}</button>`).join('') : '';
+    const first = p[4] ? PUZZLES.filter((q) => p[4](q) && q.id <= this.getMaxUnlockedId()).slice(0, 3).map((q) => `<button type="button" data-go="${q.id}">${ko ? `Lv.${q.id}` : `${q.id}판`}</button>`).join('') : '';
     body.innerHTML = `${p[3] ? '<div class="demo-mini-box codex-demo"></div>' : `<div class="codex-big">${this.codexIcon(p, '')}</div>`}<ul>${p[7][ko].map((t) => `<li>${t}</li>`).join('')}</ul><p class="codex-tip"><b>${ko ? 'Tip' : '요령'}</b>${p[8][ko]}</p>${first ? `<div class="codex-go"><span>${ko ? 'Try it' : '해 볼 수 있는 판'}</span>${first}</div>` : ''}`;
     body.scrollTop = 0; if (p[3]) this.startMiniBoardDemo(body.querySelector('.codex-demo'), p[3]);
     m.querySelector('.btn-wood-primary').textContent = ko ? 'Back to the list' : '목록으로';

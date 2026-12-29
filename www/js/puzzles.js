@@ -1,8 +1,8 @@
-// 도쿠도쿠(DokuDoku) 200단계 · 8색 팔레트 · 데일리/공방/리그 메타 데이터
-import { STAGES_30 } from './stages30.js';
+// 도쿠도쿠(DokuDoku) 300단계 · 8색 팔레트 · 데일리/공방/리그 메타 데이터
+import { STAGES_300 } from './stages300.js';
 
-// 맛보기 30판 (정식 200단계는 stages200.js에 그대로 있다)
-export const PUZZLES = STAGES_30;
+// 정식 300단계 (tools/taste/make300.py가 만든다. 예전 200단계는 stages200.js, 맛보기 30판은 stages30.js)
+export const PUZZLES = STAGES_300;
 
 // 5×5 튜토리얼 전용 원목 보드 (유일해 검증 완료: [1,1] 시작 → 주변/줄 × → [3,0] 첫 배치 → 순차 연쇄 완성)
 export const TUTORIAL_PUZZLE = {
@@ -51,21 +51,21 @@ export const WOOD_PALETTE = [
 export const ATELIER_TRAYS = [
   { id: 'birch', img: 'assets/tray_birch.jpg?v=090', thumb: 'assets/thumb_birch.jpg?v=090', name: { ko: '자작나무', en: 'Sunlit Birch' }, unlockStage: 1, cond: { ko: '기본 지급', en: 'Default' }, desc: { ko: '북유럽 햇살을 머금은 밝고 고운 자작나무 원목 트레이입니다.', en: 'Warm pale birch wood carved with a soft satin hand-rubbed finish.' } },
   { id: 'walnut', img: 'assets/tray_walnut.jpg?v=090', thumb: 'assets/thumb_walnut.jpg?v=090', name: { ko: '호두나무', en: 'Walnut' }, unlockStage: 30, cond: { ko: '30단계 달성', en: 'Clear Lv.30' }, desc: { ko: '깊고 진한 갈색 나뭇결이 차분한 집중감을 주는 고급 호두나무 트레이입니다.', en: 'Rich dark espresso walnut grain crafted for calm, deep focus.' } },
-  { id: 'cherry', img: 'assets/tray_cherry.jpg?v=090', thumb: 'assets/thumb_cherry.jpg?v=090', name: { ko: '체리우드', en: 'Cherry Wood' }, unlockStage: 70, cond: { ko: '70단계 달성', en: 'Clear Lv.70' }, desc: { ko: '시간이 지날수록 은은한 복숭아빛 온기가 깊어지는 체리 원목 트레이입니다.', en: 'Warm blush-amber cherry timber that deepens in tone as you play.' } },
-  { id: 'hinoki', img: 'assets/tray_hinoki.jpg?v=090', thumb: 'assets/thumb_hinoki.jpg?v=090', name: { ko: '편백나무', en: 'Hinoki' }, unlockStage: 120, cond: { ko: '120단계 달성', en: 'Clear Lv.120' }, desc: { ko: '맑은 숲속 피톤치드 향기가 느껴지는 듯한 정갈한 편백 원목 트레이입니다.', en: 'Fragrant Japanese hinoki cypress with serene minimalist fine lines.' } },
-  { id: 'bamboo', img: 'assets/tray_bamboo.jpg?v=090', thumb: 'assets/thumb_bamboo.jpg?v=090', name: { ko: '여름 대나무', en: 'Bamboo' }, unlockStage: 150, cond: { ko: '150단계 달성', en: 'Clear Lv.150' }, desc: { ko: '푸른 여름 바람과 반딧불이가 스치는 상쾌한 대나무 결 트레이입니다.', en: 'Crisp woven summer bamboo alive with cool evening breeze.' } },
-  { id: 'mahogany', img: 'assets/tray_mahogany.jpg?v=090', thumb: 'assets/thumb_mahogany.jpg?v=090', name: { ko: '장인의 마호가니', en: 'Mahogany' }, unlockStage: 200, cond: { ko: '200단계 정복', en: 'Clear Lv.200' }, desc: { ko: '도쿠도쿠 200단계를 모두 정복한 장인에게만 허락되는 붉은 마호가니 트레이입니다.', en: 'Royal heirloom crimson mahogany reserved for grandmasters of all 200 stages.' } },
+  { id: 'cherry', img: 'assets/tray_cherry.jpg?v=090', thumb: 'assets/thumb_cherry.jpg?v=090', name: { ko: '체리우드', en: 'Cherry Wood' }, unlockStage: 80, cond: { ko: '80단계 달성', en: 'Clear Lv.80' }, desc: { ko: '시간이 지날수록 은은한 복숭아빛 온기가 깊어지는 체리 원목 트레이입니다.', en: 'Warm blush-amber cherry timber that deepens in tone as you play.' } },
+  { id: 'hinoki', img: 'assets/tray_hinoki.jpg?v=090', thumb: 'assets/thumb_hinoki.jpg?v=090', name: { ko: '편백나무', en: 'Hinoki' }, unlockStage: 150, cond: { ko: '150단계 달성', en: 'Clear Lv.150' }, desc: { ko: '맑은 숲속 피톤치드 향기가 느껴지는 듯한 정갈한 편백 원목 트레이입니다.', en: 'Fragrant Japanese hinoki cypress with serene minimalist fine lines.' } },
+  { id: 'bamboo', img: 'assets/tray_bamboo.jpg?v=090', thumb: 'assets/thumb_bamboo.jpg?v=090', name: { ko: '여름 대나무', en: 'Bamboo' }, unlockStage: 220, cond: { ko: '220단계 달성', en: 'Clear Lv.220' }, desc: { ko: '푸른 여름 바람과 반딧불이가 스치는 상쾌한 대나무 결 트레이입니다.', en: 'Crisp woven summer bamboo alive with cool evening breeze.' } },
+  { id: 'mahogany', img: 'assets/tray_mahogany.jpg?v=090', thumb: 'assets/thumb_mahogany.jpg?v=090', name: { ko: '장인의 마호가니', en: 'Mahogany' }, unlockStage: 300, cond: { ko: '300단계 정복', en: 'Clear Lv.300' }, desc: { ko: '도쿠도쿠 300단계를 모두 정복한 장인에게만 허락되는 붉은 마호가니 트레이입니다.', en: 'Royal heirloom crimson mahogany reserved for grandmasters of all 300 stages.' } },
 ];
 
 export const ATELIER_TOKENS = [
   { id: 'acorn', img: 'assets/acorn_token.png?v=097', name: { ko: '도토리', en: 'Acorn' }, unlockStage: 1, cond: { ko: '기본 말', en: 'Default' }, desc: { ko: '동글동글 반질반질 깎아낸 도쿠도쿠 공방의 시그니처 원목 도토리입니다.', en: 'Our signature hand-lathed Scandinavian oak acorn figurine.' } },
   { id: 'blossom', img: 'assets/token_blossom.png', monthGift: 4, icon: '🌸', name: { ko: '봄 벚꽃', en: 'Cherry Blossom' }, unlockStage: 25, cond: { ko: '25단계 보상', en: 'Lv.25 Reward' }, desc: { ko: '연분홍 봄빛을 입혀 다섯 꽃잎을 포근하게 깎은 원목 벚꽃입니다.', en: 'Pastel rose sakura petals delicately carved into smooth maple wood.' } },
-  { id: 'mushroom', img: 'assets/token_mushroom.png', name: { ko: '숲속 버섯', en: 'Forest Mushroom' }, unlockStage: 50, cond: { ko: '50단계 보상', en: 'Lv.50 Reward' }, desc: { ko: '이끼 낀 숲속에서 막 자라난 듯 귀여운 붉은 갓 원목 버섯입니다.', en: 'A cheerful woodland toadstool carved from two-tone forest timber.' } },
-  { id: 'fox', img: 'assets/token_fox.png', icon: '🦊', name: { ko: '아기 여우', en: 'Baby Fox' }, unlockStage: 75, cond: { ko: '75단계 보상', en: 'Lv.75 Reward' }, desc: { ko: '수공예 끌 자국이 포근하게 살아 있는 오렌지빛 아기 여우 조각상입니다.', en: 'Faceted hand-carved orange fox sitting quietly with a snowy tail.' } },
-  { id: 'maple', img: 'assets/token_maple.png', monthGift: 10, name: { ko: '가을 단풍', en: 'Autumn Maple' }, unlockStage: 100, cond: { ko: '100단계 보상', en: 'Lv.100 Reward' }, desc: { ko: '가을 햇살에 물든 붉은 단풍잎 모양으로 정교하게 다듬은 소품 말입니다.', en: 'Crisp autumn maple leaf tinted with warm amber wood stain.' } },
-  { id: 'sunflower', img: 'assets/token_sunflower.png', monthGift: 8, icon: '🌻', name: { ko: '미소 해바라기', en: 'Sunny Flower' }, unlockStage: 125, cond: { ko: '125단계 보상', en: 'Lv.125 Reward' }, desc: { ko: '볼 때마다 기분 좋은 미소를 지어주는 햇살 가득 해바라기 목각입니다.', en: 'Smiling golden wooden sunflower brightening every board square.' } },
-  { id: 'owl', img: 'assets/token_owl.png', icon: '🦉', name: { ko: '지혜의 올빼미', en: 'Wise Owl' }, unlockStage: 150, cond: { ko: '150단계 보상', en: 'Lv.150 Reward' }, desc: { ko: '복잡한 10×10 퍼즐의 해답을 꿰뚫어 보는 둥근 숲속의 현자 올빼미입니다.', en: 'Round whittled woodland owl keeping watch over tough puzzles.' } },
-  { id: 'rabbit', img: 'assets/token_rabbit.png', monthGift: 9, icon: '🐇', name: { ko: '달님 토끼', en: 'Moon Rabbit' }, unlockStage: 200, cond: { ko: '200단계 정복', en: 'Lv.200 Reward' }, desc: { ko: '가슴에 작은 초승달이 새겨진 포동포동 순백 자작나무 달토끼입니다.', en: 'Chubby pale birch rabbit painted with a shimmering golden crescent.' } },
+  { id: 'mushroom', img: 'assets/token_mushroom.png', name: { ko: '숲속 버섯', en: 'Forest Mushroom' }, unlockStage: 60, cond: { ko: '60단계 보상', en: 'Lv.60 Reward' }, desc: { ko: '이끼 낀 숲속에서 막 자라난 듯 귀여운 붉은 갓 원목 버섯입니다.', en: 'A cheerful woodland toadstool carved from two-tone forest timber.' } },
+  { id: 'fox', img: 'assets/token_fox.png', icon: '🦊', name: { ko: '아기 여우', en: 'Baby Fox' }, unlockStage: 100, cond: { ko: '100단계 보상', en: 'Lv.100 Reward' }, desc: { ko: '수공예 끌 자국이 포근하게 살아 있는 오렌지빛 아기 여우 조각상입니다.', en: 'Faceted hand-carved orange fox sitting quietly with a snowy tail.' } },
+  { id: 'maple', img: 'assets/token_maple.png', monthGift: 10, name: { ko: '가을 단풍', en: 'Autumn Maple' }, unlockStage: 140, cond: { ko: '140단계 보상', en: 'Lv.140 Reward' }, desc: { ko: '가을 햇살에 물든 붉은 단풍잎 모양으로 정교하게 다듬은 소품 말입니다.', en: 'Crisp autumn maple leaf tinted with warm amber wood stain.' } },
+  { id: 'sunflower', img: 'assets/token_sunflower.png', monthGift: 8, icon: '🌻', name: { ko: '미소 해바라기', en: 'Sunny Flower' }, unlockStage: 180, cond: { ko: '180단계 보상', en: 'Lv.180 Reward' }, desc: { ko: '볼 때마다 기분 좋은 미소를 지어주는 햇살 가득 해바라기 목각입니다.', en: 'Smiling golden wooden sunflower brightening every board square.' } },
+  { id: 'owl', img: 'assets/token_owl.png', icon: '🦉', name: { ko: '지혜의 올빼미', en: 'Wise Owl' }, unlockStage: 240, cond: { ko: '240단계 보상', en: 'Lv.240 Reward' }, desc: { ko: '복잡한 9×9 퍼즐의 해답을 꿰뚫어 보는 둥근 숲속의 현자 올빼미입니다.', en: 'Round whittled woodland owl keeping watch over tough puzzles.' } },
+  { id: 'rabbit', img: 'assets/token_rabbit.png', monthGift: 9, icon: '🐇', name: { ko: '달님 토끼', en: 'Moon Rabbit' }, unlockStage: 300, cond: { ko: '300단계 정복', en: 'Lv.300 Reward' }, desc: { ko: '가슴에 작은 초승달이 새겨진 포동포동 순백 자작나무 달토끼입니다.', en: 'Chubby pale birch rabbit painted with a shimmering golden crescent.' } },
   { id: 'pinecone', img: 'assets/token_pinecone.png', monthGift: 11, name: { ko: '솔방울', en: 'Pinecone' }, unlockDaily: 1, cond: { ko: '오늘의 달력 1회', en: '1 Daily Clear' }, desc: { ko: '오늘의 달력을 처음 완주한 도전자에게 주어지는 포근한 솔방울입니다.', en: 'A tactile pinecone earned by completing your first Daily Puzzle.' } },
   { id: 'snowflake', img: 'assets/token_snowflake.png', monthGift: 1, icon: '❄️', name: { ko: '겨울 눈송이', en: 'Winter Snowflake' }, unlockStars: 60, cond: { ko: '주간 별 60★ 달성', en: 'Reach 60★ Stars' }, desc: { ko: '하늘빛 서리 원목으로 6갈래 결을 맞춰 깎아낸 반짝이는 눈송이입니다.', en: 'Icy sky-blue wooden snowflake carved with six crisp Nordic points.' } },
   { id: 'hedgehog', img: 'assets/token_hedgehog.png', icon: '🦔', name: { ko: '아기 고슴도치', en: 'Baby Hedgehog' }, unlockSpeedWins: 3, cond: { ko: '⚡60초 스피드 3판', en: '3 Speed Clears' }, desc: { ko: '60초 스피드 도토리 릴레이를 재빠르게 누비는 귀염둥이 호두 고슴도치입니다.', en: 'Plump walnut hedgehog unlocked through brisk 60s Speed Relays.' } },
@@ -79,7 +79,7 @@ export const WOOD_BADGES = [
   { id: 'wave_10', icon: '🌊', name: { ko: '황금 물결 지휘자', en: 'Wave Maestro' }, cond: { ko: '줄 완성 자동 × 파도 10회', en: 'Trigger 10 Golden Waves' }, desc: { ko: '도토리를 놓자마자 가로·세로가 도미노처럼 정리된 짜릿한 순간의 증표입니다.', en: 'Celebrates sweeping empty rows and columns clean in golden waves.' }, rewardType: 'hint', rewardAmt: 1 },
   { id: 'streak_5', icon: '🔥', name: { ko: '다섯 빛깔 불꽃', en: '5-Win Flame' }, cond: { ko: '무실수 5연승 달성', en: 'Achieve a 5-win streak' }, desc: { ko: '연속 5판 무실수 질주에 성공한 집중력의 상징입니다.', en: 'Forged from five spotless consecutive solves without resetting.' }, rewardType: 'gold', rewardAmt: 1 },
   { id: 'size_8', icon: '🧩', name: { ko: '8×8 정복자', en: '8×8 Conqueror' }, cond: { ko: '8×8 이상 보드 첫 정복', en: 'Clear an 8×8+ board' }, desc: { ko: '넓어진 8×8 원목 판의 교차 추리를 처음으로 풀어낸 훈장입니다.', en: 'Marks mastery over wide 8×8 and larger handcrafted layouts.' }, rewardType: 'hint', rewardAmt: 1 },
-  { id: 'size_10', icon: '🏰', name: { ko: '10×10 대장인', en: '10×10 Grandmaster' }, cond: { ko: '10×10 보드 첫 정복', en: 'Clear a 10×10 board' }, desc: { ko: '거대한 10×10 퍼즐의 모든 규칙을 꿰뚫은 최고수에게 수여합니다.', en: 'Proof of mastering full-scale 10×10 logic with twin & arrow clues.' }, rewardType: 'gold', rewardAmt: 1 },
+  { id: 'size_10', icon: '🏰', name: { ko: '9×9 대장인', en: '9×9 Grandmaster' }, cond: { ko: '9×9 보드 첫 정복', en: 'Clear a 9×9 board' }, desc: { ko: '거대한 9×9 퍼즐의 모든 규칙을 꿰뚫은 최고수에게 수여합니다.', en: 'Proof of mastering full-scale 9×9 logic with twin & arrow clues.' }, rewardType: 'gold', rewardAmt: 1 },
   { id: 'stars_50', icon: '⭐', name: { ko: '별빛 수집가', en: 'Star Collector' }, cond: { ko: '누적 별 50★ 돌파', en: 'Collect 50★ Stars' }, desc: { ko: '반짝이는 나무 별을 차곡차곡 50개 이상 모은 꾸준함의 증표입니다.', en: 'Carved for gathering fifty glowing wooden stars across puzzles.' }, rewardType: 'hint', rewardAmt: 1 },
   { id: 'ch1_done', icon: '🪵', name: { ko: '1장 입문 완료', en: 'Chapter 1 Clear' }, cond: { ko: '1장(1~30단계) 모두 클리어', en: 'Clear all Stages 1–30' }, desc: { ko: '기초 원목 수련 30단계를 빠짐없이 마친 기념 도장입니다.', en: 'Graduated with honors from the opening 30-stage woodland path.' }, rewardType: 'gold', rewardAmt: 1 },
   { id: 'daily_1', icon: '📅', name: { ko: '오늘의 약속', en: 'Daily Keeper' }, cond: { ko: '오늘의 달력 직접 1회 완료', en: 'Complete 1 Daily Puzzle' }, desc: { ko: '오늘 날짜 퍼즐을 직접 풀어 하루의 성취를 기록한 도장입니다.', en: 'Stamped on the day you solved a fresh live Daily Calendar puzzle.' }, rewardType: 'hint', rewardAmt: 1 },
@@ -112,9 +112,16 @@ export const LEAGUES = [
 ];
 
 export const CHAPTERS = [
-  { id: 0, range: [1, 9], name: { ko: '바위 · 버섯 · 너구리', en: 'Rocks · Mushrooms · Raccoon' } },
-  { id: 1, range: [10, 19], name: { ko: '나침반 · 주문 · 쌍둥이 · 말벌집', en: 'Arrow · Orders · Twins · Hornets' } },
-  { id: 2, range: [20, 30], name: { ko: '짝씨앗 · 섞어 풀기', en: 'Seed pairs · Mixed' } },
+  { id: 0, range: [1, 30], name: { ko: '첫 도토리 숲', en: 'First Acorn Woods' } },
+  { id: 1, range: [31, 60], name: { ko: '화살표와 주문', en: 'Arrows and Orders' } },
+  { id: 2, range: [61, 90], name: { ko: '짝씨앗 언덕', en: 'Seed Pair Hill' } },
+  { id: 3, range: [91, 120], name: { ko: '너구리 골목', en: 'Raccoon Lane' } },
+  { id: 4, range: [121, 150], name: { ko: '벌집 숲길', en: 'Hornet Trail' } },
+  { id: 5, range: [151, 180], name: { ko: '다람쥐 가게', en: 'Squirrel Shop' } },
+  { id: 6, range: [181, 210], name: { ko: '이끼 바위 계곡', en: 'Mossy Rock Valley' } },
+  { id: 7, range: [211, 240], name: { ko: '깊은 버섯 숲', en: 'Deep Mushroom Woods' } },
+  { id: 8, range: [241, 270], name: { ko: '바람 부는 능선', en: 'Windy Ridge' } },
+  { id: 9, range: [271, 300], name: { ko: '도토리 장인의 길', en: 'Path of the Acorn Master' } },
 ];
 
 export const I18N = {
@@ -136,8 +143,8 @@ export const I18N = {
     balloonTopText: '▲ 상단 아이콘\n[레벨 선택] · [오늘의 달력] · [공방 진열장] · [나무 리그·랭킹]',
     balloonBottomText: '▼ 하단 도구\n[되돌리기] · [논리 힌트] · [빗자루: 자동 ×정리] · [황금 도토리: 정답 1칸]',
     balloonOk: '확인했어요! 시작하기',
-    levelPickerTitle: '맛보기 30판 고르기',
-    levelClearedCount: '완료: {done} / 30판 (모두 열려 있어요)',
+    levelPickerTitle: '300단계 고르기',
+    levelClearedCount: '완료: {done} / 300',
     lockedStageTip: '이전 단계를 먼저 클리어하면 열려요!',
     diffHard: '🔥 어려움',
     diffBoss: '👑 보스',
@@ -210,8 +217,8 @@ export const I18N = {
     clearTitle: '레벨 {n} 클리어!',
     dailyClearTitle: '📅 오늘의 달력 완료!',
     clearSub: '별 +{stars}★ 획득! (연승 기록: {streak}/5)',
-    allClearTitle: '🎉 맛보기 30판 완성!',
-    allClearSub: '30판을 모두 풀었어요!',
+    allClearTitle: '🎉 300단계 모두 완성!',
+    allClearSub: '300단계를 모두 풀었어요. 정말 대단해요!',
     giftBadge: '🎁 {n}단계 선물 상자\n힌트 +1',
     streakBonusBadge: '🔥 무실수 5연승 달성!\n힌트 +1 보너스!',
     giftClaim: '힌트 1개만 받고 다음 단계로',
@@ -262,7 +269,7 @@ export const I18N = {
     dailyTopPct: '⚡ 오늘 도전자 상위 {pct}% 속도!',
     dailyBestFirst: '👑 오늘의 데일리 현재 1위 기록!',
     chapterStarsLabel: '⭐ 챕터 별 3개: {perfect}/{total} · 모두 ★★★ 달성 시 보너스 지급!',
-    chapterPerfBonus: '🌟 {ch}장 전체 ★★★ 정복! 힌트 +3 · 황금 도토리 +1 보너스!',
+    chapterPerfBonus: '🌟 {ch}장 전체 ★★★ 정복! 힌트 +2 보너스!',
     missionTitle: '🎯 오늘의 미션',
     missionFlawless: '실수 없이 1판 클리어 (힌트 +1)',
     missionCombo3: '3연속 콤보 달성 (별 +3)',
@@ -292,7 +299,7 @@ export const I18N = {
     squirrelGuideTitle: '새 장애물 · 장난꾸러기 다람쥐!',
     squirrelGuideDesc: '다람쥐가 앉은 칸은 쓸 수 없어요. 톡 건드리면 다른 칸으로 도망가고, 도토리를 놓을 때마다 자리를 옮겨요.',
     blankGuideTitle: '✨ 새 도전 · 순수 빈 판 추리!',
-    blankGuideDesc: '21단계부터는 처음 놓인 도토리 없이 순수 빈 판에서 시작해요. ×로 줄과 영역을 좁혀가며 첫 수를 직접 열어보세요!',
+    blankGuideDesc: '이제부터는 처음 놓인 도토리 없이 순수 빈 판에서 시작해요. ×로 줄과 영역을 좁혀가며 첫 수를 직접 열어보세요!',
     twinGuideTitle: '🌰×2 새 규칙 · 쌍둥이 구역!',
     twinGuideDesc: '이제 [×2] 표시가 있는 넓은 색깔 구역에는 도토리가 정확히 2개 들어가요! 물론 두 도토리도 서로 한 칸 이내에는 붙을 수 없어요.',
     mossGuideTitle: '🌿 새 장애물 · 이끼 덮인 칸!',
@@ -352,8 +359,8 @@ export const I18N = {
     balloonTopText: '▲ Top Wooden Icons\n[Levels] · [Daily Calendar] · [Wood Atelier] · [Weekly League]',
     balloonBottomText: '▼ Bottom Wooden Tools\n[Undo] · [Logic Hint] · [Broom: Auto ×] · [Golden Acorn: +1 Spot]',
     balloonOk: 'Got it, Let’s Play!',
-    levelPickerTitle: 'Pick one of 30 boards',
-    levelClearedCount: 'Cleared: {done} / 30 (all open)',
+    levelPickerTitle: 'Choose a Stage',
+    levelClearedCount: 'Cleared: {done} / 300',
     lockedStageTip: 'Clear the previous stage first to unlock!',
     diffHard: '🔥 Hard',
     diffBoss: '👑 Boss',
@@ -429,8 +436,8 @@ export const I18N = {
     clearTitle: 'Stage {n} Cleared!',
     dailyClearTitle: '📅 Daily Wooden Calendar Complete!',
     clearSub: 'Earned +{stars}★ Wood Stars! (Streak: {streak}/5)',
-    allClearTitle: '🎉 All 30 boards done!',
-    allClearSub: 'You solved all 30 boards!',
+    allClearTitle: '🎉 All 300 Stages Mastered!',
+    allClearSub: 'You completed all 300 stages!',
     giftBadge: '🎁 Stage {n} Gift Box: +1 Hint',
     streakBonusBadge: '🔥 5-Win Flawless Streak! +1 Hint!',
     giftClaim: 'Take 1 hint & next stage',
@@ -481,7 +488,7 @@ export const I18N = {
     dailyTopPct: '⚡ Top {pct}% speed today!',
     dailyBestFirst: '👑 #1 Fastest Today!',
     chapterStarsLabel: '⭐ Chapter 3★: {perfect}/{total} · All ★★★ unlocks bonus!',
-    chapterPerfBonus: '🌟 Chapter {ch} All ★★★! +3 Hints & +1 Golden Acorn!',
+    chapterPerfBonus: '🌟 Chapter {ch} All ★★★! +2 Hints!',
     missionTitle: '🎯 Today’s Missions',
     missionFlawless: 'Clear 1 puzzle with 0 mistakes (+1 Hint)',
     missionCombo3: 'Hit a 3× combo streak (+3 Stars)',
@@ -511,7 +518,7 @@ export const I18N = {
     squirrelGuideTitle: 'New Obstacle · A cheeky squirrel!',
     squirrelGuideDesc: 'You cannot use the cell it sits on. Tap to shoo it away. It also changes seats every time you place an acorn.',
     blankGuideTitle: '✨ New Challenge · Blank Board!',
-    blankGuideDesc: 'Starting at Lv.71, boards begin with 0 starter acorns! Deduce your very first move from tight color regions.',
+    blankGuideDesc: 'From here on, boards begin with 0 starter acorns! Deduce your very first move from tight color regions.',
     twinGuideTitle: '🌰×2 New Rule · Twin Region!',
     twinGuideDesc: 'Wide regions marked [×2] must hold exactly 2 wooden acorns — still never touching within 1 square!',
     mossGuideTitle: '🌿 New Obstacle · Mossy Tiles!',
