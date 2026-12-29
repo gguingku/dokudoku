@@ -3,10 +3,10 @@
 // 영상 늘리기: 파일 두 개를 넣고 아래 목록에서 주석을 푼다. gold는 어려운 판과 10판마다, 나머지는 번갈아 나온다.
 const FILMS = [
   { id: 'win_coon' },
-  // { id: 'win_party' },
-  // { id: 'win_gold', gold: true },
+  { id: 'win_party' },
+  { id: 'win_gold', gold: true },
 ];
-const VER = 1;
+const VER = 2;
 const REDUCED = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const urls = {}; let asked = false; let turn = 0;
 export const FilmMixin = {
