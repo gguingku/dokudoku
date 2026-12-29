@@ -164,6 +164,7 @@ export class CloudRanking {
           p_mistakes: Math.round(mistakes || 0),
           p_player_secret: this.playerSecret,
           p_daily_date: dailyDate || null,
+          p_season: 'launch', // 서버가 예전 200단계 앱의 기록과 구분한다
         }),
       });
       return res.ok;
