@@ -30,6 +30,10 @@ jobs:
           node --check www/js/profanity.js
           node --check www/js/ranking.js
           node --check www/js/dailyPuzzles.js
+          for f in www/js/*.js; do node --check "$f"; done
+          node tools/taste/check.mjs
+          # 랭킹 서버 설정의 판 크기가 게임의 판과 같은지 확인
+          node tools/ranking/make_sql.mjs && git diff --exit-code -- supabase_ranking_setup.sql supabase_launch.sql
           node -e "
           import('./www/js/stages200.js').then(async ({STAGES_200})=>{
             const {DokuEngine} = await import('./www/js/engine.js');
@@ -128,6 +132,8 @@ jobs:
               test "$ADS" = REALADS || fail "실제 광고 ID가 없습니다"
               grep -q "CLOSED_TEST_BANNER_ONLY = false" www/js/app.js || fail "전면·보상형 광고가 꺼져 있습니다"
               ! grep -nE "^[^/]*(비공개 테스트|closed beta|광고 체험)" www/js/puzzles.js www/index.html || fail "테스트 문구가 화면에 남아 있습니다"
+              ! grep -nE "TEST_ALL = true|taste_save|\|\| true;" www/js/app.js || fail "맛보기 앱 설정이 남아 있습니다"
+              ! grep -nE "^[^/]*(맛보기|30 boards)" www/js/puzzles.js www/index.html || fail "맛보기 문구가 화면에 남아 있습니다"
               ;;
           esac
           mkdir -p handoff
