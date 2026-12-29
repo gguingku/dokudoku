@@ -119,6 +119,13 @@ export const CHAPTERS = [
 
 export const I18N = {
   ko: {
+    adPrivacy: '광고 개인정보 설정',
+    privacyPolicy: '개인정보처리방침',
+    aria: {
+      btnBack: '다시 시작', btnPause: '설정', btnUndo: '되돌리기', btnHint: '힌트', btnGold: '황금 도토리',
+      regionBar: '색상 구역별 도토리 현황', boardGrid: '도쿠도쿠 퍼즐판', trayImg: '원목 트레이',
+      btnNavDaily: '오늘의 달력', btnNavAtelier: '공방 진열장', btnNavLeague: '주간 리그',
+    },
     navDaily: '📅 달력',
     navAtelier: '🪵 공방',
     navLeague: '🏆 리그',
@@ -328,6 +335,13 @@ export const I18N = {
     speedFirstReward: '👑 Lv.{n} 최단시간 1등 최초 달성! 힌트 +1 지급!',
   },
   en: {
+    adPrivacy: 'Ad Privacy Choices',
+    privacyPolicy: 'Privacy Policy',
+    aria: {
+      btnBack: 'Restart', btnPause: 'Settings', btnUndo: 'Undo', btnHint: 'Hint', btnGold: 'Golden Acorn',
+      regionBar: 'Acorns placed per color region', boardGrid: 'DokuDoku puzzle board', trayImg: 'Wooden tray',
+      btnNavDaily: 'Daily calendar', btnNavAtelier: 'Atelier', btnNavLeague: 'Ranking',
+    },
     navDaily: '📅 Daily',
     navAtelier: '🪵 Atelier',
     navLeague: '🏆 League',

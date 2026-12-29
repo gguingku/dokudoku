@@ -1908,6 +1908,15 @@ html, body {
   border: 1px solid #D5C1A5;
 }
 
+.privacy-link {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #7A5F43;
+}
+
 .app-version-tag {
   margin-top: 10px;
   font-size: 10px;
@@ -3118,3 +3127,13 @@ html, body {
   margin: 4px 0 12px;
   word-break: keep-all;
 }
+
+/* 설정 단추가 많아져도 작은 폰과 배너 광고 위에서 닫기까지 닿게 한다 */
+#settingsModal .modal-card {
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+  padding-top: 16px;
+  padding-bottom: 14px;
+}
+#settingsModal .modal-actions { gap: 6px; }
+#settingsModal .modal-actions button { padding-top: 8px; padding-bottom: 8px; min-height: 0; }

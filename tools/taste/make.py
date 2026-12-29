@@ -13,6 +13,9 @@ PLAN = [  # 끝의 수는 노리는 난이도: 조금씩 오르고, 새 재료�
  (6,'S',None,0,0,16), (6,'S',None,2,0,18), (7,'SC',None,0,0,25), (7,'T','order2',0,0,28), (7,'AC','wasp',0,0,27),
  (6,'S','coon',0,0,20), (7,'TS',None,2,0,25), (7,'SC','order2',0,0,27), (8,'TC','wasp',0,0,32), (8,'TSC','coon',0,0,34)]
 cells = lambda n: range(n*n)
+DEEP = lambda i: 0 if i < 23 else 1
+DIFF = lambda i: 'boss' if i == 30 else 'normal'
+COON1, WASP1 = 6, 16   # 너구리와 말벌집이 처음 나오는 판은 조금 쉽게
 def n4(n, x): return [y for y in (x-n, x+n, x-1 if x % n else -1, x+1 if x % n < n-1 else -1) if 0 <= y < n*n]
 
 # 사람이 풀 때 드는 품: 바로 보이는 것은 한 번에 1, 두 조건을 견줘야 하면 3, 놓아 보고 따져야 하면 8
@@ -56,16 +59,39 @@ def work(n, g, tg, qs, init, foe):
   else: return 99
  return cost + (4 if foe else 0) + (1 if foe and foe[-1] == '2' else 0)
 
+TIGHT = False
+# 큰 판: 다른 답이 지나는 칸을 옆 색으로 넘겨 다른 답을 줄인다 (색 구역은 늘 한 덩어리)
+def tighten(n, S, g, tg, goal):
+ for _ in range(60):
+  live = [s for s in F.sols(n, g, tg) if s != S]
+  if len(live) <= goal: return g
+  R.shuffle(live); best = None
+  for s in live[:6]:
+   for x in s-S:
+    a = g[x]; rest = {y for y in cells(n) if g[y] == a and y != x}
+    if len(rest) < 2: continue
+    st = [min(rest)]; got = set(st)
+    while st:
+     for y in n4(n, st.pop()):
+      if y in rest and y not in got: got.add(y); st.append(y)
+    if got != rest: continue
+    for b in {g[y] for y in n4(n, x)}-{a}:
+     k = sum(x in q and sum(g[y] == b for y in q) >= tg[b] for q in live)
+     if best is None or k > best[0]: best = (k, x, b)
+  if not best or not best[0]: return None
+  g[best[1]] = best[2]
+ return None
 def board(i, seen, end=9e99):
  n, pat, foe, rocks, start, goal = PLAN[i-1]
  types = [K[x] for x in pat if x in K]
- deep = 0 if i < 23 else 1
+ deep = DEEP(i)
  for trial in range(600000):
   if trial % 200 == 0 and time.time() > end: break
   S, g = F.grow(n); tg = [1]*n
   if 'T' in pat:
    adj = sorted({tuple(sorted((g[x], g[y]))) for x in cells(n) for y in (x+1, x+n) if y < n*n and abs(y % n-x % n) <= 1 and g[x] != g[y]})
    a, b = R.choice(adj); g = [a if v == b else v-(v > b) for v in g]; tg.pop(); tg[a] = 2
+  if TIGHT and n > 6 and tighten(n, S, g, tg, len(types)+rocks+('A' in pat)+R.randint(0, 5)) is None: continue
   key = F.canon(g, n)
   if key in seen or min(g.count(v) for v in set(g)) < 2 or max(g.count(v) for v in set(g)) > (n*n*.36 if not 'T' in pat else n*n*.52): continue
   alls = F.sols(n, g, tg); live = [s for s in alls if s != S]
@@ -99,7 +125,7 @@ def board(i, seen, end=9e99):
   order = [r*n+c for r, c, k in tr]
   if set(order) | ({starter} if starter is not None else set()) != S: continue
   spots = {q[1] for q in qs if q[0] == 'cap'} | {r*n+c for r, c in blocked}
-  p = dict(id=i, size=n, diff='boss' if i == 30 else 'normal', starter=divmod(starter, n) if starter is not None else None,
+  p = dict(id=i, size=n, diff=DIFF(i), starter=divmod(starter, n) if starter is not None else None,
    blocked=blocked+[divmod(q[1], n) for q in qs if q[0] == 'cap'], regTargets=tg, moss=[], compasses=comp,
    regions=[g[j:j+n] for j in range(0, n*n, n)], solution=[divmod(x, n) for x in sorted(S)], proofSteps=tr)
   if qs: p['clues'] = [[q[0], q[1], q[2], q[3]] for q in qs]
@@ -112,7 +138,7 @@ def board(i, seen, end=9e99):
 
 # 너구리: 쉬운 순서대로 두면 1~2번 뺏기지만, 미리 보고 순서를 바꾸면 한 번도 안 뺏기는 길
 def coon(p, n, g, tg, order, busy, foe, i):
- ln = 4 if i == 6 else 6 if n < 8 else 7; S = set(order)
+ ln = 4 if i == COON1 else 6 if n < 8 else 7; S = set(order)
  edge = [x for x in cells(n) if (x < n or x >= n*n-n or x % n in (0, n-1)) and x not in busy and x not in S]
  def play(o):
   t = list(o); pos = 0; pl = set(); st = 0; wait = 0
@@ -132,11 +158,11 @@ def coon(p, n, g, tg, order, busy, foe, i):
    o = [y for y in n4(n, path[-1]) if y not in busy and y not in path and sum(z in path for z in n4(n, y)) == 1]
    if not o: break
    path.append(R.choice(o))
-  if len(path) < ln or sum(x in S for x in path) != (1 if i == 6 else 2): continue
+  if len(path) < ln or sum(x in S for x in path) != (1 if i == COON1 else 2): continue
   if play(order)[0] < 1: continue
   perms = [play(R.sample(order, len(order)))[0] for _ in range(300)]
   free = perms.count(0)/300
-  if (.3 if i == 6 else .15) < free < (.8 if i == 6 else .5): return dict(coon=path)
+  if (.3 if i == COON1 else .15) < free < (.8 if i == COON1 else .5): return dict(coon=path)
 # 주문: 앞에서 want개 색만 놓을 수 있다. 쉬운 순서가 적어도 두세 번은 막힌다
 def order_(p, n, g, tg, order, busy, foe, i):
  want = int(foe[-1])
@@ -151,7 +177,7 @@ def wasp(p, n, g, tg, order, busy, foe, i):
  for r in sorted(set(g), key=lambda r: -max(k for k, x in enumerate(order) if g[x] == r)):
   if tg[r] > 1: continue
   k = next(k for k, x in enumerate(order) if g[x] == r)
-  if k >= 3 and k >= len(order)//2: return dict(hive=r, lim=max(2, min(k-1 if i > 16 else k, 4)))
+  if k >= 3 and k >= len(order)//2: return dict(hive=r, lim=max(2, min(k-1 if i > WASP1 else k, 4 if n < 8 else 5)))
 FOE = dict(coon=coon, order=order_, wasp=wasp)
 
 def pick(a):  # 여러 장을 만들어 노리는 난이도에 가장 가까운 판을 고른다

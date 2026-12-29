@@ -16,15 +16,15 @@ def grow(n):
   x,y=R.choice(edges);G[y]=G[x]
  return S,[G[x] for x in range(n*n)]
 def sols(n,g,targets):
- out=[]
- def f(r,cs,gs,p,a):
+ out=[];t=list(targets);rows=[g[r*n:r*n+n] for r in range(n)]
+ def f(r,used,p,a):
   if r==n:out.append(set(a));return
-  for c in cs:
-   x=r*n+c
-   if abs(p-c)>1 and targets[g[x]]:
-    targets[g[x]]-=1;f(r+1,cs-{c},gs,c,a+[x]);targets[g[x]]+=1
- f(0,set(range(n)),set(range(n)),-5,[])
- return out
+  row=rows[r]
+  for c in range(n):
+   if used>>c&1 or -2<p-c<2:continue
+   k=row[c]
+   if t[k]:t[k]-=1;f(r+1,used|1<<c,c,a+[r*n+c]);t[k]+=1
+ f(0,0,-5,[]);return out
 def valid(s,q):
  k,x,b,t,d=q
  if k=='root':return (x in s)==(b[0] in s)

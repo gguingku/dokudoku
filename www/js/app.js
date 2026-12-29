@@ -704,6 +704,8 @@ class DokuApp {
       btnToggleRewardPop: document.getElementById('btnToggleRewardPop'),
       btnToggleLang: document.getElementById('btnToggleLang'),
       btnGuideAgain: document.getElementById('btnGuideAgain'),
+      btnAdPrivacy: document.getElementById('btnAdPrivacy'),
+      lnkPrivacy: document.getElementById('lnkPrivacy'),
       btnCloseSettings: document.getElementById('btnCloseSettings'),
 
       rewardModal: document.getElementById('rewardModal'),
@@ -1132,6 +1134,10 @@ class DokuApp {
       this.saveProgress();
       this.renderAll();
       this.renderSettings();
+    });
+    this.el.btnAdPrivacy.addEventListener('click', () => {
+      this.audio.playButtonClick();
+      window.AndroidAds.showPrivacyOptions();
     });
     this.el.btnGuideAgain.addEventListener('click', () => {
       this.el.settingsModal.classList.remove('open');
@@ -2740,7 +2746,15 @@ class DokuApp {
     }
   }
 
+  // 화면 낭독기가 읽는 이름도 고른 언어에 맞춘다
+  renderA11yLabels() {
+    for (const [id, text] of Object.entries(this.t('aria'))) {
+      document.getElementById(id)?.setAttribute('aria-label', text);
+    }
+  }
+
   renderAll() {
+    this.renderA11yLabels();
     if (this.el.trayImg) {
       const traySrc = this.getActiveTrayImg();
       this.el.trayImg.src = traySrc;
@@ -3094,7 +3108,7 @@ class DokuApp {
               tile.insertAdjacentHTML('beforeend', '<span class="tile-wood-ripple"></span>');
             }
             img.src = activeTokenImg;
-            img.alt = '나무 말';
+            img.alt = this.lang === 'ko' ? '나무 말' : 'Wooden piece';
             img.style.setProperty('--idle-delay', `${((r * 3 + c * 5) % 7) * 0.45}s`);
             tile.appendChild(img);
           }
@@ -3790,6 +3804,12 @@ class DokuApp {
     this.el.btnToggleLang.textContent = `${this.t('langLabel')} : ${this.lang === 'ko' ? '한국어' : 'English'}`;
     this.el.btnGuideAgain.textContent = this.t('guideAgain');
     document.getElementById('btnCodexMenu').textContent = this.ft('codexMenu');
+    // 광고 동의를 바꾸는 단추는 구글이 필요하다고 알려 준 지역(유럽 등)에서만 보인다
+    const ads = window.AndroidAds;
+    const needAdPrivacy = Boolean(ads && typeof ads.privacyOptionsRequired === 'function' && ads.privacyOptionsRequired());
+    this.el.btnAdPrivacy.style.display = needAdPrivacy ? '' : 'none';
+    this.el.btnAdPrivacy.textContent = this.t('adPrivacy');
+    this.el.lnkPrivacy.textContent = this.t('privacyPolicy');
     this.el.btnCloseSettings.textContent = this.t('close');
   }
 }
