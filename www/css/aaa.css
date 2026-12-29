@@ -241,3 +241,15 @@
 .win-film.out { opacity: 0; transition: opacity .24s; pointer-events: none; }
 @keyframes filmIn { from { opacity: 0; } }
 @keyframes filmPop { from { transform: scale(.82); } }
+/* 좁은 폰: 단계 고르기 칸이 옆으로 잘리지 않게, 윗줄은 마스코트와 겹치지 않게 */
+.lv-cell { min-width: 0; }
+.lv-marks { max-width: 100%; }
+.lv-marks img { min-width: 0; flex: 0 1 16px; }
+@media (max-width: 400px) {
+  .top-table-bar { left: 2.6%; right: 2.6%; gap: 4px; }
+  .top-left-group { gap: 3px; }
+  .level-picker-btn { font-size: 10.5px; padding: 5px 7px; letter-spacing: -.2px; }
+  .stage-timer-pill { font-size: 10.5px; padding: 4px 6px; }
+  .speed-pill-btn { font-size: 10px; padding: 4px 5px; }
+  .top-icon-group { gap: 5px; }
+}
