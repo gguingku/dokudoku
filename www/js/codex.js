@@ -5,7 +5,7 @@ const O = 'assets/obs/';
 const cap = (p) => (p.clues || []).filter((q) => q[0] === 'cap').length;
 // [열쇠, 묶음, 그림, 시연, 이 판에 있는가, 이름, 한 줄 설명, 자세한 설명들, 요령] · 이름부터는 [한국어, English]
 const PAGES = [
-  ['basic', 0, 'assets/acorn_token.png?v=096', 'autoCross', null, ['기본 규칙', 'Basic rules'], ['가로·세로·색마다 도토리 하나씩', 'One acorn per row, column and color'],
+  ['basic', 0, 'assets/acorn_token.png?v=097', 'autoCross', null, ['기본 규칙', 'Basic rules'], ['가로·세로·색마다 도토리 하나씩', 'One acorn per row, column and color'],
     [['가로줄마다 하나, 세로줄마다 하나, 색깔마다 하나씩 도토리를 놓아요.', '도토리끼리는 대각선으로도 붙을 수 없어요.', '한 번 누르면 ×, 두 번 빠르게 누르면 도토리예요. 쭉 밀면 ×를 한꺼번에 그어요.', '틀린 칸에 놓으면 구슬을 하나 잃어요. 구슬 3개를 모두 잃으면 끝나요.'], ['Place one acorn in every row, every column and every color.', 'Acorns never touch, not even diagonally.', 'Tap once for ×, double-tap for an acorn. Drag to mark many × at once.', 'A wrong acorn costs one bead. Lose all 3 and the board ends.']],
     ['칸이 가장 적은 색부터 살펴보면 쉬워요.', 'Start with the color that has the fewest squares.']],
   ['cap', 1, `${O}mushroom.webp`, 'cap', (p) => cap(p) > 0, ['숫자 버섯', 'Number mushroom'], ['둘레 8칸에 있는 도토리 수', 'Acorns in the 8 squares around it'],
