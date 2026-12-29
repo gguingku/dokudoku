@@ -100,9 +100,9 @@ jobs:
           unzip -l "$APK" | grep -q "assets/index.html"
           unzip -l "$APK" | grep -q "assets/assets/acorn/dance.webp"
           unzip -l "$APK" | grep -q "assets/assets/audio/bgm_main.mp3"
-          mkdir -p handoff && cp "$APK" handoff/v0.8.2_DokuDoku_Taste.apk
+          mkdir -p handoff && cp "$APK" handoff/v0.8.3_DokuDoku_Taste.apk
           (cd handoff && sha256sum *.apk > SHA256SUMS.txt)
       - name: Publish Private Draft Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "claude-taste-v0.8.2-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.8.2 맛보기 30판" --notes "숫자 버섯 · 짝씨앗 · 너구리 · 다람쥐의 주문 · 말벌집 · 원목 보호막. 시험판과 따로 설치됩니다."
+        run: gh release create "claude-taste-v0.8.3-${GITHUB_RUN_ID}" handoff/* --target "$GITHUB_SHA" --draft --prerelease --title "도쿠도쿠 v0.8.3 맛보기 30판" --notes "숫자 버섯 · 짝씨앗 · 너구리 · 다람쥐의 주문 · 말벌집 · 원목 보호막. 시험판과 따로 설치됩니다."
