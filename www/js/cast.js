@@ -259,7 +259,7 @@ export class Actor {
     if (this.mood === 'nervous') { p.brow = -0.7; p.browUp = 0.4; }
     if (this.act) {
       const [base, fn] = ACT[this.act]; const seq = !this.still && this.def.sheet && SEQ[this.act]; const dur = seq?.dur || base; this.actT += dt;
-      if (this.actT >= dur) { const was = this.act; this.act = null; this.setNow('spinX', 1); if (was === 'oops') this.dead = true; } else if (seq?.solo || this.act === 'cheer' && seq) this.soloAct(p); else fn(this.actT / dur, this.actT, p, this);
+      if (this.actT >= dur) { const was = this.act; this.act = null; this.setNow('spinX', 1); if (was === 'oops') this.dead = true; } else if (seq?.solo) this.soloAct(p); else fn(this.actT / dur, this.actT, p, this);
     } else if (this.idleOn && this.time > this.idleAt) {
       this.play(this.mood === 'nervous' ? 'nervous' : pick(IDLES));
     }
@@ -302,7 +302,7 @@ const [bx, by, bw, bh] = d.box; const k = Math.min((S * 0.95) / bh, (S * 0.98) /
       im = cutout(d.img, bx, by, bw, bh, Math.min(bw, Math.ceil(w * r0)));
     }
     if (!im) return;
-    const y = c.y - up; const sq = clamp(c.sq, -0.06, 0.06); // 나무답게: 눌림은 아주 조금만
+    const y = c.y - up; const lim = d.sheet ? 0.14 : 0.06; const sq = clamp(c.sq, -lim, lim); // 도토리는 말랑하게, 나무 말은 아주 조금만
     // 바닥 그림자
     if (shadow) {
       const lift = clamp(-y * 1.4, 0, 1); g.save(); g.translate(this.cx + c.x * S + S * 0.03 + lift * S * 0.08, this.cy - S * 0.01 + lift * S * 0.06); g.scale(1, 0.3);
