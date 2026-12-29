@@ -19,9 +19,10 @@ import { getDailyPuzzleForDate } from './dailyPuzzles.js';
 import { Reactions } from './reactions.js';
 import { Foes, FOE_DEMOS, DEMO_ROPE } from './foes.js';
 import { Codex } from './codex.js';
+import { FilmMixin } from './film.js';
 
 const SAVE_KEY = 'dokudoku_taste_save';
-const APP_VERSION = 'v0.8.2-beta';
+const APP_VERSION = 'v0.8.3-beta';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = true;
 // 맛보기판에서는 보상 광고 흐름을 직접 볼 수 있게 구글 시험 광고를 튼다 (전면 광고는 그대로 끔)
@@ -2673,6 +2674,7 @@ class DokuApp {
   // 뒤로 가기: 맨 위에 열린 창 하나를 닫는다. 닫았으면 true, 닫을 창이 없으면 false
   closeTopLayer() {
     const e = this.el; const open = (m) => m && m.classList.contains('open');
+    if (this.partySkip) { this.partySkip(); return true; }
     if (open(e.inspectModal)) { e.inspectModal.classList.remove('open'); return true; }
     if (open(e.confirmModal)) { document.getElementById('btnConfirmCancel')?.click(); return true; }
     if (open(e.rewardModal)) { document.getElementById('btnRewardLater')?.click(); return true; }
@@ -3326,7 +3328,8 @@ class DokuApp {
 
   playClearCelebration(done) {
     this.vibrate('clear');
-    this.partyThen(done);
+    // 판 위에서 잠깐 환호한 뒤 짧은 영상, 그다음 결과창. 영상이 아직 없으면 예전처럼 춤만 춘다
+    if (this.filmReady()) this.partyThen(() => this.playFilm(done), 1300); else this.partyThen(done);
   }
 
   checkAndShowNewReward() {
@@ -3794,8 +3797,9 @@ class DokuApp {
   }
 }
 
-Object.assign(DokuApp.prototype, Reactions, Foes, Codex);
+Object.assign(DokuApp.prototype, Reactions, Foes, Codex, FilmMixin);
 
 window.addEventListener('DOMContentLoaded', () => {
   window.__doku = new DokuApp();
+  setTimeout(() => window.__doku.loadFilm(), 1200);
 });
