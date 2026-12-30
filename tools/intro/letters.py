@@ -82,13 +82,14 @@ def face(cx, cz, R, w, kind, mats, flat=.92):
     pts = [(cx+u*m*2, 0, mz-m*.62*abs(math.sin(math.pi*u))) for u in np.linspace(-1, 1, 17)]
     line([(x, surf(x, z)-.008, z) for x, _, z in pts], .017, dark)
 
+arc = lambda cx, cz, rx, rz, r, a0, a1, n: [(cx+rx*math.cos(a), cz+rz*math.sin(a), r, cx+rx*math.cos(b), cz+rz*math.sin(b), r) for a, b in zip(np.linspace(a0, a1, n+1)[:-1], np.linspace(a0, a1, n+1)[1:])]
 S = {  # x, z, 굵기 -> x, z, 굵기
- 'do': dict(cap=[(-.60,.93,.285,.62,.97,.27),(-.60,.93,.285,-.60,.18,.285),(-.60,.18,.285,.66,.16,.28)], body=[(0,-.3,.24,0,-.8,.27),(-.80,-.90,.37,.80,-.90,.37)], face=(0,-.90,.37,.36)),
- 'ku': dict(cap=[(-.62,.95,.275,.58,.95,.28),(.58,.95,.28,.60,.16,.27),(-.60,.36,.215,.55,.38,.215)], body=[(-.80,-.36,.36,.80,-.36,.36),(0,-.5,.27,0,-1.05,.29)], face=(0,-.36,.36,.36)),
- 'D': dict(all=[(-.48,.82,.31,-.48,-.82,.29),(-.48,.82,.3,-.1,.82,.3),(-.48,-.82,.3,-.1,-.82,.3)]+[(-.12+.74*math.cos(a),.82*math.sin(a),.3,-.12+.74*math.cos(a+math.pi/14),.82*math.sin(a+math.pi/14),.3) for a in (np.arange(14)-7)*math.pi/14], split=.2, k=.045),
- 'k': dict(all=[(-.42,.85,.29,-.42,-.8,.29),(-.3,-.2,.25,.38,.32,.27),(-.05,-.1,.24,.45,-.8,.28)], split=.18),
- 'o': dict(all=[(.56*math.cos(a),-.42+.5*math.sin(a),.29,.56*math.cos(a+math.pi/14),-.42+.5*math.sin(a+math.pi/14),.29) for a in np.arange(28)*math.pi/14], split=-.12, k=.028),
- 'u': dict(all=[(-.5,.15,.29,-.5,-.42,.29),(.5,.15,.29,.5,-.42,.29)]+[(.5*math.cos(a),-.42+.48*math.sin(a),.29,.5*math.cos(a-math.pi/14),-.42+.48*math.sin(a-math.pi/14),.29) for a in -np.arange(14)*math.pi/14], split=-.12, k=.03),
+ 'do': dict(cap=[(-.66,1.02,.365,.66,1.05,.35),(-.66,1.02,.365,-.66,.07,.365),(-.66,.07,.365,.70,.05,.36)], body=[(0,-.4,.32,0,-.9,.35),(-.82,-1.0,.465,.82,-1.0,.465)], face=(0,-1.0,.465,.42)),
+ 'ku': dict(cap=[(-.66,1.06,.35,.62,1.06,.36),(.62,1.06,.36,.64,.22,.34),(-.64,.23,.27,.55,.25,.27)], body=[(-.82,-.52,.455,.82,-.52,.455),(0,-.7,.35,0,-1.13,.375)], face=(0,-.52,.455,.42)),
+ 'D': dict(all=[(-.56,.84,.39,-.56,-.84,.38),(-.56,.84,.38,-.1,.84,.38),(-.56,-.84,.38,-.1,-.84,.38)]+arc(-.12, 0, .84, .84, .38, -math.pi/2, math.pi/2, 14), split=.2, k=.035),
+ 'k': dict(all=[(-.48,.92,.38,-.48,-.83,.38),(-.3,-.2,.32,.46,.36,.36),(-.05,-.1,.32,.52,-.82,.37)], split=.18),
+ 'o': dict(all=arc(0, -.32, .66, .6, .37, 0, 2*math.pi, 28), split=-.02, k=.024),
+ 'u': dict(all=[(-.6,.3,.37,-.6,-.32,.37),(.6,.3,.37,.6,-.32,.37)]+arc(0, -.32, .6, .56, .37, 0, -math.pi, 14), split=-.02, k=.026),
 }
 def cloud(seed, w, h, n, r0, inner):  # 크기가 다른 솜뭉치를 겹쳐 쌓은 구름
     g = np.random.default_rng(seed); m = clay('cloud', lin('F3EEE8'), .35, rough=.9); seg = []
@@ -120,12 +121,12 @@ def build(n):
     else:
         cx, cz, R, w = g['face']
         mesh('cap', g['cap']).data.materials.append(clay('cap', CAP, .12))
-        mesh('body', g['body']).data.materials.append(clay('body', BODY, .3, cheeks=[(cx+s*(w+.23), cz-.075, .125, .085) for s in (-1, 1)]))
+        mesh('body', g['body']).data.materials.append(clay('body', BODY, .3, cheeks=[(cx+s*(w+.27), cz-.09, .15, .105) for s in (-1, 1)]))
         if blink: kind = 'closed'
         elif key.endswith('2'): kind = 'happy'
         face(cx, cz, R, w, kind, (dark, white))
     if key in ('do1', 'do2', 'D1', 'o1'):  # 꼭지와 잎
-        x, z = {'D1': (-.2, 1.02), 'o1': (0, .33)}.get(key, (-.12, 1.13))
+        x, z = {'D1': (-.2, 1.13), 'o1': (0, .56)}.get(key, (-.12, 1.3))
         mesh('stem', [(x, z, .125, x+.03, z+.26, .115)], .03, .012).data.materials.append(clay('stem', STEM, .1))
         l = ball((x+.36, -.02, z+.27), (.26, .07, .15), clay('leaf', LEAF, .2), (0, -.45, 0))
         for v in l.data.vertices: v.co.z *= (1-.35*max(v.co.x, 0)); v.co.x *= 1.08
