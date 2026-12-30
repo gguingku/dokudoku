@@ -12,7 +12,7 @@ async def m():
             if '/js/app.js' in u: return await route.fulfill(body=ver(cur['v']),content_type='text/javascript')
             await (route.continue_() if 'localhost' in u else route.abort())
         await c.route('**/*',r);q=await c.new_page();q.on('pageerror',lambda e:print('ERR',e))
-        async def go(v,url='http://localhost:8124/'):
+        async def go(v,url='http://localhost:8124/?nointro=1'):
             cur['v']=v;await q.goto(url);await q.wait_for_timeout(700);x=await q.evaluate(G);print(v,x);return x
         x=await go('v0.7.4-beta')
         await q.evaluate("(()=>{const d=__doku;for(let i=1;i<=57;i++)d.clearedIds.add(i);d.stageIdx=57;d.goldAcorns=44;d.selectedToken='fox';d.lang='en';d.audio.enabled=false;d.hasSetNickname=true;localStorage.setItem('dokudoku_nickname','Tester7');d.saveProgress()})()")
@@ -34,7 +34,7 @@ async def m():
             if '/js/app.js' in u: return await route.fulfill(body=ver('v1.0.0'),content_type='text/javascript')
             if 'supabase' in u: return await route.fulfill(body=json.dumps(rows if 'rank' in u or 'score' in u or 'leader' in u else False),content_type='application/json',headers={'access-control-allow-origin':'*','access-control-allow-headers':'*'})
             await (route.continue_() if 'localhost' in u else route.abort())
-        await c.route('**/*',r2);q=await c.new_page();q.on('pageerror',lambda e:print('ERR',e));await q.goto('http://localhost:8124/');await q.wait_for_timeout(900)
+        await c.route('**/*',r2);q=await c.new_page();q.on('pageerror',lambda e:print('ERR',e));await q.goto('http://localhost:8124/?nointro=1');await q.wait_for_timeout(900)
         await q.evaluate("(()=>{const d=__doku;d.tutorialMode=false;d.interactiveTutStep=0;for(let i=1;i<=120;i++)d.clearedIds.add(i);d.ranking.nickname='Me';d.hasSetNickname=true;d.seenRegionBarTip=true;for(const k in d)if(/^seen/.test(k)&&typeof d[k]==='boolean')d[k]=true;d.switchStage(95)})()")
         n=0;bad=set();shots=[]
         async def s(name):

@@ -1,0 +1,35 @@
+/* 게임을 켤 때 나오는 인트로 (js/intro.js) */
+.intro { position: fixed; inset: 0; z-index: 200; overflow: hidden; background: #050409; touch-action: manipulation; cursor: pointer; --u: min(1vw, .5vh); }
+.intro.bye { opacity: 0; transform: scale(1.06); transition: opacity .45s ease-in .12s, transform .57s ease-in; pointer-events: none; }
+.in-logo { position: absolute; left: 50%; top: 47%; width: min(100vw, 62vh); aspect-ratio: 1; transform: translate(-50%, -50%); object-fit: cover; transition: opacity .3s;
+  -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 99%); mask-image: radial-gradient(closest-side, #000 72%, transparent 99%); }
+.in-scene { position: absolute; inset: 0; opacity: 0; }
+.intro.title .in-scene { opacity: 1; transition: opacity .55s ease-out; }
+.intro.title .in-logo { opacity: 0; }
+/* 배경: 폰에서는 꽉 채우고, 넓은 화면에서는 같은 숲을 흐리게 깔아 양옆을 잇는다 */
+.in-fill { position: absolute; left: -5%; top: -5%; width: 110%; height: 110%; object-fit: cover; object-position: 50% 30%; filter: blur(14px); }
+.in-plate { position: absolute; width: 64.286vh; aspect-ratio: 1296 / 2016; left: 50%; bottom: 0; transform: translateX(-54%); }
+@media (min-aspect-ratio: 58/100) { .in-plate { -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 88%, transparent); } }
+.in-plate > img { position: absolute; display: block; }
+.in-bg { inset: 0; width: 100%; height: 100%; }
+.in-pile { left: 15.432%; top: 63.492%; width: 68.673%; transform-origin: 50% 96%; }
+.in-hero { position: absolute; left: 36%; top: 45.6%; width: 38%; aspect-ratio: 1; opacity: 0; }
+.in-hero i, .in-hero b { position: absolute; inset: 0; background-size: 300% 200%; transform-origin: 50% 92%; }
+.in-hero b { opacity: 0; }
+.in-haze { position: absolute; inset: 0; background: radial-gradient(70% 40% at 54% 26%, rgba(255,247,226,.55), rgba(255,240,208,.24) 60%, transparent); }
+.in-dusk { position: absolute; inset: 0; background: linear-gradient(transparent 72%, rgba(60,40,10,.36)); }
+/* 구름 위에 떠 있는 제목 */
+.in-title { position: absolute; left: 50%; top: calc(max(env(safe-area-inset-top), 0px) + 28vh); width: calc(var(--u) * 100); height: calc(var(--u) * 82); transform: translate(-50%, -50%); }
+.in-title > * { position: absolute; }
+.in-title img { display: block; width: 100%; height: 100%; }
+.in-cloud { left: -3%; top: -13%; width: 106%; height: 129%; opacity: 0; }
+.in-cloud img { object-fit: contain; filter: drop-shadow(0 calc(var(--u) * 2.4) calc(var(--u) * 2.4) rgba(120,62,14,.34)); }
+.in-puff { opacity: 0; }
+.in-ch { opacity: 0; aspect-ratio: 1; }
+.in-ch > span { position: absolute; inset: 0; transform-origin: 50% 88%; will-change: transform; }
+.in-ch img { position: absolute; inset: 0; filter: drop-shadow(0 calc(var(--u) * .9) calc(var(--u) * .7) rgba(120,70,24,.3)); }
+.in-ch img + img { opacity: 0; }
+.in-leaf { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.in-tap { position: absolute; left: 0; right: 0; bottom: calc(max(env(safe-area-inset-bottom), 0px) + 7vh); text-align: center; opacity: 0; font: 800 clamp(16px, calc(var(--u) * 5), 30px)/1.3 'Pretendard','Noto Sans KR',system-ui,sans-serif; color: #FFF8E6; text-shadow: 0 2px 0 rgba(94,52,16,.75), 0 0 14px rgba(70,38,8,.6); }
+.intro.ready .in-tap { animation: inTap 1.7s ease-in-out infinite; }
+@keyframes inTap { 0%, 100% { opacity: .5; transform: scale(.98); } 50% { opacity: 1; transform: scale(1.03); } }

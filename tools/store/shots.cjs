@@ -6,7 +6,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
 const c=await b.newContext({viewport:{width:360,height:640},deviceScaleFactor:3,locale:lang,isMobile:true,hasTouch:true});
 await c.route(/supabase/,r=>r.abort());
 await Promise.all(list.map(async x=>{const [n,st,fr,scr]=x.split(':');const p=await c.newPage();p.on('pageerror',e=>console.log(n,'ERR',e.message));
-await p.goto(`http://localhost:${port}/?all=1`);await p.waitForTimeout(1200);
+await p.goto(`http://localhost:${port}/?all=1&nointro=1`);await p.waitForTimeout(1200);
 console.log(n,await p.evaluate(async([st,fr,scr])=>{const d=window.__doku;const w=ms=>new Promise(r=>setTimeout(r,ms));const close=()=>document.querySelectorAll('.open').forEach(e=>e.classList.remove('open'));
 close();d.hasSetNickname=d.hasCompletedTutorial=true;d.tutorialMode=false;for(const k of Object.keys(d))if(/^seen/.test(k)){if(typeof d[k]==='boolean')d[k]=true}
 for(let i=1;i<st;i++){d.clearedIds.add(i);d.stageStars[i]=3}

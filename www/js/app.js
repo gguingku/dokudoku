@@ -20,9 +20,10 @@ import { Reactions } from './reactions.js';
 import { Foes, FOE_DEMOS, DEMO_ROPE } from './foes.js';
 import { Codex } from './codex.js';
 import { FilmMixin } from './film.js';
+import { playIntro } from './intro.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.9.0';
+const APP_VERSION = 'v0.9.1';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = false;
 const REWARD_ADS = !CLOSED_TEST_BANNER_ONLY;
@@ -222,7 +223,7 @@ class DokuApp {
     this.rankViewStageId = 1;
     this.challengeTargetMs = null; // 판별 최단시간 도전 시 상단 1위 목표 시간(ms)
 
-    this.audio = new WoodAudio();
+    this.audio = introAudio || new WoodAudio();
     this.ranking = new CloudRanking();
     if (TEST_ALL) this.ranking.submitStageClear = async () => false;
     this.stageStartTime = Date.now();
@@ -3819,7 +3820,16 @@ class DokuApp {
 
 Object.assign(DokuApp.prototype, Reactions, Foes, Codex, FilmMixin);
 
-window.addEventListener('DOMContentLoaded', () => {
+// 인트로에서 쓰던 소리를 게임이 그대로 이어받는다 (배경음악이 끊기지 않는다)
+let introAudio = null;
+window.addEventListener('DOMContentLoaded', async () => {
+  if (location.search.includes('nointro=1')) document.getElementById('intro')?.remove();
+  else {
+    let d = {}; try { d = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { /* 첫 실행 */ }
+    introAudio = new WoodAudio(); introAudio.enabled = d.sound !== false; introAudio.bgmEnabled = d.bgm !== false;
+    const lang = typeof d.lang === 'string' ? d.lang : (navigator.language || 'ko').toLowerCase().slice(0, 2);
+    await playIntro({ lang: lang === 'ko' ? 'ko' : 'en', audio: introAudio, bgm: introAudio.bgmEnabled });
+  }
   window.__doku = new DokuApp();
   setTimeout(() => window.__doku.loadFilm(), 1200);
 });
