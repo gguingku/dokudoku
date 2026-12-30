@@ -1,27 +1,27 @@
 """인트로 글자(도, 쿠, D o k u)를 도토리와 같은 말랑한 장난감 느낌으로 3D 렌더한다.
 필요: pip install bpy scikit-image numpy.  python3 letters.py <낼 폴더> <크기px> <샘플> 이름[,이름...]
 위쪽 닿소리는 도토리 모자 색, 아래 홀소리는 도토리 몸 색. 이름 끝의 _b는 눈 감은 그림.
-이름: do1 ku1 do2 ku2 (+_b), D o k u, D1 o1(잎 달린 것), cloud puff1 puff2 leaf1~3"""
+이름: do1 ku1 (+_b) do2 ku2, D o k u, D1 o1(잎 달린 것), cloud puff1 puff2 leaf1~3"""
 import bpy, sys, math, numpy as np
 from skimage import measure
 out, SIZE, SPP, names = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4].split(',')
 rng = np.random.default_rng(3)
 def lin(h): return tuple(((c/255+.055)/1.055)**2.4 if c/255>.04045 else c/255/12.92 for c in bytes.fromhex(h))+(1,)
-CAP, BODY, LEAF, STEM = lin('C06A34'), lin('FFD592'), lin('86BE2E'), lin('A65A2A')
+CAP, BODY, LEAF, STEM = lin('C06A34'), lin('FFD680'), lin('86BE2E'), lin('A65A2A')
 
 # ---- 모양: 굵기가 다른 알약들을 부드럽게 이어 붙인다 ----
 def field(P, segs, k):
     acc = None
-    for (ax, az, ra, bx, bz, rb) in segs:
-        a = np.array([ax, 0, az]); d = np.array([bx-ax, 0, bz-az]); L = max(d@d, 1e-9)
+    for (ax, az, ra, bx, bz, rb, y) in segs:
+        a = np.array([ax, y, az]); d = np.array([bx-ax, 0, bz-az]); L = max(d@d, 1e-9)
         t = np.clip(((P-a)@d)/L, 0, 1); q = P-a-t[..., None]*d
         e = np.exp(-(np.linalg.norm(q, axis=-1)-(ra+(rb-ra)*t))/k); acc = e if acc is None else acc+e
     return -k*np.log(acc)
 def mesh(name, segs, k=.045, step=.02, flat=.92):
-    s = np.array(segs); r = s[:, [2, 5]].max()+.12
+    segs = [(*q, 0)[:7] for q in segs]; s = np.array(segs); r = s[:, [2, 5]].max()+.12
     lo = np.array([min(s[:, 0].min(), s[:, 3].min())-r, -r, min(s[:, 1].min(), s[:, 4].min())-r])
     hi = np.array([max(s[:, 0].max(), s[:, 3].max())+r, r, max(s[:, 1].max(), s[:, 4].max())+r])
-    ax = [np.arange(lo[i], hi[i], step) for i in range(3)]
+    lo -= [.00731, .00417, .00853]; ax = [np.arange(lo[i], hi[i], step) for i in range(3)]  # 격자와 면이 딱 겹치면 줄무늬가 생긴다
     F = field(np.stack(np.meshgrid(*ax, indexing='ij'), -1), segs, k)
     v, f, _, _ = measure.marching_cubes(F, 0, spacing=(step,)*3); v += lo; v[:, 1] *= flat
     m = bpy.data.meshes.new(name); m.from_pydata(v.tolist(), [], f[:, ::-1].tolist()); m.update()
@@ -72,24 +72,24 @@ def face(cx, cz, R, w, kind, mats, flat=.92):
     surf = lambda x, z: -flat*math.sqrt(max(R*R-(z-cz)**2, 0))  # 알약 몸통의 앞면
     e = R*.27
     for s in (-1, 1):
-        x = cx+s*w; z = cz+R*.12
+        x = cx+s*w; z = cz+R*.19
         if kind == 'open' :
             ball((x, surf(x, z)+.012, z), (e, .035, e*1.06), dark); ball((x+e*.32, surf(x, z)-.022, z+e*.38), (e*.36, .012, e*.36), white); ball((x-e*.3, surf(x, z)-.021, z-e*.36), (e*.17, .01, e*.17), white)
         else:
             up = 1 if kind == 'happy' else -1
-            line([(x+u*e*1.05, surf(x, z+up*(1-u*u)*e*.9)-.008, z-up*e*.35+up*(1-u*u)*e*.95) for u in np.linspace(-1, 1, 9)], .019, dark)
-    mz = cz-R*.2; m = R*.2
+            line([(x+u*e*1.05, surf(x, z+up*(1-u*u)*e*.9)-.008, z-up*e*.35+up*(1-u*u)*e*.95) for u in np.linspace(-1, 1, 9)], .03, dark)
+    mz = cz-R*.1; m = R*.2
     pts = [(cx+u*m*2, 0, mz-m*.62*abs(math.sin(math.pi*u))) for u in np.linspace(-1, 1, 17)]
-    line([(x, surf(x, z)-.008, z) for x, _, z in pts], .017, dark)
+    line([(x, surf(x, z)-.008, z) for x, _, z in pts], .027, dark)
 
 arc = lambda cx, cz, rx, rz, r, a0, a1, n: [(cx+rx*math.cos(a), cz+rz*math.sin(a), r, cx+rx*math.cos(b), cz+rz*math.sin(b), r) for a, b in zip(np.linspace(a0, a1, n+1)[:-1], np.linspace(a0, a1, n+1)[1:])]
-S = {  # x, z, 굵기 -> x, z, 굵기
- 'do': dict(cap=[(-.66,1.02,.365,.66,1.05,.35),(-.66,1.02,.365,-.66,.07,.365),(-.66,.07,.365,.70,.05,.36)], body=[(0,-.4,.32,0,-.9,.35),(-.82,-1.0,.465,.82,-1.0,.465)], face=(0,-1.0,.465,.42)),
- 'ku': dict(cap=[(-.66,1.06,.35,.62,1.06,.36),(.62,1.06,.36,.64,.22,.34),(-.64,.23,.27,.55,.25,.27)], body=[(-.82,-.52,.455,.82,-.52,.455),(0,-.7,.35,0,-1.13,.375)], face=(0,-.52,.455,.42)),
- 'D': dict(all=[(-.56,.84,.39,-.56,-.84,.38),(-.56,.84,.38,-.1,.84,.38),(-.56,-.84,.38,-.1,-.84,.38)]+arc(-.12, 0, .84, .84, .38, -math.pi/2, math.pi/2, 14), split=.2, k=.035),
- 'k': dict(all=[(-.48,.92,.38,-.48,-.83,.38),(-.3,-.2,.32,.46,.36,.36),(-.05,-.1,.32,.52,-.82,.37)], split=.18),
- 'o': dict(all=arc(0, -.32, .66, .6, .37, 0, 2*math.pi, 28), split=-.02, k=.024),
- 'u': dict(all=[(-.6,.3,.37,-.6,-.32,.37),(.6,.3,.37,.6,-.32,.37)]+arc(0, -.32, .6, .56, .37, 0, -math.pi, 14), split=-.02, k=.026),
+S = {  # x, z, 굵기 -> x, z, 굵기. 제이스가 준 '복슬복슬 도쿠도쿠' 그림의 비율을 그대로 옮겼다
+ 'do': dict(cap=[(-.70,.75,.46,.88,.76,.445),(-.63,.62,.52,-.63,-.1,.51),(-.66,-.21,.40,.97,-.23,.385)], body=[(-.86,-1.06,.53,.86,-1.06,.53),(0,-.72,.33,0,-1.0,.34,-.2)], face=(0,-1.06,.53,.48)),
+ 'ku': dict(cap=[(-.88,1.05,.45,.68,1.07,.46),(.62,.95,.52,.63,.22,.51),(-.92,.09,.37,.70,.10,.39)], body=[(-.95,-.68,.51,.95,-.68,.51),(0,-1.0,.40,0,-1.11,.42,-.12)], face=(0,-.68,.51,.48)),
+ 'D': dict(all=[(-.60,.92,.47,-.60,-.92,.46),(-.6,.92,.46,-.1,.92,.46),(-.6,-.92,.46,-.1,-.92,.46)]+arc(-.12, 0, .96, .92, .46, -math.pi/2, math.pi/2, 14), split=.2, k=.03),
+ 'k': dict(all=[(-.52,1.0,.46,-.52,-.92,.46),(-.3,-.2,.38,.56,.40,.43),(-.05,-.1,.38,.62,-.92,.45)], split=.18),
+ 'o': dict(all=arc(0, -.32, .72, .66, .45, 0, 2*math.pi, 28), split=.02, k=.02),
+ 'u': dict(all=[(-.66,.36,.45,-.66,-.32,.45),(.66,.36,.45,.66,-.32,.45)]+arc(0, -.32, .66, .6, .45, 0, -math.pi, 14), split=.02, k=.022),
 }
 def cloud(seed, w, h, n, r0, inner):  # 크기가 다른 솜뭉치를 겹쳐 쌓은 구름
     g = np.random.default_rng(seed); m = clay('cloud', lin('F3EEE8'), .35, rough=.9); seg = []
@@ -120,15 +120,15 @@ def build(n):
         mesh('all', g['all'], g.get('k', .05)).data.materials.append(clay('two', BODY, split=g['split']))
     else:
         cx, cz, R, w = g['face']
-        mesh('cap', g['cap']).data.materials.append(clay('cap', CAP, .12))
-        mesh('body', g['body']).data.materials.append(clay('body', BODY, .3, cheeks=[(cx+s*(w+.27), cz-.09, .15, .105) for s in (-1, 1)]))
+        mesh('cap', g['cap'], .025).data.materials.append(clay('cap', CAP, .12))
+        mesh('body', g['body'], .022).data.materials.append(clay('body', BODY, .3, cheeks=[(cx+s*(w+.28), cz-.06, .155, .105) for s in (-1, 1)]))
         if blink: kind = 'closed'
         elif key.endswith('2'): kind = 'happy'
         face(cx, cz, R, w, kind, (dark, white))
     if key in ('do1', 'do2', 'D1', 'o1'):  # 꼭지와 잎
-        x, z = {'D1': (-.2, 1.13), 'o1': (0, .56)}.get(key, (-.12, 1.3))
-        mesh('stem', [(x, z, .125, x+.03, z+.26, .115)], .03, .012).data.materials.append(clay('stem', STEM, .1))
-        l = ball((x+.36, -.02, z+.27), (.26, .07, .15), clay('leaf', LEAF, .2), (0, -.45, 0))
+        x, z = {'D1': (-.1, 1.33), 'o1': (0, .75)}.get(key, (.02, 1.17))
+        mesh('stem', [(x, z, .17, x+.02, z+.2, .165)], .03, .012).data.materials.append(clay('stem', STEM, .1))
+        l = ball((x+.49, -.04, z+.235), (.33, .2, .22), clay('leaf', LEAF, .2), (0, -.45, 0))
         for v in l.data.vertices: v.co.z *= (1-.35*max(v.co.x, 0)); v.co.x *= 1.08
 
 def setup():
@@ -137,8 +137,8 @@ def setup():
     def area(loc, size, power, col):
         l = bpy.data.lights.new('a', 'AREA'); l.size = size; l.energy = power; l.color = lin(col)[:3]; o = bpy.data.objects.new('a', l); o.location = loc; bpy.context.collection.objects.link(o)
         import mathutils; o.rotation_euler = (mathutils.Vector((0, 0, 0))-mathutils.Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-    area((-3.2, -4.2, 5), 3.2, 330, 'FFF4E2'); area((4, -5, .5), 5, 60, 'FFE3C2'); area((1.5, 4, 3.5), 3, 160, 'FFE9B8'); area((0, -3.5, -4.5), 4, 90, 'FFD9A8')
-    c = bpy.data.cameras.new('c'); c.type = 'PERSP'; c.lens = 85; o = bpy.data.objects.new('c', c); bpy.context.collection.objects.link(o); o.location = (0, -8.2, .12); o.rotation_euler = (math.pi/2, 0, 0); c.sensor_width = 36; sc.camera = o
+    soft = n[:2] in ('le', 'cl', 'pu'); w.node_tree.nodes['Background'].inputs[1].default_value = .62 if soft else .5; area((-3.2, -4.2, 5) if soft else (-2.6, -3.2, 5.6), 3.2, 330 if soft else 430, 'FFF4E2'); area((4, -5, .5), 5, 60, 'FFE3C2'); area((1.5, 4, 3.5), 3, 160, 'FFE9B8'); area((0, -3.5, -4.5), 4, 90, 'FFD9A8')
+    c = bpy.data.cameras.new('c'); c.type = 'PERSP'; c.lens = 85 if n[:2] in ('le', 'cl', 'pu') else 78; o = bpy.data.objects.new('c', c); bpy.context.collection.objects.link(o); o.location = (0, -8.2, .12 if n[:2] in ('le', 'cl', 'pu') else 0); o.rotation_euler = (math.pi/2, 0, 0); c.sensor_width = 36; sc.camera = o
     sc.render.engine = 'CYCLES'; sc.cycles.samples = SPP; sc.cycles.use_denoising = True; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'
     sc.render.resolution_x = sc.render.resolution_y = SIZE; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; return sc
 for n in names:
