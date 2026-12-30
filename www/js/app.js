@@ -263,7 +263,6 @@ class DokuApp {
     this.initCast();
     this.initFoes();
     this.initCodex();
-    if (TEST_ALL) this.addStyleSwitch();
     this.startStageTimer();
     this.resetIdleNudge();
     this.renderAll();
