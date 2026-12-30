@@ -1901,7 +1901,7 @@ class DokuApp {
     const isKo = this.lang === 'ko';
     this.el.confirmTitle.textContent = refill ? (isKo ? '아이템 채우기' : 'Refill items') : isKo ? '🎬 놓친 도전 · 충전 안내' : '🎬 One More Chance';
     this.el.confirmBody.textContent = message;
-    this.el.btnConfirmOk.textContent = isKo ? '▶ 광고 보고 받기' : '▶ Watch an ad';
+    this.el.btnConfirmOk.textContent = isKo ? '받기' : 'Get it';
     this.el.btnConfirmCancel.textContent = isKo ? '취소' : 'Cancel';
     this.pendingConfirmOk = onOk;
     this.el.confirmModal.classList.add('open');
@@ -2151,7 +2151,7 @@ class DokuApp {
     const monthsDiff = (curYear - year) * 12 + (curMonth - month);
     const isCurrentMonth = monthsDiff === 0;
     const isPrevMonth = monthsDiff === 1;
-    // 전달은 다음달 5일까지만 광고 보고 도전 가능 (6일 이후 마감!)
+    // 전달은 다음달 5일까지만 도전 가능 (6일 이후 마감!)
     const prevMonthOpen = isPrevMonth && curDay <= 5;
     const canChallengePast = isCurrentMonth || prevMonthOpen;
 
@@ -2832,7 +2832,7 @@ class DokuApp {
     // 다 떨어지면 숫자 대신 광고로 채울 수 있다는 표시
     for (const [el, n] of [[this.el.hintBadge, this.hints], [this.el.goldBadge, this.goldAcorns], [this.el.shieldBadge, this.shields]]) {
       if (!el) continue;
-      el.textContent = n > 0 ? String(n) : '▶';
+      el.textContent = n > 0 ? String(n) : '+';
       el.classList.toggle('ad-badge', n <= 0);
     }
   }

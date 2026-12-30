@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
 
         webView.addJavascriptInterface(new HapticsBridge(), "AndroidHaptics");
-        webView.addJavascriptInterface(new AdsBridge(), "AndroidAds");
+        if (BuildConfig.ADS_ENABLED) webView.addJavascriptInterface(new AdsBridge(), "AndroidAds");
 
         assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
 
-        gatherConsentThenStartAds(bannerHolder);
+        if (BuildConfig.ADS_ENABLED) gatherConsentThenStartAds(bannerHolder);
         checkInAppUpdate();
     }
 

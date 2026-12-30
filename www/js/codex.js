@@ -34,11 +34,11 @@ const PAGES = [
     ['도토리를 놓기 전에 ×만으로 말벌집 색의 자리를 먼저 찾아보세요.', 'Use × marks alone to find the hive color first.']],
   ['hint', 3, 'assets/btn_hint.png', '', null, ['힌트', 'Hint'], ['다음에 놓을 칸과 까닭을 알려 줘요', 'Shows the next square and why'],
     [['지금 놓을 수 있는 정답 한 곳과 그 까닭을 알려 줘요.', '정답 칸에 ×를 잘못 표시했다면 그것부터 알려 줘요.'], ['Shows one square you can fill now, and why.', 'If you crossed out an answer by mistake, it tells you first.']],
-    ['다 쓰면 짧은 광고를 보고 2개를 받을 수 있어요.', 'When you run out, a short ad gives you 2.']],
+    ['다 쓰면 2개를 받을 수 있어요.', 'When you run out, you can get 2 more.']],
   ['gold', 3, 'assets/ico_gold.png', '', null, ['황금 도토리', 'Golden acorn'], ['정답 한 곳을 바로 채워 줘요', 'Fills one answer for you'],
-    [['누르면 정답 한 곳에 도토리가 바로 놓여요.'], ['Tap it to place one correct acorn.']], ['다 쓰면 짧은 광고를 보고 1개를 받을 수 있어요.', 'When you run out, a short ad gives you 1.']],
+    [['누르면 정답 한 곳에 도토리가 바로 놓여요.'], ['Tap it to place one correct acorn.']], ['다 쓰면 1개를 받을 수 있어요.', 'When you run out, you can get 1 more.']],
   ['shield', 3, `${O}shield.webp`, '', null, ['원목 보호막', 'Wooden shield'], ['실수나 벌침을 한 번 막아 줘요', 'Blocks one mistake or sting'],
-    [['구슬 옆 방패를 누르면 이 판에서 실수나 벌침을 한 번 막아 줘요.', '한 판에 한 번만 켤 수 있어요.'], ['Tap the shield next to the beads to block one mistake or sting.', 'Once per board.']], ['다 쓰면 짧은 광고를 보고 1개를 받을 수 있어요.', 'When you run out, a short ad gives you 1.']],
+    [['구슬 옆 방패를 누르면 이 판에서 실수나 벌침을 한 번 막아 줘요.', '한 판에 한 번만 켤 수 있어요.'], ['Tap the shield next to the beads to block one mistake or sting.', 'Once per board.']], ['다 쓰면 1개를 받을 수 있어요.', 'When you run out, you can get 1 more.']],
 ];
 const GROUPS = [null, ['단서', 'Clues'], ['방해꾼', 'Trouble'], ['아이템', 'Items']];
 

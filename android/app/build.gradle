@@ -40,10 +40,11 @@ android {
         applicationId 'com.gguingku.dokudoku'
         minSdk 26
         targetSdk 36
-        versionCode 65
+        versionCode 66
         versionName '0.9.4'
         manifestPlaceholders = [launcherLabel: '@string/app_name']
         applyAds(delegate, testAds)
+        buildConfigField 'boolean', 'ADS_ENABLED', 'true'
     }
 
     sourceSets {
@@ -74,7 +75,8 @@ android {
             applicationIdSuffix '.preview'
             versionNameSuffix '-preview'
             matchingFallbacks = ['debug']
-            manifestPlaceholders = [launcherLabel: '도쿠도쿠 미리보기']
+            manifestPlaceholders = [launcherLabel: '도쿠도쿠 광고없음']
+            buildConfigField 'boolean', 'ADS_ENABLED', 'false'
         }
         // 클로드 작업판: 스토어판·기존 미리보기와 겹치지 않는 별도 앱으로 설치된다
         claude {
