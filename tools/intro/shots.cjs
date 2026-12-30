@@ -1,6 +1,6 @@
 // 인트로 화면 확인: node shots.cjs <www> <출력폴더> <ko-KR|en-US> 가로x세로[@ms,ms..] ...   (제목이 시작된 뒤 ms에 찍는다)
 const {chromium}=require('playwright-core');const http=require('http'),fs=require('fs'),path=require('path');
-const [root,out,lang,...list]=process.argv.slice(2);const mt={'.js':'text/javascript','.css':'text/css','.html':'text/html','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.mp4':'video/mp4','.webm':'video/webm','.mp3':'audio/mpeg'};
+const [root,out,lang,...list]=process.argv.slice(2);const mt={'.js':'text/javascript','.css':'text/css','.html':'text/html','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.mp4':'video/mp4','.webm':'video/webm','.mp3':'audio/mpeg'};
 const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':mt[path.extname(f)]||'application/octet-stream'});r.end(b)})}).listen(0);
 (async()=>{const port=srv.address().port;const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',args:['--no-sandbox']});
 for(const x of list){const [wh,ts='3600']=x.split('@');const [w,h]=wh.split('x').map(Number);

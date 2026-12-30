@@ -1,11 +1,14 @@
 /* 게임을 켤 때 나오는 인트로 (js/intro.js) */
-.intro { position: fixed; inset: 0; z-index: 200; overflow: hidden; background: #050409; touch-action: manipulation; cursor: pointer; --u: min(1vw, .5vh); }
+.intro { position: fixed; inset: 0; z-index: 200; overflow: hidden; background: radial-gradient(90% 60% at 50% 47%, #5A422E, #3A2C20 75%); touch-action: manipulation; cursor: pointer; --u: min(1vw, .5vh); }
 .intro.bye { opacity: 0; transform: scale(1.06); transition: opacity .45s ease-in .12s, transform .57s ease-in; pointer-events: none; }
-.in-logo { position: absolute; left: 50%; top: 47%; width: min(100vw, 62vh); aspect-ratio: 1; transform: translate(-50%, -50%); object-fit: cover; transition: opacity .3s;
-  -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 99%); mask-image: radial-gradient(closest-side, #000 72%, transparent 99%); }
+.in-logo { --l: min(74vw, 46vh); position: absolute; left: 50%; top: 47%; width: var(--l); height: var(--l); margin: calc(var(--l) / -2) 0 0 calc(var(--l) / -2); }
+.in-logo svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 calc(var(--l) * .025) calc(var(--l) * .035) rgba(20,10,2,.35)); }
+.in-logo svg * { transform-box: fill-box; transform-origin: 50% 100%; }
+.in-logo #disc { transform-origin: 50% 50%; }
+.in-logo i { position: absolute; left: 50%; top: 50%; border-radius: 50%; }
+.in-wipe { position: absolute; left: 50%; top: 47%; width: 240vmax; height: 240vmax; border-radius: 50%; background: #F2E7D5; pointer-events: none; }
 .in-scene { position: absolute; inset: 0; opacity: 0; }
-.intro.title .in-scene { opacity: 1; transition: opacity .55s ease-out; }
-.intro.title .in-logo { opacity: 0; }
+.intro.title .in-scene { opacity: 1; transition: opacity .1s .5s; }
 /* 배경: 폰에서는 꽉 채우고, 넓은 화면에서는 같은 숲을 흐리게 깔아 양옆을 잇는다 */
 .in-fill { position: absolute; left: -5%; top: -5%; width: 110%; height: 110%; object-fit: cover; object-position: 50% 30%; filter: blur(14px); }
 .in-plate { position: absolute; width: 64.286vh; aspect-ratio: 1296 / 2016; left: 50%; bottom: 0; transform: translateX(-54%); }

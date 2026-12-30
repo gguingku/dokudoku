@@ -1,5 +1,7 @@
-// 게임을 켤 때 나오는 인트로: PLAYZIP 로고 영상 → 낙엽에서 튀어나온 도토리가 말랑한 제목을 띄운다 → 톡 누르면 시작.
+// 게임을 켤 때 나오는 인트로: PLAYZIP 로고(logo.js) → 낙엽에서 튀어나온 도토리가 말랑한 제목을 띄운다 → 톡 누르면 시작.
 // 그림 다시 만들기: tools/intro/letters.py(글자·구름·잎 3D 렌더) → pack.py. 주소에 nointro=1을 붙이면 건너뛴다.
+import { playLogo } from './logo.js';
+
 const D = 'assets/intro/';
 const REDUCED = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const el = (cls, tag = 'div', parent) => { const e = document.createElement(tag); e.className = cls; parent?.append(e); return e; };
@@ -74,8 +76,8 @@ export function playIntro({ lang, audio, bgm }) {
       if (stage !== 'logo') return; stage = 'title'; root.classList.add('title');
       try { audio.ensureCtx(); if (bgm && (audio.ctx?.state === 'running' || window.AndroidHaptics)) audio.startBgmIfNeeded(); } catch { /* 소리 없이 계속 */ }
       if (REDUCED) { for (const n of [cloud, ...puffs, ...letters.map((l) => l.c), hero]) n.style.opacity = 1; tap.style.opacity = 1; stage = 'ready'; return; }
-      plate.animate([{ scale: 1.1 }, { scale: 1 }], { duration: 2600, easing: 'cubic-bezier(.2,.7,.2,1)' });
-      await wait(420); if (over) return;
+      plate.animate([{ scale: 1.1 }, { scale: 1 }], { duration: 3000, easing: 'cubic-bezier(.2,.7,.2,1)' });
+      await wait(860); if (over) return;
       pile.animate([0, -1.4, 1.5, -1.6, 1.2, 0].map((r) => ({ transform: `rotate(${r}deg) scaleY(${1 + Math.abs(r) * .012})` })), { duration: 520 }); snd('tick'); snd('tick', { delay: .22, rate: 1.2 });
       await wait(520); if (over) return;
       // 뿅!
@@ -107,17 +109,15 @@ export function playIntro({ lang, audio, bgm }) {
       }, REDUCED ? 0 : 260);
     };
 
-    // ---- 로고 영상. 못 틀면 바로 제목으로 ----
-    const v = el('in-logo', 'video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disablePictureInPicture = true;
-    const vis = () => { if (stage === 'logo') { if (document.hidden) v.pause(); else v.play().catch(() => {}); } };
-    logoEnd = () => { if (stage !== 'logo') return; clearTimeout(guard); showTitle(); setTimeout(() => { v.pause(); v.remove(); }, 320); };
-    let guard = setTimeout(logoEnd, 5500);
+    // ---- 로고. 배경음악은 제목이 나올 때 시작한다 ----
+    const vis = () => { if (document.hidden) logo?.pause(); else logo?.resume(); };
+    let logo = null;
+    logoEnd = () => { if (stage !== 'logo') return; clearTimeout(guard); audio.bgmEnabled = bgm; logo?.leave(); showTitle(); };
+    const guard = setTimeout(logoEnd, 7000);
     if (REDUCED) setTimeout(logoEnd, 0);
     else {
-      const mp4 = v.canPlayType('video/mp4; codecs="avc1.4D401F, mp4a.40.2"'); v.src = `${D}playzip.${mp4 ? 'mp4' : 'webm'}`; root.prepend(v);
-      v.addEventListener('ended', logoEnd); v.addEventListener('error', logoEnd); v.volume = .8; v.muted = !audio.enabled;
-      v.play().catch(() => { if (stage !== 'logo') return; v.muted = true; v.play().catch(logoEnd); }); // 브라우저가 소리를 막으면 소리 없이
-      document.addEventListener('visibilitychange', vis);
+      audio.bgmEnabled = false; try { audio.ensureCtx(); } catch { /* 소리 없이 계속 */ }
+      logo = playLogo(root, snd, logoEnd); document.addEventListener('visibilitychange', vis);
     }
     root.addEventListener('click', () => (stage === 'logo' ? logoEnd() : start()));
     // 뒤로 가기: 로고는 건너뛰고, 제목에서는 원래대로 '한 번 더 누르면 나가요'
