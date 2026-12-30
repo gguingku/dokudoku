@@ -1,4 +1,4 @@
-// 게임을 켤 때 나오는 인트로: PLAYZIP 로고(logo.js) → 낙엽에서 튀어나온 도토리가 말랑한 제목을 띄운다 → 톡 누르면 시작.
+// 게임을 켤 때 나오는 인트로: PLAYZIP 로고(logo.js) → 낙엽에서 튀어나온 도토리가 말랑한 제목을 띄운다 → 잠깐 뒤 저절로 시작(누르면 바로).
 // 그림 다시 만들기: tools/intro/letters.py(글자·구름·잎 3D 렌더) → pack.py. 주소에 nointro=1을 붙이면 건너뛴다.
 import { playLogo } from './logo.js';
 
@@ -19,6 +19,8 @@ const setFace = (n, f) => { const [s, i] = FACE[f]; n.style.backgroundImage = `u
 const JELLY = [[1, 1], [1.24, .74], [.86, 1.17], [1.1, .91], [.955, 1.05], [1.02, .98], [1, 1]].map(([x, y]) => ({ transform: `scale(${x}, ${y})` }));
 const jelly = (n, d = 850) => n.animate(JELLY, { duration: d, easing: 'ease-out', composite: 'add' });
 
+const HOLD = 1500; // 제목이 다 나온 뒤 보여 주는 시간(ms)
+
 export function playIntro({ lang, audio, bgm }) {
   return new Promise((finish) => {
     const root = document.getElementById('intro') || el('intro', 'div', document.body); root.id = 'intro'; root.className = 'intro';
@@ -35,7 +37,6 @@ export function playIntro({ lang, audio, bgm }) {
       const c = el('in-ch', 'div', title); Object.assign(c.style, { left: `${x}%`, top: `${y * 100 / 82}%`, width: `${w}%` });
       const s = el('', 'span', c); pic(n, s); if (blink) s.b = pic(`${n}_b`, s); return { c, s };
     });
-    const tap = el('in-tap', 'div', scene); tap.textContent = lang === 'ko' ? '톡 눌러서 시작하기' : 'Tap to start';
 
     const snd = (...a) => { if (audio.ctx?.state === 'running' || window.AndroidHaptics) audio.sfx(...a); };
     const leaf = (x, y) => { const n = pic(`leaf${1 + Math.floor(Math.random() * 3)}`, air, 'in-leaf'); const w = Math.min(innerWidth, innerHeight * .6) * (.055 + Math.random() * .05); n.style.width = `${w}px`; n.style.left = `${x - w / 2}px`; n.style.top = `${y - w / 2}px`; return n; };
@@ -75,7 +76,7 @@ export function playIntro({ lang, audio, bgm }) {
     const showTitle = async () => {
       if (stage !== 'logo') return; stage = 'title'; root.classList.add('title');
       try { audio.ensureCtx(); if (bgm && (audio.ctx?.state === 'running' || window.AndroidHaptics)) audio.startBgmIfNeeded(); } catch { /* 소리 없이 계속 */ }
-      if (REDUCED) { for (const n of [cloud, ...puffs, ...letters.map((l) => l.c), hero]) n.style.opacity = 1; tap.style.opacity = 1; stage = 'ready'; return; }
+      if (REDUCED) { for (const n of [cloud, ...puffs, ...letters.map((l) => l.c), hero]) n.style.opacity = 1; stage = 'ready'; auto(); return; }
       plate.animate([{ scale: 1.1 }, { scale: 1 }], { duration: 3000, easing: 'cubic-bezier(.2,.7,.2,1)' });
       await wait(860); if (over) return;
       pile.animate([0, -1.4, 1.5, -1.6, 1.2, 0].map((r) => ({ transform: `rotate(${r}deg) scaleY(${1 + Math.abs(r) * .012})` })), { duration: 520 }); snd('tick'); snd('tick', { delay: .22, rate: 1.2 });
@@ -98,11 +99,13 @@ export function playIntro({ lang, audio, bgm }) {
       }
       puffs.forEach((p, i) => pop(p, 600 + i * 90, 'scale(.2)'));
       await wait(620); if (over) return;
-      stage = 'ready'; root.classList.add('ready'); float(); live();
+      stage = 'ready'; float(); live(); auto();
     };
+    // 제목을 잠깐 보여 주고 저절로 시작한다. 화면이 꺼져 있거나 다른 앱에 가 있으면 돌아올 때까지 기다린다
+    const auto = async () => { await wait(HOLD); while (document.hidden) await wait(300); start(); };
     const start = () => {
       if (over || (stage !== 'ready' && stage !== 'title')) return; over = true; document.removeEventListener('visibilitychange', vis);
-      try { audio.ensureCtx(); audio.sfx('reveal', { v: .8 }); } catch { /* 소리 없이 계속 */ }
+      try { snd('reveal', { v: .8 }); } catch { /* 소리 없이 계속 */ }
       if (!REDUCED) letters.forEach(({ s }, i) => setTimeout(() => jelly(s, 500), i * 25));
       setTimeout(() => { // 말랑임이 끝날 즈음 뒤에서 게임을 펼치고 걷어 낸다
         try { finish(); } finally { requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('bye'))); setTimeout(() => { running.forEach((a) => a.cancel()); root.remove(); }, 700); }

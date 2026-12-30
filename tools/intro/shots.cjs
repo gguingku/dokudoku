@@ -9,6 +9,6 @@ const p=await c.newPage();p.on('pageerror',e=>console.log(x,'ERR',e.message));p.
 await p.goto(`http://localhost:${port}/`);await p.waitForTimeout(700);if(ts.startsWith('logo')){await p.waitForTimeout(1300);await p.screenshot({path:`${out}/${lang}_${wh}_logo.png`})}
 await p.touchscreen.tap(w/2,h/2);const t0=Date.now();
 for(const t of ts.replace('logo,','').split(',').map(Number)){await p.waitForTimeout(Math.max(0,t-(Date.now()-t0)));await p.screenshot({path:`${out}/${lang}_${wh}_${t}.png`})}
-await p.touchscreen.tap(w/2,h/2);await p.waitForTimeout(1500);await p.screenshot({path:`${out}/${lang}_${wh}_game.png`});
+await p.waitForFunction(()=>!document.getElementById('intro'),null,{timeout:9000}).catch(()=>console.log(x,'저절로 시작하지 않음'));await p.waitForTimeout(500);await p.screenshot({path:`${out}/${lang}_${wh}_game.png`});
 console.log(x,await p.evaluate(()=>[!document.getElementById('intro'),!!window.__doku.engine].join()));await c.close()}
 await b.close();srv.close()})();
