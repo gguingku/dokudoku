@@ -41,11 +41,7 @@ import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
 import com.google.android.gms.ads.rewarded.RewardedAd;
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
-import com.google.android.play.core.appupdate.AppUpdateInfo;
-import com.google.android.play.core.appupdate.AppUpdateManager;
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
-import com.google.android.play.core.install.model.AppUpdateType;
-import com.google.android.play.core.install.model.UpdateAvailability;
 import com.google.android.ump.ConsentInformation;
 import com.google.android.ump.ConsentRequestParameters;
 import com.google.android.ump.UserMessagingPlatform;
@@ -57,14 +53,14 @@ public class MainActivity extends Activity {
     private static final String BANNER_AD_UNIT_ID = BuildConfig.AD_BANNER;
     private static final String INTERSTITIAL_AD_UNIT_ID = BuildConfig.AD_INTERSTITIAL;
     private static final String REWARDED_AD_UNIT_ID = BuildConfig.AD_REWARDED;
-    private static final int UPDATE_REQUEST_CODE = 4201;
 
     private WebView webView;
     private WebViewAssetLoader assetLoader;
     private AdView bannerAdView;
     private InterstitialAd interstitialAd;
     private RewardedAd rewardedAd;
-    private AppUpdateManager appUpdateManager;
+    private UpdateNotice updateNotice;
+    private volatile String updateState = "none:0";
     private long lastBackMs;
     private ConsentInformation consentInfo;
     private boolean adsStarted;
@@ -109,6 +105,7 @@ public class MainActivity extends Activity {
 
         webView.addJavascriptInterface(new HapticsBridge(), "AndroidHaptics");
         webView.addJavascriptInterface(new AdsBridge(), "AndroidAds");
+        webView.addJavascriptInterface(new UpdateBridge(), "AndroidUpdate");
 
         assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -147,7 +144,7 @@ public class MainActivity extends Activity {
         }
 
         gatherConsentThenStartAds(bannerHolder);
-        checkInAppUpdate();
+        startUpdateNotice();
     }
 
     // 안드로이드 12 이하의 뒤로 가기 (13 이상은 위에서 등록한 콜백이 받는다)
@@ -259,20 +256,42 @@ public class MainActivity extends Activity {
                 });
     }
 
-    private void checkInAppUpdate() {
+    // 새 버전 안내. 첫 확인은 바로 뒤에 불리는 onResume에서 한다
+    private void startUpdateNotice() {
         try {
-            appUpdateManager = AppUpdateManagerFactory.create(this);
-            appUpdateManager.getAppUpdateInfo().addOnSuccessListener(info -> {
-                if (info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE
-                        && info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)) {
-                    try {
-                        appUpdateManager.startUpdateFlowForResult(
-                                info, AppUpdateType.FLEXIBLE, this, UPDATE_REQUEST_CODE);
-                    } catch (Throwable ignored) {
-                    }
+            updateNotice = new UpdateNotice(this, AppUpdateManagerFactory.create(this), (state, versionCode) -> {
+                updateState = state + ":" + versionCode;
+                if (webView != null) {
+                    webView.evaluateJavascript("if (window.__onAppUpdate) { window.__onAppUpdate(); }", null);
                 }
             });
         } catch (Throwable ignored) {
+            // 플레이가 없는 기기에서는 안내 없이 게임만 진행한다
+        }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (updateNotice != null) updateNotice.onResult(requestCode, resultCode);
+    }
+
+    private class UpdateBridge {
+        // "상태:버전 코드". 상태의 뜻은 UpdateNotice.Screen에 적어 두었다
+        @JavascriptInterface
+        public String state() {
+            return updateState;
+        }
+
+        @JavascriptInterface
+        public void start() {
+            runOnUiThread(() -> { if (updateNotice != null) updateNotice.start(); });
+        }
+
+        @JavascriptInterface
+        public void install() {
+            runOnUiThread(() -> { if (updateNotice != null) updateNotice.install(); });
         }
     }
 
@@ -413,11 +432,13 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (bannerAdView != null) bannerAdView.resume();
+        if (updateNotice != null) updateNotice.check();
         applyImmersiveMode();
     }
 
     @Override
     protected void onDestroy() {
+        if (updateNotice != null) updateNotice.close();
         if (bannerAdView != null) {
             bannerAdView.destroy();
             bannerAdView = null;
@@ -425,6 +446,7 @@ public class MainActivity extends Activity {
         if (webView != null) {
             webView.stopLoading();
             webView.destroy();
+            webView = null;
         }
         super.onDestroy();
     }

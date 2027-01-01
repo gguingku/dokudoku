@@ -253,3 +253,7 @@
   .speed-pill-btn { font-size: 10px; padding: 4px 5px; }
   .top-icon-group { gap: 5px; }
 }
+
+/* ---------- v0.9.5 새 버전 안내 ---------- */
+.update-acorn { width: 132px; aspect-ratio: 1; margin: -4px auto 4px; background: url(../assets/acorn_guide/hop.webp) 100% 0 / 300% 200% no-repeat; }
+#btnUpdateMenu:disabled { opacity: .6; }

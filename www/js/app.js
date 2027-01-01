@@ -20,10 +20,11 @@ import { Reactions } from './reactions.js';
 import { Foes, FOE_DEMOS, DEMO_ROPE } from './foes.js';
 import { Codex } from './codex.js';
 import { FilmMixin } from './film.js';
+import { UpdateMixin } from './update.js';
 import { playIntro } from './intro.js';
 
 const SAVE_KEY = 'dokudoku_v055_clean_save';
-const APP_VERSION = 'v0.9.4';
+const APP_VERSION = 'v0.9.5';
 // 비공개 테스트 기간: 하단 배너 광고만 유지하고 전면/보상형 광고는 정식 출시 직전(false)까지 일시 중단
 const CLOSED_TEST_BANNER_ONLY = false;
 const REWARD_ADS = !CLOSED_TEST_BANNER_ONLY;
@@ -263,6 +264,7 @@ class DokuApp {
     this.initCast();
     this.initFoes();
     this.initCodex();
+    this.initUpdate();
     if (TEST_ALL) this.addStyleSwitch();
     this.startStageTimer();
     this.resetIdleNudge();
@@ -571,6 +573,8 @@ class DokuApp {
       if (this.el.tutModal?.classList.contains('open')) return;
       if (this.el.guideModal?.classList.contains('open')) return;
       this.openDailyInviteModal(now);
+      // 새 버전 카드가 먼저 나와 있으면 그 카드를 닫은 다음에 보여 준다
+      if (this.el.updateModal?.classList.contains('open')) { this.el.dailyInviteModal.classList.remove('open'); this.inviteAfterUpdate = true; }
     }, 520);
   }
 
@@ -2686,6 +2690,7 @@ class DokuApp {
     if (open(e.confirmModal)) { document.getElementById('btnConfirmCancel')?.click(); return true; }
     if (open(e.rewardModal)) { document.getElementById('btnRewardLater')?.click(); return true; }
     if (open(e.codexModal)) { this.codexBack(); return true; }
+    if (open(e.updateModal)) { document.getElementById('btnUpdateLater')?.click(); return true; }
     if (open(e.guideModal)) { document.getElementById('btnGuideOk')?.click(); return true; }
     for (const m of [e.speedModal, e.levelModal, e.metaModal, e.settingsModal]) if (open(m)) { m.classList.remove('open'); return true; }
     if (open(e.dailyInviteModal)) { document.getElementById('btnDailyInviteLater')?.click(); return true; }
@@ -3815,10 +3820,11 @@ class DokuApp {
     this.el.lnkPrivacy.textContent = this.t('privacyPolicy');
     document.getElementById('btnCodexMenu').textContent = this.ft('codexMenu');
     this.el.btnCloseSettings.textContent = this.t('close');
+    this.renderUpdate();
   }
 }
 
-Object.assign(DokuApp.prototype, Reactions, Foes, Codex, FilmMixin);
+Object.assign(DokuApp.prototype, Reactions, Foes, Codex, FilmMixin, UpdateMixin);
 
 // 인트로에서 쓰던 소리를 게임이 그대로 이어받는다 (배경음악이 끊기지 않는다)
 let introAudio = null;
